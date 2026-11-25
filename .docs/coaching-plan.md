@@ -14,7 +14,7 @@ Denne planen beskriver hvordan gruppen (Fredrik H Lien og Edgar Mork) kommer seg
 - PRD-en er et utkast med FR-1–FR-28 og SM-1–SM-8. Fire presiseringer ble lagt inn 2026-11-06.
 - Antakelsene i §12 er ikke gjennomgått av gruppen. Forslag 5–14 fra PRD-gjennomgangen er ikke behandlet (se `.logs/edgar-mork/issues.md`).
 - Ingen UX, ingen arkitektur, ingen testdata og ingen kode ennå.
-- Frister og milepæler i semesteret er ikke kjent (PRD §11, punkt 3). **Første oppgave er å fylle inn datoene i §3 under.**
+- Frister er satt 2026-11-25 (PRD §9.1): levering 2026-12-16. Datoer for fase 0–4 mangler.
 
 ## 2. Prinsipper for hvordan vi jobber
 
@@ -26,7 +26,7 @@ Denne planen beskriver hvordan gruppen (Fredrik H Lien og Edgar Mork) kommer seg
 
 ## 3. Faser og milepæler
 
-Datoene fyller vi inn når fristene er kjent. Rekkefølgen er fast. Fase 2 og 3 kan gå parallelt, med én person på hver.
+Datoene for bygging og levering er satt 2026-11-25; datoene for fase 0–4 fyller vi inn sammen. Rekkefølgen er fast. Fase 2 og 3 kan gå parallelt, med én person på hver.
 
 | # | Fase | BMAD-skill | Ferdig når | Kriterium i mappen | Frist |
 |---|---|---|---|---|---|
@@ -35,10 +35,10 @@ Datoene fyller vi inn når fristene er kjent. Rekkefølgen er fast. Fase 2 og 3 
 | 2 | Arkitektur | `bmad-architecture` | Stack, språkmodell, lagring, kryptering og demomodus er valgt og begrunnet | 5 Arkitektur | [fyll inn] |
 | 3 | Testsett | — | Fem testpar med fasit ligger i repoet (PRD §7) | 3 Testing | [fyll inn] |
 | 4 | Epics, stories og sprintplan | `bmad-create-epics-and-stories`, `bmad-sprint-planning` | Alle FR-er er dekket av stories, og sprintstatusen er generert | 1 Prosess | [fyll inn] |
-| 5 | Bygge trinn 1 | `bmad-build`, `bmad-code-review` | SM-1, SM-3 og SM-5 er nådd | 2 Funksjonalitet, 6 Kjørbarhet | [fyll inn] |
-| 6 | Bygge trinn 2 + brukertest | `bmad-build`, `bmad-code-review` | SM-2 er nådd, og brukertesten (SM-4, SM-8) er gjennomført | 2, 3, 4 | [fyll inn] |
-| 7 | Bygge trinn 3 | `bmad-build`, `bmad-code-review` | SM-6 og SM-7 er nådd | 2, 3 | [fyll inn] |
-| 8 | Avslutning | `bmad-retrospective` | README er testet av en utenforstående, repoet er ryddet, og retrospektiven er skrevet | 6 Kjørbarhet, 7 Ryddighet | [fyll inn] |
+| 5 | Bygge trinn 1 | `bmad-build`, `bmad-code-review` | SM-1, SM-3 og SM-5 er nådd | 2 Funksjonalitet, 6 Kjørbarhet | 2026-12-02 |
+| 6 | Bygge trinn 2 + brukertest | `bmad-build`, `bmad-code-review` | SM-2 er nådd, og brukertesten (SM-4, SM-8) er gjennomført | 2, 3, 4 | 2026-12-05 |
+| 7 | Bygge trinn 3 | `bmad-build`, `bmad-code-review` | SM-6 og SM-7 er nådd | 2, 3 | 2026-12-09 |
+| 8 | Avslutning | `bmad-retrospective` | README er testet av en utenforstående, repoet er ryddet, og retrospektiven er skrevet | 6 Kjørbarhet, 7 Ryddighet | 2026-12-16 |
 
 **Buffer:** Vi setter av minst én uke mellom fase 7 og innleveringen. Ligger vi etter når fase 5 er ferdig, flytter vi trinn 3 til «utenfor omfang» og skriver begrunnelsen i PRD-en.
 
