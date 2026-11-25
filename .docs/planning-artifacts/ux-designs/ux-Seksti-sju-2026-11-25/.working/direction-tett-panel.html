@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tett panel</title>
+<style>
+/* Felles sidekrom (rammer rundt mockupen). Lys: side #e8e6e1, tekst #1f1d19 (14,5:1), ramme #ffffff, kant #b9b5ab.
+   Mørk (prefers-color-scheme): side #0d0d0c, tekst #ece8df, ramme #1b1a18, kant #4a4740. */
+:root{--pg:#e8e6e1;--pgink:#1f1d19;--fr:#ffffff;--frline:#b9b5ab}
+@media (prefers-color-scheme:dark){:root{--pg:#0d0d0c;--pgink:#ece8df;--fr:#1b1a18;--frline:#4a4740}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--pg);color:var(--pgink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.5}
+.doc{max-width:1120px;margin:0 auto;padding:24px 16px 64px}
+.doc h1.t{font-size:20px;margin:0 0 6px}
+.doc .why{max-width:70ch;margin:0 0 6px;font-size:15px}
+.doc .meta{font-size:13px;margin:0 0 24px;opacity:.85}
+.doc h2.s{font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin:36px 0 10px}
+.stage{overflow-x:auto;padding-bottom:8px}
+.desk{width:1040px;margin:0 auto;border:1px solid var(--frline);border-radius:12px;background:var(--fr);overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.chrome{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--frline);font-size:12px}
+.chrome i{width:10px;height:10px;border-radius:50%;background:var(--frline);display:inline-block}
+.chrome .url{flex:1;margin-left:10px;padding:4px 12px;border:1px solid var(--frline);border-radius:99px;opacity:.9}
+.phones{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;align-items:flex-start}
+.phone{width:375px;flex:none;border:10px solid #232220;border-radius:38px;background:var(--fr);overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.phone .sbar{height:26px;background:#232220;color:#d8d4ca;font-size:11px;display:flex;justify-content:space-between;padding:4px 16px}
+.cap{font-size:12px;text-align:center;margin:8px 0 0}
+.app{container-type:inline-size}
+
+.how h2,.how h3,.how p,.how ul{margin-top:0}
+.how .formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.how .small,.statecard .small{font-size:13px}
+.how .crumb{font-size:13px}
+.how ul.def{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:10px}
+.delta{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+a{color:inherit}
+
+/* D2 Tett panel. Lys: bg #f3f5f8, flate #ffffff, tekst #12161c (17:1), dempet #4a5563 (7,3:1 på flate), strek #d3d9e1,
+   Treff #0f5c2e/#e1f3e8 (7,3:1), Delvis #6a4200/#fcefcf (7,6:1), Ikke funnet #a01818/#fde7e7 (6,4:1), aksent #1d4ed8 (6,7:1 på hvit), KI-merke #5b21b6 (8,7:1)
+   Mørk: bg #0e1217, flate #161c24, tekst #e8edf3, dempet #a9b4c2 (8,2:1), strek #2b3541, Treff #86e0a5/#14301f, Delvis #f3c872/#35290f, Ikke funnet #ff9f9f/#3a1818, aksent #8fb3ff, KI #c9a8ff */
+.d2{--bg:#f3f5f8;--sf:#fff;--ink:#12161c;--mu:#4a5563;--ln:#d3d9e1;--ok:#0f5c2e;--okb:#e1f3e8;--pt:#6a4200;--ptb:#fcefcf;--gp:#a01818;--gpb:#fde7e7;--ac:#1d4ed8;--ki:#5b21b6}
+@media (prefers-color-scheme:dark){.d2{--bg:#0e1217;--sf:#161c24;--ink:#e8edf3;--mu:#a9b4c2;--ln:#2b3541;--ok:#86e0a5;--okb:#14301f;--pt:#f3c872;--ptb:#35290f;--gp:#ff9f9f;--gpb:#3a1818;--ac:#8fb3ff;--ki:#c9a8ff}}
+.d2{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:13px;line-height:1.4;font-weight:500}
+.d2 .mono,.d2 q,.d2 .quote{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.d2 .top{display:flex;justify-content:space-between;align-items:center;padding:9px 16px;background:var(--sf);border-bottom:1px solid var(--ln)}
+.d2 .wm{font-weight:800;font-size:15px}
+.d2 .top span.c{color:var(--mu);font-size:12px}
+.d2 .wrap{display:grid;grid-template-columns:300px 1fr;gap:12px;padding:12px;align-items:start}
+.d2 .card{background:var(--sf);border:1px solid var(--ln);border-radius:6px;padding:12px 14px;margin-bottom:12px}
+.d2 .card h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);margin:0 0 8px;font-weight:700}
+.d2 .score{display:flex;align-items:baseline;gap:6px}
+.d2 .score b{font-size:48px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.d2 .score span{color:var(--mu)}
+.d2 .bar{display:flex;height:10px;border-radius:2px;overflow:hidden;border:1px solid var(--ink);margin:10px 0}
+.d2 .bar i{display:block}
+.d2 .bar .a{flex:7;background:var(--ok)}
+.d2 .bar .b{flex:1;background:repeating-linear-gradient(45deg,var(--pt) 0 3px,var(--ptb) 3px 6px)}
+.d2 .bar .c{flex:5;background:var(--sf);border-left:1px solid var(--ink)}
+.d2 table.dist{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.d2 table.dist td{padding:3px 0}
+.d2 table.dist td:last-child{text-align:right;font-weight:800}
+.d2 .chip{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;padding:1px 6px;border-radius:3px;text-transform:uppercase;white-space:nowrap}
+.d2 .chip.ki{border:1.5px dashed var(--ki);color:var(--ki)}
+.d2 .chip.kode{border:1.5px solid var(--ink);background:var(--ink);color:var(--sf)}
+.d2 .prov p{margin:0 0 8px;color:var(--ink)}
+.d2 .prov p:last-child{margin:0}
+.d2 .lnk{color:var(--ac);font-weight:700}
+.d2 table.kt{width:100%;border-collapse:collapse}
+.d2 .kt th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);text-align:left;padding:6px 10px;border-bottom:1px solid var(--ln);font-weight:700}
+.d2 .kt td{padding:7px 10px;border-bottom:1px solid var(--ln);vertical-align:top}
+.d2 .kt tr.gh td{padding:10px 10px 6px;font-weight:800;font-size:13px;border-bottom:1px solid var(--ink);background:transparent}
+.d2 .kt td.k{font-weight:700;white-space:nowrap}
+.d2 .quote{font-size:12px}
+.d2 .quote mark{background:none;color:inherit;font-weight:800;text-decoration:underline;text-underline-offset:2px}
+.d2 .s-ok,.d2 .s-part,.d2 .s-gap{display:inline-block;padding:1px 7px;border-radius:3px;font-weight:700;font-size:12px;white-space:nowrap}
+.d2 .s-ok{color:var(--ok);background:var(--okb)}
+.d2 .s-part{color:var(--pt);background:var(--ptb)}
+.d2 .s-gap{color:var(--gp);background:var(--gpb)}
+.d2 .muted{color:var(--mu);font-weight:500}
+.d2 .gaps{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,1fr);gap:0 18px}
+.d2 .gaps li{padding:6px 0;border-bottom:1px solid var(--ln)}
+.d2 .btn{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;background:var(--ac);color:var(--sf);border-radius:5px;font-weight:700;text-decoration:none;margin-top:6px}
+@container (max-width:700px){
+ .d2 .wrap{grid-template-columns:1fr;padding:10px}
+ .d2 .kt thead{display:none}
+ .d2 .kt,.d2 .kt tbody,.d2 .kt tr,.d2 .kt td{display:block;width:100%}
+ .d2 .kt tr.r{padding:9px 10px;border-bottom:1px solid var(--ln);display:grid;grid-template-columns:1fr auto;gap:2px 8px}
+ .d2 .kt tr.r td{padding:0;border:0}
+ .d2 .kt tr.r td.q{grid-column:1 / -1;margin-top:3px}
+ .d2 .kt tr.r td.src{display:none}
+ .d2 .gaps{grid-template-columns:1fr}
+ .d2 .score b{font-size:44px}
+ .d2 .kt tr.gh td{display:block}
+}
+.d2 .how,.d2 .statebox{padding:14px}
+.d2 .how h2{font-size:18px;font-weight:800;margin:0 0 8px}
+.d2 .how h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);margin:16px 0 6px}
+.d2 .how .prov-code{background:var(--sf);border:1px solid var(--ln);border-radius:6px;padding:10px 12px;display:block}
+.d2 .how .prov-code b{display:block}
+.d2 .how .g{display:inline-block;width:1.2em}
+.d2 .statecard{background:var(--sf);border:1px solid var(--ln);border-radius:6px;padding:10px 12px;margin-bottom:6px}
+.d2 .statecard.ok{background:var(--okb);color:var(--ok);border-color:var(--ok)}
+.d2 .delta b{font-size:24px;font-weight:800}
+.d2 .delta .up{color:var(--ok);font-size:13px}
+
+</style></head><body><div class="doc">
+<h1 class="t">Retning: Tett panel</h1>
+<p class="why">Tenk arbeidsverktøy: tett, tabellbasert og skannbar, med fast sidepanel for score og fordeling og hele nøkkelordlisten synlig samtidig. Middels til tung vekt, små størrelser og monospace for sitater. Hver kolonne er merket «KI» eller «Kode», så åpenheten leses av i selve tabellen.</p>
+<p class="meta">Hovedskjerm: resultatsiden i Trinn 1 (Ingrids analyse, testpar 01 Økonomi: score 58, 13 nøkkelord).  Alle tekster er bokmål. Lys og mørk via prefers-color-scheme.</p>
+<h2 class="s">Hovedskjerm på PC</h2>
+<div class="stage"><div class="desk"><div class="chrome"><i></i><i></i><i></i><span class="url">Seksti-sju · Analyse · Resultat</span></div>
+<div class="app d2"><header class="top"><span class="wm">Seksti-sju</span><span class="c">Trinn 1 · Analyse · Nordvik Handel AS, trainee økonomi og regnskap</span></header>
+<div class="wrap"><aside>
+<section class="card"><h2>Score</h2><div class="score"><b>58</b><span>/ 100</span></div>
+<div class="bar" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i></div>
+<table class="dist"><tr><td><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></td><td>7</td></tr><tr><td><b class="s-part"><span class="g" aria-hidden="true">◐</span> Delvis treff</b></td><td>1</td></tr><tr><td><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></td><td>5</td></tr><tr><td class="muted">Nøkkelord totalt</td><td>13</td></tr></table>
+<p class="mono muted" style="margin:8px 0 0">(7 + 0,5×1) ÷ 13 × 100 = 57,69 → 58</p>
+<p style="margin:8px 0 0"><a class="lnk" href="#">Slik regnes scoren</a></p></section>
+<section class="card prov"><h2>Hvem gjorde hva</h2>
+<p><span class="chip ki">KI</span> Språkmodellen hentet ut de 13 nøkkelordene. Den fikk bare stillingsannonsen, aldri CV-en.</p>
+<p><span class="chip kode">Kode</span> Status per nøkkelord og scoren regnes av kode etter faste regler. Ingen KI.</p></section>
+<section class="card"><h2>Neste</h2><p style="margin:0">Rett opp CV-en og kjør på nytt mot samme nøkkelord.</p><a class="btn" href="#">Endre CV og analyser på nytt</a></section>
+</aside>
+<main><section class="card" style="padding:0"><table class="kt"><thead><tr><th>Nøkkelord <span class="chip ki">KI</span></th><th>Status <span class="chip kode">Kode</span></th><th>Forklaring: sitat fra CV-en</th><th>Kilde</th></tr></thead><tbody><tr class="gh"><td colspan="4"><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b> <span class="muted">· 7</span></td></tr><tr class="r"><td class="k">regnskap</td><td><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></td><td class="q"><span class="quote">«Relevante emner: bedriftsøkonomi, grunnleggende <mark>regnskap</mark>, statistikk og dataanalyse»</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">dataanalyse</td><td><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></td><td class="q"><span class="quote">«Relevante emner: bedriftsøkonomi, grunnleggende regnskap, statistikk og <mark>dataanalyse</mark>»</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">presentasjon</td><td><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></td><td class="q"><span class="quote">«Holdt <mark>presentasjoner</mark> for over hundre studenter og sponsorer»</span> <span class="muted">Bøyning av samme stamme.</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">samarbeid</td><td><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></td><td class="q"><span class="quote">«God teamfølelse med fast <mark>samarbeid</mark> i en gruppe på åtte ansatte»</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">engelsk</td><td><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></td><td class="q"><span class="quote">«Norsk (morsmål) og <mark>engelsk</mark> (flytende)»</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">norsk</td><td><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></td><td class="q"><span class="quote">«<mark>Norsk</mark> (morsmål) og engelsk (flytende)»</span> <span class="muted">Stor forbokstav teller som samme ord.</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">kundeservice</td><td><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></td><td class="q"><span class="quote">«Daglig <mark>kundeservice</mark> og oppfølging av reklamasjoner»</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="gh"><td colspan="4"><b class="s-part"><span class="g" aria-hidden="true">◐</span> Delvis treff</b> <span class="muted">· 1</span></td></tr><tr class="r"><td class="k">Microsoft Excel</td><td><b class="s-part"><span class="g" aria-hidden="true">◐</span> Delvis treff</b></td><td class="q"><span class="quote">«<mark>Excel</mark> (formler, pivottabeller, diagrammer)»</span> <span class="muted">Synonym: «Excel»</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="gh"><td colspan="4"><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b> <span class="muted">· 5</span></td></tr><tr class="r"><td class="k">budsjettering</td><td><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></td><td class="q"><span class="muted">Verken «budsjettering» eller noe synonym står i CV-en. </span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">økonomistyring</td><td><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></td><td class="q"><span class="muted">Verken «økonomistyring» eller noe synonym står i CV-en. Ordet «økonomi» står i CV-en, men det er et annet ord.</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">fakturering</td><td><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></td><td class="q"><span class="muted">Verken «fakturering» eller noe synonym står i CV-en. </span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">Power BI</td><td><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></td><td class="q"><span class="muted">Verken «Power BI» eller noe synonym står i CV-en. </span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">SQL</td><td><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></td><td class="q"><span class="muted">Verken «SQL» eller noe synonym står i CV-en. Annonsen kaller det en fordel.</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr></tbody></table></section>
+<section class="card"><h2>Gapanalyse · 5 nøkkelord som mangler</h2><ul class="gaps"><li><b>budsjettering</b> <span class="muted">· annonsen: «Hjelpe til med budsjettering og økonomistyring for butikkene»</span></li><li><b>økonomistyring</b> <span class="muted">· annonsen: «Hjelpe til med budsjettering og økonomistyring for butikkene»</span></li><li><b>fakturering</b> <span class="muted">· annonsen: «Fakturering av kunder og oppfølging av betalinger»</span></li><li><b>Power BI</b> <span class="muted">· annonsen: «Dataanalyse av salgstall, med rapporter i Power BI»</span></li><li><b>SQL</b> <span class="muted">· annonsen: «Erfaring med SQL er en fordel»</span></li></ul></section></main></div></div>
+</div></div>
+<h2 class="s">Hovedskjerm på mobil (375 px)</h2>
+<div class="phones"><div><div class="phone"><div class="sbar"><span>9:41</span><span>Seksti-sju</span></div>
+<div class="app d2"><header class="top"><span class="wm">Seksti-sju</span><span class="c">Trinn 1 · Analyse · Nordvik Handel AS, trainee økonomi og regnskap</span></header>
+<div class="wrap"><aside>
+<section class="card"><h2>Score</h2><div class="score"><b>58</b><span>/ 100</span></div>
+<div class="bar" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i></div>
+<table class="dist"><tr><td><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></td><td>7</td></tr><tr><td><b class="s-part"><span class="g" aria-hidden="true">◐</span> Delvis treff</b></td><td>1</td></tr><tr><td><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></td><td>5</td></tr><tr><td class="muted">Nøkkelord totalt</td><td>13</td></tr></table>
+<p class="mono muted" style="margin:8px 0 0">(7 + 0,5×1) ÷ 13 × 100 = 57,69 → 58</p>
+<p style="margin:8px 0 0"><a class="lnk" href="#">Slik regnes scoren</a></p></section>
+<section class="card prov"><h2>Hvem gjorde hva</h2>
+<p><span class="chip ki">KI</span> Språkmodellen hentet ut de 13 nøkkelordene. Den fikk bare stillingsannonsen, aldri CV-en.</p>
+<p><span class="chip kode">Kode</span> Status per nøkkelord og scoren regnes av kode etter faste regler. Ingen KI.</p></section>
+<section class="card"><h2>Neste</h2><p style="margin:0">Rett opp CV-en og kjør på nytt mot samme nøkkelord.</p><a class="btn" href="#">Endre CV og analyser på nytt</a></section>
+</aside>
+<main><section class="card" style="padding:0"><table class="kt"><thead><tr><th>Nøkkelord <span class="chip ki">KI</span></th><th>Status <span class="chip kode">Kode</span></th><th>Forklaring: sitat fra CV-en</th><th>Kilde</th></tr></thead><tbody><tr class="gh"><td colspan="4"><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b> <span class="muted">· 7</span></td></tr><tr class="r"><td class="k">regnskap</td><td><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></td><td class="q"><span class="quote">«Relevante emner: bedriftsøkonomi, grunnleggende <mark>regnskap</mark>, statistikk og dataanalyse»</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">dataanalyse</td><td><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></td><td class="q"><span class="quote">«Relevante emner: bedriftsøkonomi, grunnleggende regnskap, statistikk og <mark>dataanalyse</mark>»</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">presentasjon</td><td><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></td><td class="q"><span class="quote">«Holdt <mark>presentasjoner</mark> for over hundre studenter og sponsorer»</span> <span class="muted">Bøyning av samme stamme.</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">samarbeid</td><td><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></td><td class="q"><span class="quote">«God teamfølelse med fast <mark>samarbeid</mark> i en gruppe på åtte ansatte»</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">engelsk</td><td><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></td><td class="q"><span class="quote">«Norsk (morsmål) og <mark>engelsk</mark> (flytende)»</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">norsk</td><td><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></td><td class="q"><span class="quote">«<mark>Norsk</mark> (morsmål) og engelsk (flytende)»</span> <span class="muted">Stor forbokstav teller som samme ord.</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">kundeservice</td><td><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></td><td class="q"><span class="quote">«Daglig <mark>kundeservice</mark> og oppfølging av reklamasjoner»</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="gh"><td colspan="4"><b class="s-part"><span class="g" aria-hidden="true">◐</span> Delvis treff</b> <span class="muted">· 1</span></td></tr><tr class="r"><td class="k">Microsoft Excel</td><td><b class="s-part"><span class="g" aria-hidden="true">◐</span> Delvis treff</b></td><td class="q"><span class="quote">«<mark>Excel</mark> (formler, pivottabeller, diagrammer)»</span> <span class="muted">Synonym: «Excel»</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="gh"><td colspan="4"><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b> <span class="muted">· 5</span></td></tr><tr class="r"><td class="k">budsjettering</td><td><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></td><td class="q"><span class="muted">Verken «budsjettering» eller noe synonym står i CV-en. </span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">økonomistyring</td><td><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></td><td class="q"><span class="muted">Verken «økonomistyring» eller noe synonym står i CV-en. Ordet «økonomi» står i CV-en, men det er et annet ord.</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">fakturering</td><td><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></td><td class="q"><span class="muted">Verken «fakturering» eller noe synonym står i CV-en. </span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">Power BI</td><td><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></td><td class="q"><span class="muted">Verken «Power BI» eller noe synonym står i CV-en. </span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr><tr class="r"><td class="k">SQL</td><td><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></td><td class="q"><span class="muted">Verken «SQL» eller noe synonym står i CV-en. Annonsen kaller det en fordel.</span></td><td class="src"><span class="chip ki">KI</span> <span class="chip kode">Kode</span></td></tr></tbody></table></section>
+<section class="card"><h2>Gapanalyse · 5 nøkkelord som mangler</h2><ul class="gaps"><li><b>budsjettering</b> <span class="muted">· annonsen: «Hjelpe til med budsjettering og økonomistyring for butikkene»</span></li><li><b>økonomistyring</b> <span class="muted">· annonsen: «Hjelpe til med budsjettering og økonomistyring for butikkene»</span></li><li><b>fakturering</b> <span class="muted">· annonsen: «Fakturering av kunder og oppfølging av betalinger»</span></li><li><b>Power BI</b> <span class="muted">· annonsen: «Dataanalyse av salgstall, med rapporter i Power BI»</span></li><li><b>SQL</b> <span class="muted">· annonsen: «Erfaring med SQL er en fordel»</span></li></ul></section></main></div></div>
+</div><p class="cap">Resultatsiden, hele scrollen</p></div></div>
+<h2 class="s">Sekundærskjerm og tilstander (375 px)</h2>
+<div class="phones">
+<div><div class="phone"><div class="sbar"><span>9:41</span><span>Seksti-sju</span></div><div class="app d2"><div class="how"><p class="crumb"><a href="#">‹ Tilbake til resultatet</a></p>
+<h2>Slik regnes scoren</h2>
+<p>Scoren er Seksti-sjus egen, åpne regel. Ekte ATS-er (rekrutteringssystemer) er ulike og ikke offentlige, så tallet er ikke en spådom om hva en arbeidsgiver ser.</p>
+<div class="prov prov-code"><b>Kode, ikke KI</b><span>Klassifisering og score regnes ut av vanlig kode. Samme CV og samme nøkkelord gir alltid samme svar.</span></div>
+<h3>De tre statusene</h3>
+<ul class="def">
+<li><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b> Nøkkelordet står i CV-en som helt ord, med eller uten store bokstaver, eller med bøyningsendelse.</li>
+<li><b class="s-part"><span class="g" aria-hidden="true">◐</span> Delvis treff</b> Et synonym fra synonymlisten står i CV-en, for eksempel «Excel» for «Microsoft Excel». Teller halvt.</li>
+<li><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b> Verken nøkkelordet eller noe synonym står i CV-en.</li>
+</ul>
+<h3>Formelen</h3>
+<p class="formula">(antall Treff + 0,5 × antall Delvis treff) ÷ antall nøkkelord × 100</p>
+<h3>Regneeksempel: Ingrids analyse</h3>
+<p class="formula">(7 + 0,5 × 1) ÷ 13 × 100 = 57,69, som rundes til <b>58</b></p>
+<p class="small">Halvveis rundes opp. Uten nøkkelord vises ingen score.</p></div></div></div><p class="cap">«Slik regnes scoren»</p></div>
+<div><div class="phone"><div class="sbar"><span>9:41</span><span>Seksti-sju</span></div><div class="app d2"><div class="how"><h2>Tilstander</h2>
+<h3>Etter at du har endret CV-en</h3>
+<div class="statecard"><p class="small">Samme stillingsannonse og samme nøkkelord, så endringen skyldes bare CV-en.</p>
+<p class="delta"><span>Forrige analyse <b>58</b></span><span aria-hidden="true">→</span><span>Ny analyse <b>65</b></span><b class="up">↑ 7 poeng</b></p>
+<p class="small">Du la til budsjettarbeidet fra linjeforeningen. «budsjettering» er nå <span class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</span>.</p></div>
+<h3>Når alle nøkkelordene er funnet</h3>
+<div class="statecard ok"><p><b><span class="g" aria-hidden="true">✓</span> Ingen gap.</b> Alle nøkkelordene fra stillingsannonsen er funnet i CV-en.</p></div>
+<h3>Når CV-en ikke kan leses</h3>
+<div class="statecard"><p><b>Fant ingen tekst i PDF-en.</b> Den ser ut som et skannet bilde. Lim inn CV-en som tekst i stedet.</p></div></div></div></div><p class="cap">Tilstander: ny analyse og ingen gap</p></div>
+</div></div></body></html>

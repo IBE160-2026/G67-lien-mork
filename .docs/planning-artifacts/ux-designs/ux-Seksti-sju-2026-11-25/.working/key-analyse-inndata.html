@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analyse, inndata, nøkkelskjerm</title>
+<style>
+/* Governing spine sections:
+   EXPERIENCE.md: Information Architecture (Analyse, FR-1 til FR-4); Voice and Tone (tomt annonsefelt, tomt CV-felt, skannet PDF);
+   Component Patterns (text-area, file-drop, button-primary); State Patterns (Tom: Analyse, Feil i skjema, Feil med mulighet for nytt forsøk); Interaction Primitives (Fokus: 3 px ring); Accessibility Floor (aria-describedby, aria-live, etikett alltid synlig).
+   DESIGN.md: Components (text-area, file-drop, state-card-error, button-primary/-secondary, top-bar, bottom-tab-bar), Colors (line-strong på felt og filopplasting; gap kun for feil, alltid med ✕ og tekst), Layout & Spacing (375 px, 700 px brytepunkt).
+   Visual language reused from mockups/direction-myke-kort.html; spines win on conflict. */
+:root{--pg:#e8e6e1;--pgink:#1f1d19;--fr:#ffffff;--frline:#b9b5ab}
+@media (prefers-color-scheme:dark){:root{--pg:#0d0d0c;--pgink:#ece8df;--fr:#1b1a18;--frline:#4a4740}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--pg);color:var(--pgink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.5}
+.doc{max-width:1120px;margin:0 auto;padding:24px 16px 64px}
+.doc h1.t{font-size:20px;margin:0 0 6px}
+.doc .why{max-width:70ch;margin:0 0 24px;font-size:15px}
+.doc h2.s{font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin:36px 0 10px}
+.stage{overflow-x:auto;padding-bottom:8px}
+.desk{width:1040px;margin:0 auto;border:1px solid var(--frline);border-radius:12px;background:var(--fr);overflow:hidden}
+.chrome{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--frline);font-size:12px}
+.chrome i{width:10px;height:10px;border-radius:50%;background:var(--frline);display:inline-block}
+.chrome .url{flex:1;margin-left:10px;padding:4px 12px;border:1px solid var(--frline);border-radius:99px}
+.phones{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;align-items:flex-start}
+.phone{width:375px;flex:none;border:10px solid #232220;border-radius:38px;background:var(--fr);overflow:hidden}
+.phone .sbar{height:26px;background:#232220;color:#d8d4ca;font-size:11px;display:flex;justify-content:space-between;padding:4px 16px}
+.cap{font-size:12px;text-align:center;margin:8px 0 0}
+.app{container-type:inline-size}
+
+/* Tokens: DESIGN.md Colors. --ls = line-strong (kontroller), --ln = line (bare dekor) */
+.d3{--bg:#eef2ff;--sf:#fff;--ink:#1b1f3b;--mu:#4b5075;--ln:#d5dbf7;--ls:#7a80ad;--ac:#3a3fd6;--onac:#fff;--ok:#0b5d36;--okb:#d9f5e5;--pt:#6b3f00;--ptb:#ffeccb;--gp:#a1172b;--gpb:#ffe0e4}
+@media (prefers-color-scheme:dark){.d3{--bg:#11132a;--sf:#1b1e3f;--ink:#eef0ff;--mu:#b4b9e6;--ln:#323761;--ls:#6a71ad;--ac:#a9adff;--onac:#1b1e3f;--ok:#8cebb4;--okb:#12382a;--pt:#ffd488;--ptb:#3e2c0c;--gp:#ffa3b0;--gpb:#431a25}}
+.d3{background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;font-weight:500;padding-bottom:32px}
+.d3 *:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.d3 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 28px}
+.d3 .wm{font-weight:900;font-size:21px;letter-spacing:-.02em}
+.d3 .pill{font-size:13px;font-weight:700;background:var(--sf);border:2px solid var(--ls);border-radius:99px;padding:5px 14px;white-space:nowrap}
+.d3 .nav{display:flex;align-items:center;gap:6px}
+.d3 .nav a,.d3 .nav summary{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-weight:800;color:var(--ac);text-decoration:none;border-radius:99px}
+.d3 .nav a[aria-current]{background:var(--sf);border:2px solid var(--ls);color:var(--ink)}
+.d3 .page{max-width:940px;margin:0 auto;padding:0 28px}
+.d3 h1{font-size:34px;line-height:1.1;font-weight:900;letter-spacing:-.03em;margin:8px 0 6px}
+.d3 h2{font-size:20px;line-height:1.3;font-weight:900;margin:0}
+.d3 .lead{color:var(--mu);margin:0 0 20px;font-weight:600}
+.d3 .note{font-size:13px;font-weight:600;color:var(--mu);margin:4px 0 0}
+.d3 .card{background:var(--sf);border:2px solid var(--ln);border-radius:24px;padding:20px;margin-top:16px}
+.d3 .card>h2{margin-bottom:8px}
+.d3 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.d3 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:99px;background:var(--ac);color:var(--onac);font-weight:800;font-size:16px;border:2px solid var(--ac);text-decoration:none;font-family:inherit}
+.d3 .btn2{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:99px;background:var(--sf);color:var(--ac);font-weight:800;font-size:16px;border:2px solid var(--ac);text-decoration:none;font-family:inherit}
+.d3 .btn2.sm{min-height:44px;padding:0 18px}
+.d3 .lnk{color:var(--ac);font-weight:800}
+.d3 .badge{display:inline-block;font-weight:900;font-size:12px;border-radius:99px;padding:2px 10px;letter-spacing:.03em;white-space:nowrap}
+.d3 .badge.ki{border:2px dashed var(--ac);color:var(--ac)}
+.d3 .badge.kode{background:var(--ac);color:var(--onac);border:2px solid var(--ac)}
+.d3 .s-ok,.d3 .s-part,.d3 .s-gap{display:inline-flex;gap:5px;align-items:center;font-size:12px;font-weight:800;border-radius:99px;padding:2px 10px}
+.d3 .s-ok{background:var(--okb);color:var(--ok)}
+.d3 .s-part{background:var(--ptb);color:var(--pt)}
+.d3 .s-gap{background:var(--gpb);color:var(--gp)}
+.d3 .it{background:var(--bg);border-radius:16px;padding:12px 14px;overflow-wrap:anywhere}
+.d3 .it h3{margin:6px 0 4px;font-size:17px;font-weight:900;line-height:1.3}
+.d3 .q{font-size:14px;margin:0}
+.d3 mark{background:none;color:inherit;font-weight:900;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
+.d3 .state{background:var(--sf);border:2px solid var(--ls);border-radius:20px;padding:12px 16px}
+.d3 .state.err{border-color:var(--gp)}
+.d3 .state.err .ico{color:var(--gp);font-weight:900}
+.d3 .state p{margin:0}
+.d3 .demo{display:flex;gap:10px;align-items:center;background:var(--ptb);color:var(--pt);border:2px solid var(--pt);border-radius:16px;padding:10px 16px;font-size:13px;font-weight:600;margin:12px 12px 0}
+.d3 .demo b{font-weight:900;white-space:nowrap}
+/* Tekstområde og filopplasting */
+.d3 label.lb,.d3 .lb{display:block;font-weight:900;font-size:17px;margin:0 0 2px}
+.d3 .help{margin:0 0 8px;font-size:14px;color:var(--mu);font-weight:600}
+.d3 textarea{display:block;width:100%;min-height:160px;resize:vertical;background:var(--sf);color:var(--ink);border:2px solid var(--ls);border-radius:16px;padding:12px;font:inherit;font-weight:500}
+.d3 textarea.bad{border-color:var(--gp)}
+.d3 textarea::placeholder{color:var(--mu)}
+.d3 .ferr{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;color:var(--gp);font-weight:800;font-size:14px}
+.d3 .count{margin:6px 0 0;font-size:13px;font-weight:600;color:var(--mu);text-align:right}
+.d3 .drop{background:var(--bg);border:2px dashed var(--ls);border-radius:16px;padding:20px;min-height:96px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.d3 .drop .ic{font-size:26px;line-height:1}
+.d3 .file{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;background:var(--bg);border:2px solid var(--ls);border-radius:16px;padding:10px 14px;margin-bottom:12px}
+.d3 .file b{overflow-wrap:anywhere}
+/* Fanelinje */
+.d3 .tabs{display:flex;list-style:none;margin:0;padding:0;background:var(--sf);border-top:2px solid var(--ls);min-height:64px}
+.d3 .tabs li{flex:1;display:flex}
+.d3 .tabs a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;padding:6px 0;text-decoration:none;color:var(--mu);font-size:12px;font-weight:800}
+.d3 .tabs a svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.d3 .tabs .ib{display:grid;place-items:center;width:56px;height:30px;border-radius:99px}
+.d3 .tabs a[aria-current]{color:var(--ac);font-weight:900}
+.d3 .tabs a[aria-current] .ib{background:var(--bg)}
+@container (max-width:700px){
+ .d3 .top{padding:12px 16px}.d3 .page{padding:0 12px}
+ .d3 h1{font-size:26px}
+ .d3 .card{padding:16px;border-radius:20px}
+ .d3 .only-desk{display:none}
+ .d3 .sbs{grid-template-columns:1fr!important}
+ .d3 .twocol{grid-template-columns:1fr!important}
+}
+@container (min-width:701px){.d3 .only-mob{display:none}}
+.d3 .sbs,.d3 .twocol{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.d3 .focus{outline:3px solid var(--ac);outline-offset:2px}
+.d3 .card textarea{margin-top:4px}
+.d3 .card .state{margin-top:4px}
+</style></head><body><div class="doc">
+<h1 class="t">Analyse, inndata: nøkkelskjerm</h1>
+<p class="why">Utlogget, ikke i demomodus. Annonse og CV er testpar 01 Økonomi (Ingrid). Tre tilstander: PDF lest ut, tomme felt, skannet PDF.</p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-analyse" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></symbol><symbol id="i-login" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4"/></symbol></svg>
+<h2 class="s">PC: PDF lastet opp, utlest tekst i CV-feltet</h2><div class="stage"><div class="desk"><div class="chrome"><i></i><i></i><i></i><span class="url">Seksti-sju · Analyse</span></div>
+<div class="app d3"><header class="top"><span class="wm">Seksti-sju</span><nav class="nav" aria-label="Hovednavigasjon"><span class="only-desk"><a href="#" aria-current="page">Analyse</a><a href="#">Slik regnes scoren</a></span><span class="pill only-mob">Analyse</span><a href="#">Meny</a></nav></header><main class="page"><h1>Analyse</h1><section class="card" style="margin-top:0"><label class="lb" for="ad-d1">Stillingsannonse</label><p class="help">Lim inn hele annonsen.</p>
+<textarea id="ad-d1" style="min-height:240px"># Trainee økonomi og regnskap – Nordvik Handel AS
+
+Nordvik Handel AS er en mellomstor kjede med femten butikker langs kysten. Vi søker en trainee til økonomiavdelingen i Bergen, med oppstart til sommeren. Stillingen varer i tolv måneder, med mulighet for fast ansettelse.
+
+## Arbeidsoppgaver
+
+- Daglig regnskap og avstemminger sammen med regnskapsteamet
+- Fakturering av kunder og oppfølging av betalinger
+- Hjelpe til med budsjettering og økonomistyring for butikkene
+- Dataanalyse av salgstall, med rapporter i Power BI
+- Presentasjon av resultater for butikksjefene hver måned
+
+## Kvalifikasjoner
+
+- Bachelor i økonomi og administrasjon, eller tilsvarende, gjerne siste studieår
+- God kjennskap til Microsoft Excel
+- Erfaring med SQL er en fordel
+- Du er flink til å samarbeide, og du liker kundeservice og dialog
+- Du skriver og snakker godt norsk og engelsk
+
+## Vi tilbyr
+
+Et trygt fagmiljø, tett oppfølging og en mentor gjennom hele traineeperioden.
+
+Søknadsfrist: 15. mars. Send CV og søknad via vårt søknadsskjema.</textarea><p class="count">1 041 / 15 000 tegn</p></section><section class="card"><label class="lb" for="cv-d1">CV</label><p class="help">Lim inn CV-en som tekst, eller last opp en PDF.</p>
+<div class="file"><span><b>Ingrid-Solberg-CV.pdf</b> · 84 KB</span><a class="btn2 sm" href="#">Fjern</a></div>
+<textarea id="cv-d1" style="min-height:240px" aria-describedby="cvh-d1"># Ingrid Solberg
+
+Student, Bachelor i økonomi og administrasjon (siste år), Bergen
+
+## Utdanning
+
+- Bachelor i økonomi og administrasjon, Handelshøyskolen i Bergen, 2023–2026
+- Relevante emner: bedriftsøkonomi, grunnleggende regnskap, statistikk og dataanalyse
+
+## Arbeidserfaring
+
+**Butikkmedarbeider, deltid – Coop Extra Fana, 2022–2025**
+- Daglig kundeservice og oppfølging av reklamasjoner
+- Kassaoppgjør og varemottak
+- God teamfølelse med fast samarbeid i en gruppe på åtte ansatte
+
+## Verv
+
+**Styremedlem, Linjeforeningen for økonomistudenter, 2024–2025**
+- Arrangerte ukentlige medlemsmøter og en årlig karrieredag
+- Holdt presentasjoner for over hundre studenter og sponsorer
+
+## Ferdigheter
+
+- Excel (formler, pivottabeller, diagrammer)
+- Dataanalyse av utvalgsdata i seminaroppgaver
+- Norsk (morsmål) og engelsk (flytende)
+- Word og PowerPoint</textarea>
+<p class="note" id="cvh-d1">Teksten er lest ut av PDF-en. Du kan rette den før du analyserer.</p></section><p style="margin:16px 0 0"><a class="btn" href="#">Analyser</a></p></main><ul class="tabs only-mob" aria-label="Fanelinje"><li><a href="#" aria-current="page"><span class="ib"><svg aria-hidden="true"><use href="#i-analyse"/></svg></span>Analyse</a></li><li><a href="#"><span class="ib"><svg aria-hidden="true"><use href="#i-login"/></svg></span>Logg inn</a></li></ul></div>
+</div></div>
+<h2 class="s">PC: Analyser trykket med tomme felt</h2><div class="stage"><div class="desk"><div class="chrome"><i></i><i></i><i></i><span class="url">Seksti-sju · Analyse</span></div>
+<div class="app d3"><header class="top"><span class="wm">Seksti-sju</span><nav class="nav" aria-label="Hovednavigasjon"><span class="only-desk"><a href="#" aria-current="page">Analyse</a><a href="#">Slik regnes scoren</a></span><span class="pill only-mob">Analyse</span><a href="#">Meny</a></nav></header><main class="page"><h1>Analyse</h1>
+<div class="state err" role="alert" style="margin-top:12px"><p><span class="ico" aria-hidden="true">✕</span> <a class="lnk" href="#ad-d2">Lim inn stillingsannonsen først.</a></p><p style="margin-top:6px"><span class="ico" aria-hidden="true">✕</span> <a class="lnk" href="#cv-d2">Legg inn CV-en din først, som tekst eller PDF.</a></p></div>
+<section class="card"><label class="lb" for="ad-d2">Stillingsannonse</label><p class="help">Lim inn hele annonsen.</p>
+<textarea id="ad-d2" class="bad focus" style="min-height:160px" aria-invalid="true" aria-describedby="ade-d2"></textarea>
+<p class="ferr" id="ade-d2"><span aria-hidden="true">✕</span><span>Lim inn stillingsannonsen først.</span></p><p class="count">0 / 15 000 tegn</p></section>
+<section class="card"><label class="lb" for="cv-d2">CV</label><p class="help">Lim inn CV-en som tekst, eller last opp en PDF.</p>
+<div class="drop"><span class="ic" aria-hidden="true">⇪</span><span><b>Last opp PDF</b><span class="note" style="display:block;margin:0">Bare PDF, under 5 MB. Dra filen hit, eller velg den.</span></span><a class="btn2 sm" href="#">Velg fil</a></div>
+<textarea id="cv-d2" class="bad" style="min-height:160px" aria-invalid="true" aria-describedby="cve-d2"></textarea>
+<p class="ferr" id="cve-d2"><span aria-hidden="true">✕</span><span>Legg inn CV-en din først, som tekst eller PDF.</span></p></section>
+<p style="margin:16px 0 0"><a class="btn" href="#">Analyser</a></p></main><ul class="tabs only-mob" aria-label="Fanelinje"><li><a href="#" aria-current="page"><span class="ib"><svg aria-hidden="true"><use href="#i-analyse"/></svg></span>Analyse</a></li><li><a href="#"><span class="ib"><svg aria-hidden="true"><use href="#i-login"/></svg></span>Logg inn</a></li></ul></div>
+</div></div>
+<h2 class="s">PC: Skannet PDF</h2><div class="stage"><div class="desk"><div class="chrome"><i></i><i></i><i></i><span class="url">Seksti-sju · Analyse</span></div>
+<div class="app d3"><header class="top"><span class="wm">Seksti-sju</span><nav class="nav" aria-label="Hovednavigasjon"><span class="only-desk"><a href="#" aria-current="page">Analyse</a><a href="#">Slik regnes scoren</a></span><span class="pill only-mob">Analyse</span><a href="#">Meny</a></nav></header><main class="page"><h1>Analyse</h1>
+<section class="card" style="margin-top:0"><label class="lb" for="ad-d3">Stillingsannonse</label><p class="help">Lim inn hele annonsen.</p>
+<textarea id="ad-d3" style="min-height:240px"># Trainee økonomi og regnskap – Nordvik Handel AS
+
+Nordvik Handel AS er en mellomstor kjede med femten butikker langs kysten. Vi søker en trainee til økonomiavdelingen i Bergen, med oppstart til sommeren. Stillingen varer i tolv måneder, med mulighet for fast ansettelse.
+
+## Arbeidsoppgaver
+
+- Daglig regnskap og avstemminger sammen med regnskapsteamet
+- Fakturering av kunder og oppfølging av betalinger
+- Hjelpe til med budsjettering og økonomistyring for butikkene
+- Dataanalyse av salgstall, med rapporter i Power BI
+- Presentasjon av resultater for butikksjefene hver måned
+
+## Kvalifikasjoner
+
+- Bachelor i økonomi og administrasjon, eller tilsvarende, gjerne siste studieår
+- God kjennskap til Microsoft Excel
+- Erfaring med SQL er en fordel
+- Du er flink til å samarbeide, og du liker kundeservice og dialog
+- Du skriver og snakker godt norsk og engelsk
+
+## Vi tilbyr
+
+Et trygt fagmiljø, tett oppfølging og en mentor gjennom hele traineeperioden.
+
+Søknadsfrist: 15. mars. Send CV og søknad via vårt søknadsskjema.</textarea><p class="count">1 041 / 15 000 tegn</p></section>
+<section class="card"><label class="lb" for="cv-d3">CV</label><p class="help">Lim inn CV-en som tekst, eller last opp en PDF.</p>
+<div class="drop"><span class="ic" aria-hidden="true">⇪</span><span><b>Last opp PDF</b><span class="note" style="display:block;margin:0">Bare PDF, under 5 MB. Dra filen hit, eller velg den.</span></span><a class="btn2 sm" href="#">Velg fil</a></div>
+<div class="state err" role="alert" style="margin-bottom:12px"><p><span class="ico" aria-hidden="true">✕</span> Fant ingen tekst i PDF-en. Den ser ut som et skannet bilde. Lim inn CV-en som tekst i stedet.</p><p style="margin-top:10px"><a class="btn2 sm" href="#cv-d3">Lim inn som tekst</a></p></div>
+<textarea id="cv-d3" style="min-height:160px"></textarea></section>
+<p style="margin:16px 0 0"><a class="btn" href="#">Analyser</a></p></main><ul class="tabs only-mob" aria-label="Fanelinje"><li><a href="#" aria-current="page"><span class="ib"><svg aria-hidden="true"><use href="#i-analyse"/></svg></span>Analyse</a></li><li><a href="#"><span class="ib"><svg aria-hidden="true"><use href="#i-login"/></svg></span>Logg inn</a></li></ul></div>
+</div></div>
+<h2 class="s">Mobil (375 px)</h2><div class="phones">
+<div><div class="phone"><div class="sbar"><span>9:41</span><span>Seksti-sju</span></div>
+<div class="app d3"><header class="top"><span class="wm">Seksti-sju</span><nav class="nav" aria-label="Hovednavigasjon"><span class="only-desk"><a href="#" aria-current="page">Analyse</a><a href="#">Slik regnes scoren</a></span><span class="pill only-mob">Analyse</span><a href="#">Meny</a></nav></header><main class="page"><h1>Analyse</h1><section class="card" style="margin-top:0"><label class="lb" for="ad-m1">Stillingsannonse</label><p class="help">Lim inn hele annonsen.</p>
+<textarea id="ad-m1" style="min-height:240px"># Trainee økonomi og regnskap – Nordvik Handel AS
+
+Nordvik Handel AS er en mellomstor kjede med femten butikker langs kysten. Vi søker en trainee til økonomiavdelingen i Bergen, med oppstart til sommeren. Stillingen varer i tolv måneder, med mulighet for fast ansettelse.
+
+## Arbeidsoppgaver
+
+- Daglig regnskap og avstemminger sammen med regnskapsteamet
+- Fakturering av kunder og oppfølging av betalinger
+- Hjelpe til med budsjettering og økonomistyring for butikkene
+- Dataanalyse av salgstall, med rapporter i Power BI
+- Presentasjon av resultater for butikksjefene hver måned
+
+## Kvalifikasjoner
+
+- Bachelor i økonomi og administrasjon, eller tilsvarende, gjerne siste studieår
+- God kjennskap til Microsoft Excel
+- Erfaring med SQL er en fordel
+- Du er flink til å samarbeide, og du liker kundeservice og dialog
+- Du skriver og snakker godt norsk og engelsk
+
+## Vi tilbyr
+
+Et trygt fagmiljø, tett oppfølging og en mentor gjennom hele traineeperioden.
+
+Søknadsfrist: 15. mars. Send CV og søknad via vårt søknadsskjema.</textarea><p class="count">1 041 / 15 000 tegn</p></section><section class="card"><label class="lb" for="cv-m1">CV</label><p class="help">Lim inn CV-en som tekst, eller last opp en PDF.</p>
+<div class="file"><span><b>Ingrid-Solberg-CV.pdf</b> · 84 KB</span><a class="btn2 sm" href="#">Fjern</a></div>
+<textarea id="cv-m1" style="min-height:240px" aria-describedby="cvh-m1"># Ingrid Solberg
+
+Student, Bachelor i økonomi og administrasjon (siste år), Bergen
+
+## Utdanning
+
+- Bachelor i økonomi og administrasjon, Handelshøyskolen i Bergen, 2023–2026
+- Relevante emner: bedriftsøkonomi, grunnleggende regnskap, statistikk og dataanalyse
+
+## Arbeidserfaring
+
+**Butikkmedarbeider, deltid – Coop Extra Fana, 2022–2025**
+- Daglig kundeservice og oppfølging av reklamasjoner
+- Kassaoppgjør og varemottak
+- God teamfølelse med fast samarbeid i en gruppe på åtte ansatte
+
+## Verv
+
+**Styremedlem, Linjeforeningen for økonomistudenter, 2024–2025**
+- Arrangerte ukentlige medlemsmøter og en årlig karrieredag
+- Holdt presentasjoner for over hundre studenter og sponsorer
+
+## Ferdigheter
+
+- Excel (formler, pivottabeller, diagrammer)
+- Dataanalyse av utvalgsdata i seminaroppgaver
+- Norsk (morsmål) og engelsk (flytende)
+- Word og PowerPoint</textarea>
+<p class="note" id="cvh-m1">Teksten er lest ut av PDF-en. Du kan rette den før du analyserer.</p></section><p style="margin:16px 0 0"><a class="btn" href="#">Analyser</a></p></main><ul class="tabs only-mob" aria-label="Fanelinje"><li><a href="#" aria-current="page"><span class="ib"><svg aria-hidden="true"><use href="#i-analyse"/></svg></span>Analyse</a></li><li><a href="#"><span class="ib"><svg aria-hidden="true"><use href="#i-login"/></svg></span>Logg inn</a></li></ul></div>
+</div><p class="cap">PDF lastet opp, utlest tekst i CV-feltet</p></div>
+<div><div class="phone"><div class="sbar"><span>9:41</span><span>Seksti-sju</span></div>
+<div class="app d3"><header class="top"><span class="wm">Seksti-sju</span><nav class="nav" aria-label="Hovednavigasjon"><span class="only-desk"><a href="#" aria-current="page">Analyse</a><a href="#">Slik regnes scoren</a></span><span class="pill only-mob">Analyse</span><a href="#">Meny</a></nav></header><main class="page"><h1>Analyse</h1>
+<div class="state err" role="alert" style="margin-top:12px"><p><span class="ico" aria-hidden="true">✕</span> <a class="lnk" href="#ad-m2">Lim inn stillingsannonsen først.</a></p><p style="margin-top:6px"><span class="ico" aria-hidden="true">✕</span> <a class="lnk" href="#cv-m2">Legg inn CV-en din først, som tekst eller PDF.</a></p></div>
+<section class="card"><label class="lb" for="ad-m2">Stillingsannonse</label><p class="help">Lim inn hele annonsen.</p>
+<textarea id="ad-m2" class="bad focus" style="min-height:160px" aria-invalid="true" aria-describedby="ade-m2"></textarea>
+<p class="ferr" id="ade-m2"><span aria-hidden="true">✕</span><span>Lim inn stillingsannonsen først.</span></p><p class="count">0 / 15 000 tegn</p></section>
+<section class="card"><label class="lb" for="cv-m2">CV</label><p class="help">Lim inn CV-en som tekst, eller last opp en PDF.</p>
+<div class="drop"><span class="ic" aria-hidden="true">⇪</span><span><b>Last opp PDF</b><span class="note" style="display:block;margin:0">Bare PDF, under 5 MB. Dra filen hit, eller velg den.</span></span><a class="btn2 sm" href="#">Velg fil</a></div>
+<textarea id="cv-m2" class="bad" style="min-height:160px" aria-invalid="true" aria-describedby="cve-m2"></textarea>
+<p class="ferr" id="cve-m2"><span aria-hidden="true">✕</span><span>Legg inn CV-en din først, som tekst eller PDF.</span></p></section>
+<p style="margin:16px 0 0"><a class="btn" href="#">Analyser</a></p></main><ul class="tabs only-mob" aria-label="Fanelinje"><li><a href="#" aria-current="page"><span class="ib"><svg aria-hidden="true"><use href="#i-analyse"/></svg></span>Analyse</a></li><li><a href="#"><span class="ib"><svg aria-hidden="true"><use href="#i-login"/></svg></span>Logg inn</a></li></ul></div>
+</div><p class="cap">Tomme felt: oppsummering øverst, feil under hvert felt, fokus på første</p></div>
+<div><div class="phone"><div class="sbar"><span>9:41</span><span>Seksti-sju</span></div>
+<div class="app d3"><header class="top"><span class="wm">Seksti-sju</span><nav class="nav" aria-label="Hovednavigasjon"><span class="only-desk"><a href="#" aria-current="page">Analyse</a><a href="#">Slik regnes scoren</a></span><span class="pill only-mob">Analyse</span><a href="#">Meny</a></nav></header><main class="page"><h1>Analyse</h1>
+<section class="card" style="margin-top:0"><label class="lb" for="ad-m3">Stillingsannonse</label><p class="help">Lim inn hele annonsen.</p>
+<textarea id="ad-m3" style="min-height:240px"># Trainee økonomi og regnskap – Nordvik Handel AS
+
+Nordvik Handel AS er en mellomstor kjede med femten butikker langs kysten. Vi søker en trainee til økonomiavdelingen i Bergen, med oppstart til sommeren. Stillingen varer i tolv måneder, med mulighet for fast ansettelse.
+
+## Arbeidsoppgaver
+
+- Daglig regnskap og avstemminger sammen med regnskapsteamet
+- Fakturering av kunder og oppfølging av betalinger
+- Hjelpe til med budsjettering og økonomistyring for butikkene
+- Dataanalyse av salgstall, med rapporter i Power BI
+- Presentasjon av resultater for butikksjefene hver måned
+
+## Kvalifikasjoner
+
+- Bachelor i økonomi og administrasjon, eller tilsvarende, gjerne siste studieår
+- God kjennskap til Microsoft Excel
+- Erfaring med SQL er en fordel
+- Du er flink til å samarbeide, og du liker kundeservice og dialog
+- Du skriver og snakker godt norsk og engelsk
+
+## Vi tilbyr
+
+Et trygt fagmiljø, tett oppfølging og en mentor gjennom hele traineeperioden.
+
+Søknadsfrist: 15. mars. Send CV og søknad via vårt søknadsskjema.</textarea><p class="count">1 041 / 15 000 tegn</p></section>
+<section class="card"><label class="lb" for="cv-m3">CV</label><p class="help">Lim inn CV-en som tekst, eller last opp en PDF.</p>
+<div class="drop"><span class="ic" aria-hidden="true">⇪</span><span><b>Last opp PDF</b><span class="note" style="display:block;margin:0">Bare PDF, under 5 MB. Dra filen hit, eller velg den.</span></span><a class="btn2 sm" href="#">Velg fil</a></div>
+<div class="state err" role="alert" style="margin-bottom:12px"><p><span class="ico" aria-hidden="true">✕</span> Fant ingen tekst i PDF-en. Den ser ut som et skannet bilde. Lim inn CV-en som tekst i stedet.</p><p style="margin-top:10px"><a class="btn2 sm" href="#cv-m3">Lim inn som tekst</a></p></div>
+<textarea id="cv-m3" style="min-height:160px"></textarea></section>
+<p style="margin:16px 0 0"><a class="btn" href="#">Analyser</a></p></main><ul class="tabs only-mob" aria-label="Fanelinje"><li><a href="#" aria-current="page"><span class="ib"><svg aria-hidden="true"><use href="#i-analyse"/></svg></span>Analyse</a></li><li><a href="#"><span class="ib"><svg aria-hidden="true"><use href="#i-login"/></svg></span>Logg inn</a></li></ul></div>
+</div><p class="cap">Skannet PDF: forklaring og én handling, annonsen er beholdt</p></div>
+</div></div></body></html>
