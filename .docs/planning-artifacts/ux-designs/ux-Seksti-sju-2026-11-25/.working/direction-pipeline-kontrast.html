@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Synlig pipeline</title>
+<style>
+/* Felles sidekrom (rammer rundt mockupen). Lys: side #e8e6e1, tekst #1f1d19 (14,5:1), ramme #ffffff, kant #b9b5ab.
+   Mørk (prefers-color-scheme): side #0d0d0c, tekst #ece8df, ramme #1b1a18, kant #4a4740. */
+:root{--pg:#e8e6e1;--pgink:#1f1d19;--fr:#ffffff;--frline:#b9b5ab}
+@media (prefers-color-scheme:dark){:root{--pg:#0d0d0c;--pgink:#ece8df;--fr:#1b1a18;--frline:#4a4740}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--pg);color:var(--pgink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.5}
+.doc{max-width:1120px;margin:0 auto;padding:24px 16px 64px}
+.doc h1.t{font-size:20px;margin:0 0 6px}
+.doc .why{max-width:70ch;margin:0 0 6px;font-size:15px}
+.doc .meta{font-size:13px;margin:0 0 24px;opacity:.85}
+.doc h2.s{font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin:36px 0 10px}
+.stage{overflow-x:auto;padding-bottom:8px}
+.desk{width:1040px;margin:0 auto;border:1px solid var(--frline);border-radius:12px;background:var(--fr);overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.chrome{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--frline);font-size:12px}
+.chrome i{width:10px;height:10px;border-radius:50%;background:var(--frline);display:inline-block}
+.chrome .url{flex:1;margin-left:10px;padding:4px 12px;border:1px solid var(--frline);border-radius:99px;opacity:.9}
+.phones{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;align-items:flex-start}
+.phone{width:375px;flex:none;border:10px solid #232220;border-radius:38px;background:var(--fr);overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.phone .sbar{height:26px;background:#232220;color:#d8d4ca;font-size:11px;display:flex;justify-content:space-between;padding:4px 16px}
+.cap{font-size:12px;text-align:center;margin:8px 0 0}
+.app{container-type:inline-size}
+
+.how h2,.how h3,.how p,.how ul{margin-top:0}
+.how .formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.how .small,.statecard .small{font-size:13px}
+.how .crumb{font-size:13px}
+.how ul.def{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:10px}
+.delta{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+a{color:inherit}
+
+/* D4 Synlig pipeline. Lys: bg #fffdf5, flate #ffffff, tekst og kanter #111111 (18,9:1), dempet #444444 (9,7:1), aksent gul #ffd60a (bare som fyll bak svart tekst, 14,5:1),
+   Treff #0a5a2b/#d3f5df (7,2:1), Delvis #5e3a00/#ffe9b0 (8,3:1), Ikke funnet #9a1020/#ffd9de (7,0:1), KI-fyll #e5dcff med #111 tekst (14:1)
+   Mørk: bg #121212, flate #1c1c1c, tekst/kant #f4f4f0, dempet #c2c2bc (9,3:1), gul #ffd60a bak svart tekst, Treff #8ff0b4/#123a22, Delvis #ffd98a/#3c2c08, Ikke funnet #ff9aa8/#44151d, KI-fyll #3a2f66 med lys tekst (10:1) */
+.d4{--bg:#fffdf5;--sf:#fff;--ink:#111;--mu:#444;--yl:#ffd60a;--ok:#0a5a2b;--okb:#d3f5df;--pt:#5e3a00;--ptb:#ffe9b0;--gp:#9a1020;--gpb:#ffd9de;--kib:#e5dcff}
+@media (prefers-color-scheme:dark){.d4{--bg:#121212;--sf:#1c1c1c;--ink:#f4f4f0;--mu:#c2c2bc;--ok:#8ff0b4;--okb:#123a22;--pt:#ffd98a;--ptb:#3c2c08;--gp:#ff9aa8;--gpb:#44151d;--kib:#3a2f66}}
+.d4{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.45;font-weight:500;padding-bottom:36px}
+.d4 .m{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.d4 .top{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:3px solid var(--ink)}
+.d4 .wm{font-weight:900;font-size:20px;letter-spacing:-.02em;background:var(--yl);color:#111;padding:0 8px;border:2px solid #111}
+.d4 .page{max-width:960px;margin:0 auto;padding:22px 24px}
+.d4 h1{font-size:28px;font-weight:900;letter-spacing:-.02em;line-height:1.15;margin:0 0 4px}
+.d4 .sub{margin:0 0 18px;color:var(--mu);font-weight:600}
+.d4 .box{border:3px solid var(--ink);background:var(--sf);box-shadow:5px 5px 0 var(--ink)}
+.d4 .pipe{display:grid;grid-template-columns:1fr 1fr 1fr;margin-bottom:22px}
+.d4 .pipe>div{padding:14px;border-right:3px solid var(--ink)}
+.d4 .pipe>div:last-child{border-right:0}
+.d4 .step{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.d4 .who{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:800;font-size:13px;padding:2px 8px;margin:6px 0;border:2px solid var(--ink)}
+.d4 .who.ki{background:var(--kib);border-style:dashed}
+.d4 .who.kode{background:var(--ink);color:var(--bg)}
+.d4 .pipe p{margin:0;font-size:14px}
+.d4 .pipe .res{font-size:30px;font-weight:900;line-height:1.1;margin:4px 0}
+.d4 .row2{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:26px}
+.d4 .sc{padding:16px;display:flex;gap:16px;align-items:center}
+.d4 .sc b{font-size:84px;line-height:.9;font-weight:900;letter-spacing:-.05em}
+.d4 .sc span{font-size:14px}
+.d4 .waffle{padding:16px}
+.d4 .waffle .cells{display:grid;grid-template-columns:repeat(13,1fr);gap:4px;margin:8px 0}
+.d4 .waffle .cells i{aspect-ratio:1;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:13px;border:2px solid var(--ink)}
+.d4 .waffle .cells .o{background:var(--okb);color:var(--ok)}
+.d4 .waffle .cells .p{background:var(--ptb);color:var(--pt)}
+.d4 .waffle .cells .g{background:var(--gpb);color:var(--gp)}
+.d4 .legend{display:flex;gap:12px;flex-wrap:wrap;font-weight:800;font-size:13px}
+.d4 h2{font-size:20px;font-weight:900;margin:0 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.d4 h2 .m{font-size:12px;font-weight:800;background:var(--ink);color:var(--bg);padding:2px 8px}
+.d4 .grp{margin-bottom:26px}
+.d4 .li{border:3px solid var(--ink);background:var(--sf);margin-bottom:-3px;padding:10px 14px;display:grid;grid-template-columns:170px 120px 1fr;gap:6px 14px;align-items:baseline}
+.d4 .li h3{margin:0;font-size:16px;font-weight:900}
+.d4 .li .q{font-size:13px}
+.d4 .li .q mark{background:var(--yl);color:#111;padding:0 2px;font-weight:800;text-decoration:underline}
+.d4 .s-ok,.d4 .s-part,.d4 .s-gap{display:inline-block;font-weight:900;font-size:13px;padding:1px 8px;border:2px solid currentColor;white-space:nowrap}
+.d4 .s-ok{color:var(--ok);background:var(--okb)}
+.d4 .s-part{color:var(--pt);background:var(--ptb)}
+.d4 .s-gap{color:var(--gp);background:var(--gpb)}
+.d4 .mu{color:var(--mu)}
+.d4 .gap-box{padding:16px;margin-bottom:22px}
+.d4 .gap-box ol{margin:8px 0 0;padding-left:26px;font-weight:800}
+.d4 .gap-box li{padding:4px 0}
+.d4 .gap-box li span{display:block;font-weight:500;color:var(--mu);font-size:14px}
+.d4 .acts{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.d4 .btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;background:var(--yl);color:#111;border:3px solid #111;font-weight:900;text-decoration:none;box-shadow:4px 4px 0 var(--ink)}
+.d4 .acts a.l{font-weight:900}
+@container (max-width:720px){
+ .d4 .top{padding:12px 14px}.d4 .page{padding:16px 14px}
+ .d4 h1{font-size:22px}
+ .d4 .pipe{grid-template-columns:1fr}
+ .d4 .pipe>div{border-right:0;border-bottom:3px solid var(--ink);display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:start}
+ .d4 .pipe>div:last-child{border-bottom:0}
+ .d4 .row2{grid-template-columns:1fr;gap:18px}
+ .d4 .sc b{font-size:72px}
+ .d4 .li{grid-template-columns:1fr auto}
+ .d4 .li .q{grid-column:1 / -1}
+ .d4 .box{box-shadow:3px 3px 0 var(--ink)}
+}
+.d4 .how{padding:16px 14px 28px}
+.d4 .how h2{font-size:24px;display:block}
+.d4 .how h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin:18px 0 6px}
+.d4 .how .prov-code{border:3px solid var(--ink);background:var(--ink);color:var(--bg);padding:10px 12px;display:block}
+.d4 .how .prov-code b{display:block}
+.d4 .how .g{display:inline-block;width:1.2em}
+.d4 .how li{border:3px solid var(--ink);padding:8px 12px;background:var(--sf)}
+.d4 .how .formula{border:3px solid var(--ink);background:var(--yl);color:#111;padding:8px 12px;font-weight:800}
+.d4 .statecard{border:3px solid var(--ink);background:var(--sf);padding:10px 14px;margin-bottom:8px;box-shadow:4px 4px 0 var(--ink)}
+.d4 .statecard.ok{background:var(--okb);color:var(--ok)}
+.d4 .delta b{font-size:30px;font-weight:900}
+.d4 .delta .up{font-size:14px;color:var(--ok)}
+
+</style></head><body><div class="doc">
+<h1 class="t">Retning: Synlig pipeline</h1>
+<p class="why">Tenk skarp og ærlig: tykke streker, hard skygge, monospace-merker og et tredelt løp øverst som viser hvem som gjorde hva (KI, Kode, Kode) før noe annet. Åpenheten er selve hovedgrepet i oppsettet. Fordelingen er 13 ruter med symboler, så status leses uten farge.</p>
+<p class="meta">Hovedskjerm: resultatsiden i Trinn 1 (Ingrids analyse, testpar 01 Økonomi: score 58, 13 nøkkelord).  Alle tekster er bokmål. Lys og mørk via prefers-color-scheme.</p>
+<h2 class="s">Hovedskjerm på PC</h2>
+<div class="stage"><div class="desk"><div class="chrome"><i></i><i></i><i></i><span class="url">Seksti-sju · Analyse · Resultat</span></div>
+<div class="app d4"><header class="top"><span class="wm">Seksti-sju</span><span class="m" style="font-size:13px;font-weight:800">TRINN 1 / ANALYSE</span></header>
+<div class="page"><h1>Resultat: Trainee økonomi og regnskap</h1><p class="sub">Nordvik Handel AS · slik ble tallet laget, steg for steg</p>
+<section class="box pipe" aria-label="Hvem gjorde hva">
+<div><div class="step">Steg 1 · Nøkkelord</div><div><span class="who ki m">KI · språkmodell</span><p class="res">13</p><p>Hentet ut av annonsen. Bare annonsen ble sendt, aldri CV-en.</p></div></div>
+<div><div class="step">Steg 2 · Status</div><div><span class="who kode m">KODE · ingen KI</span><p class="res">7 · 1 · 5</p><p>Treff, delvis treff, ikke funnet. Samme input gir alltid samme svar.</p></div></div>
+<div><div class="step">Steg 3 · Score</div><div><span class="who kode m">KODE · ingen KI</span><p class="res">58</p><p>Formel du kan lese. <a href="#" style="font-weight:900">Slik regnes scoren</a></p></div></div></section>
+<div class="row2"><section class="box sc"><b>58</b><span><b class="m" style="font-size:15px;letter-spacing:0">av 100</b><br>(7 + 0,5 × 1) ÷ 13 × 100<br>= 57,69, rundet opp til 58</span></section>
+<section class="box waffle"><h2 style="font-size:16px;margin:0">Fordeling av 13 nøkkelord</h2><div class="cells" aria-hidden="true"><i class="o">✓</i><i class="o">✓</i><i class="o">✓</i><i class="o">✓</i><i class="o">✓</i><i class="o">✓</i><i class="o">✓</i><i class="p">◐</i><i class="g">✕</i><i class="g">✕</i><i class="g">✕</i><i class="g">✕</i><i class="g">✕</i></div><div class="legend"><span class="s-ok">✓ Treff 7</span><span class="s-part">◐ Delvis treff 1</span><span class="s-gap">✕ Ikke funnet 5</span></div></section></div>
+<section class="grp"><h2>Treff <span class="m">7</span></h2><div class="li"><h3>regnskap</h3><div><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></div><div class="q"><span class="m">«Relevante emner: bedriftsøkonomi, grunnleggende <mark>regnskap</mark>, statistikk og dataanalyse»</span></div></div><div class="li"><h3>dataanalyse</h3><div><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></div><div class="q"><span class="m">«Relevante emner: bedriftsøkonomi, grunnleggende regnskap, statistikk og <mark>dataanalyse</mark>»</span></div></div><div class="li"><h3>presentasjon</h3><div><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></div><div class="q"><span class="m">«Holdt <mark>presentasjoner</mark> for over hundre studenter og sponsorer»</span> <span class="mu">Bøyning av samme stamme.</span></div></div><div class="li"><h3>samarbeid</h3><div><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></div><div class="q"><span class="m">«God teamfølelse med fast <mark>samarbeid</mark> i en gruppe på åtte ansatte»</span></div></div><div class="li"><h3>engelsk</h3><div><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></div><div class="q"><span class="m">«Norsk (morsmål) og <mark>engelsk</mark> (flytende)»</span></div></div><div class="li"><h3>norsk</h3><div><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></div><div class="q"><span class="m">«<mark>Norsk</mark> (morsmål) og engelsk (flytende)»</span> <span class="mu">Stor forbokstav teller som samme ord.</span></div></div><div class="li"><h3>kundeservice</h3><div><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></div><div class="q"><span class="m">«Daglig <mark>kundeservice</mark> og oppfølging av reklamasjoner»</span></div></div></section>
+<section class="grp"><h2>Delvis treff <span class="m">1</span></h2><div class="li"><h3>Microsoft Excel</h3><div><b class="s-part"><span class="g" aria-hidden="true">◐</span> Delvis treff</b></div><div class="q"><span class="m">«<mark>Excel</mark> (formler, pivottabeller, diagrammer)»</span> <span class="mu">Synonym: «Excel».</span></div></div></section>
+<section class="grp"><h2>Ikke funnet <span class="m">5</span></h2><div class="li"><h3>budsjettering</h3><div><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></div><div class="q"><span class="mu">Verken «budsjettering» eller noe synonym står i CV-en. </span></div></div><div class="li"><h3>økonomistyring</h3><div><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></div><div class="q"><span class="mu">Verken «økonomistyring» eller noe synonym står i CV-en. Ordet «økonomi» står i CV-en, men det er et annet ord.</span></div></div><div class="li"><h3>fakturering</h3><div><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></div><div class="q"><span class="mu">Verken «fakturering» eller noe synonym står i CV-en. </span></div></div><div class="li"><h3>Power BI</h3><div><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></div><div class="q"><span class="mu">Verken «Power BI» eller noe synonym står i CV-en. </span></div></div><div class="li"><h3>SQL</h3><div><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></div><div class="q"><span class="mu">Verken «SQL» eller noe synonym står i CV-en. Annonsen kaller det en fordel.</span></div></div></section>
+<section class="box gap-box"><h2 style="margin:0">Gapanalyse: dette mangler</h2><ol><li>budsjettering<span>Annonsen: «Hjelpe til med budsjettering og økonomistyring for butikkene»</span></li><li>økonomistyring<span>Annonsen: «Hjelpe til med budsjettering og økonomistyring for butikkene»</span></li><li>fakturering<span>Annonsen: «Fakturering av kunder og oppfølging av betalinger»</span></li><li>Power BI<span>Annonsen: «Dataanalyse av salgstall, med rapporter i Power BI»</span></li><li>SQL<span>Annonsen: «Erfaring med SQL er en fordel»</span></li></ol></section>
+<div class="acts"><a class="btn" href="#">Endre CV og analyser på nytt</a><a class="l" href="#">Slik regnes scoren</a></div></div></div>
+</div></div>
+<h2 class="s">Hovedskjerm på mobil (375 px)</h2>
+<div class="phones"><div><div class="phone"><div class="sbar"><span>9:41</span><span>Seksti-sju</span></div>
+<div class="app d4"><header class="top"><span class="wm">Seksti-sju</span><span class="m" style="font-size:13px;font-weight:800">TRINN 1 / ANALYSE</span></header>
+<div class="page"><h1>Resultat: Trainee økonomi og regnskap</h1><p class="sub">Nordvik Handel AS · slik ble tallet laget, steg for steg</p>
+<section class="box pipe" aria-label="Hvem gjorde hva">
+<div><div class="step">Steg 1 · Nøkkelord</div><div><span class="who ki m">KI · språkmodell</span><p class="res">13</p><p>Hentet ut av annonsen. Bare annonsen ble sendt, aldri CV-en.</p></div></div>
+<div><div class="step">Steg 2 · Status</div><div><span class="who kode m">KODE · ingen KI</span><p class="res">7 · 1 · 5</p><p>Treff, delvis treff, ikke funnet. Samme input gir alltid samme svar.</p></div></div>
+<div><div class="step">Steg 3 · Score</div><div><span class="who kode m">KODE · ingen KI</span><p class="res">58</p><p>Formel du kan lese. <a href="#" style="font-weight:900">Slik regnes scoren</a></p></div></div></section>
+<div class="row2"><section class="box sc"><b>58</b><span><b class="m" style="font-size:15px;letter-spacing:0">av 100</b><br>(7 + 0,5 × 1) ÷ 13 × 100<br>= 57,69, rundet opp til 58</span></section>
+<section class="box waffle"><h2 style="font-size:16px;margin:0">Fordeling av 13 nøkkelord</h2><div class="cells" aria-hidden="true"><i class="o">✓</i><i class="o">✓</i><i class="o">✓</i><i class="o">✓</i><i class="o">✓</i><i class="o">✓</i><i class="o">✓</i><i class="p">◐</i><i class="g">✕</i><i class="g">✕</i><i class="g">✕</i><i class="g">✕</i><i class="g">✕</i></div><div class="legend"><span class="s-ok">✓ Treff 7</span><span class="s-part">◐ Delvis treff 1</span><span class="s-gap">✕ Ikke funnet 5</span></div></section></div>
+<section class="grp"><h2>Treff <span class="m">7</span></h2><div class="li"><h3>regnskap</h3><div><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></div><div class="q"><span class="m">«Relevante emner: bedriftsøkonomi, grunnleggende <mark>regnskap</mark>, statistikk og dataanalyse»</span></div></div><div class="li"><h3>dataanalyse</h3><div><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></div><div class="q"><span class="m">«Relevante emner: bedriftsøkonomi, grunnleggende regnskap, statistikk og <mark>dataanalyse</mark>»</span></div></div><div class="li"><h3>presentasjon</h3><div><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></div><div class="q"><span class="m">«Holdt <mark>presentasjoner</mark> for over hundre studenter og sponsorer»</span> <span class="mu">Bøyning av samme stamme.</span></div></div><div class="li"><h3>samarbeid</h3><div><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></div><div class="q"><span class="m">«God teamfølelse med fast <mark>samarbeid</mark> i en gruppe på åtte ansatte»</span></div></div><div class="li"><h3>engelsk</h3><div><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></div><div class="q"><span class="m">«Norsk (morsmål) og <mark>engelsk</mark> (flytende)»</span></div></div><div class="li"><h3>norsk</h3><div><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></div><div class="q"><span class="m">«<mark>Norsk</mark> (morsmål) og engelsk (flytende)»</span> <span class="mu">Stor forbokstav teller som samme ord.</span></div></div><div class="li"><h3>kundeservice</h3><div><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b></div><div class="q"><span class="m">«Daglig <mark>kundeservice</mark> og oppfølging av reklamasjoner»</span></div></div></section>
+<section class="grp"><h2>Delvis treff <span class="m">1</span></h2><div class="li"><h3>Microsoft Excel</h3><div><b class="s-part"><span class="g" aria-hidden="true">◐</span> Delvis treff</b></div><div class="q"><span class="m">«<mark>Excel</mark> (formler, pivottabeller, diagrammer)»</span> <span class="mu">Synonym: «Excel».</span></div></div></section>
+<section class="grp"><h2>Ikke funnet <span class="m">5</span></h2><div class="li"><h3>budsjettering</h3><div><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></div><div class="q"><span class="mu">Verken «budsjettering» eller noe synonym står i CV-en. </span></div></div><div class="li"><h3>økonomistyring</h3><div><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></div><div class="q"><span class="mu">Verken «økonomistyring» eller noe synonym står i CV-en. Ordet «økonomi» står i CV-en, men det er et annet ord.</span></div></div><div class="li"><h3>fakturering</h3><div><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></div><div class="q"><span class="mu">Verken «fakturering» eller noe synonym står i CV-en. </span></div></div><div class="li"><h3>Power BI</h3><div><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></div><div class="q"><span class="mu">Verken «Power BI» eller noe synonym står i CV-en. </span></div></div><div class="li"><h3>SQL</h3><div><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b></div><div class="q"><span class="mu">Verken «SQL» eller noe synonym står i CV-en. Annonsen kaller det en fordel.</span></div></div></section>
+<section class="box gap-box"><h2 style="margin:0">Gapanalyse: dette mangler</h2><ol><li>budsjettering<span>Annonsen: «Hjelpe til med budsjettering og økonomistyring for butikkene»</span></li><li>økonomistyring<span>Annonsen: «Hjelpe til med budsjettering og økonomistyring for butikkene»</span></li><li>fakturering<span>Annonsen: «Fakturering av kunder og oppfølging av betalinger»</span></li><li>Power BI<span>Annonsen: «Dataanalyse av salgstall, med rapporter i Power BI»</span></li><li>SQL<span>Annonsen: «Erfaring med SQL er en fordel»</span></li></ol></section>
+<div class="acts"><a class="btn" href="#">Endre CV og analyser på nytt</a><a class="l" href="#">Slik regnes scoren</a></div></div></div>
+</div><p class="cap">Resultatsiden, hele scrollen</p></div></div>
+<h2 class="s">Sekundærskjerm og tilstander (375 px)</h2>
+<div class="phones">
+<div><div class="phone"><div class="sbar"><span>9:41</span><span>Seksti-sju</span></div><div class="app d4"><div class="how"><p class="crumb"><a href="#">‹ Tilbake til resultatet</a></p>
+<h2>Slik regnes scoren</h2>
+<p>Scoren er Seksti-sjus egen, åpne regel. Ekte ATS-er (rekrutteringssystemer) er ulike og ikke offentlige, så tallet er ikke en spådom om hva en arbeidsgiver ser.</p>
+<div class="prov prov-code"><b>Kode, ikke KI</b><span>Klassifisering og score regnes ut av vanlig kode. Samme CV og samme nøkkelord gir alltid samme svar.</span></div>
+<h3>De tre statusene</h3>
+<ul class="def">
+<li><b class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</b> Nøkkelordet står i CV-en som helt ord, med eller uten store bokstaver, eller med bøyningsendelse.</li>
+<li><b class="s-part"><span class="g" aria-hidden="true">◐</span> Delvis treff</b> Et synonym fra synonymlisten står i CV-en, for eksempel «Excel» for «Microsoft Excel». Teller halvt.</li>
+<li><b class="s-gap"><span class="g" aria-hidden="true">✕</span> Ikke funnet</b> Verken nøkkelordet eller noe synonym står i CV-en.</li>
+</ul>
+<h3>Formelen</h3>
+<p class="formula">(antall Treff + 0,5 × antall Delvis treff) ÷ antall nøkkelord × 100</p>
+<h3>Regneeksempel: Ingrids analyse</h3>
+<p class="formula">(7 + 0,5 × 1) ÷ 13 × 100 = 57,69, som rundes til <b>58</b></p>
+<p class="small">Halvveis rundes opp. Uten nøkkelord vises ingen score.</p></div></div></div><p class="cap">«Slik regnes scoren»</p></div>
+<div><div class="phone"><div class="sbar"><span>9:41</span><span>Seksti-sju</span></div><div class="app d4"><div class="how"><h2>Tilstander</h2>
+<h3>Etter at du har endret CV-en</h3>
+<div class="statecard"><p class="small">Samme stillingsannonse og samme nøkkelord, så endringen skyldes bare CV-en.</p>
+<p class="delta"><span>Forrige analyse <b>58</b></span><span aria-hidden="true">→</span><span>Ny analyse <b>65</b></span><b class="up">↑ 7 poeng</b></p>
+<p class="small">Du la til budsjettarbeidet fra linjeforeningen. «budsjettering» er nå <span class="s-ok"><span class="g" aria-hidden="true">✓</span> Treff</span>.</p></div>
+<h3>Når alle nøkkelordene er funnet</h3>
+<div class="statecard ok"><p><b><span class="g" aria-hidden="true">✓</span> Ingen gap.</b> Alle nøkkelordene fra stillingsannonsen er funnet i CV-en.</p></div>
+<h3>Når CV-en ikke kan leses</h3>
+<div class="statecard"><p><b>Fant ingen tekst i PDF-en.</b> Den ser ut som et skannet bilde. Lim inn CV-en som tekst i stedet.</p></div></div></div></div><p class="cap">Tilstander: ny analyse og ingen gap</p></div>
+</div></div></body></html>
