@@ -16,7 +16,7 @@ Denne filen samler alle revisjoner som er gjort av `brief.md` i dette repoet, i 
 | 5 | `3d1e8d6` | 2026-10-26 | Fredrik Lien | Suksesskriterier gjort testbare/sjekkbare, basert på faglærers tilbakemelding |
 | 6 | `598faec` | 2026-10-26 | Fredrik Lien | Omfanget delt i trinn (kjerne → søknadsbrev/CV-forslag → innlogging/lagring), basert på faglærers tilbakemelding |
 | 7 | `0247ca7` | 2026-10-26 | Fredrik Lien | Suksesskriterier gjort fullt målbare, scoringsregel for nøkkelord definert, testsett og demomodus planlagt |
-| 8 | (ikke committet) | 2026-11-29 | Fredrik Lien | Briefen avstemt mot den endelige PRD-en: ATS-påstand, lagring, beslutningspunkter, personvern og åpne punkter |
+| 8 | `3678a2c` | 2026-11-29 | Fredrik Lien | Briefen avstemt mot den endelige PRD-en: ATS-påstand, lagring, beslutningspunkter, personvern og åpne punkter |
 
 ## 1. `b6959a3` — Opprinnelig product brief lagt til (2026-09-18)
 
@@ -78,7 +78,7 @@ Endringer:
 - **Ny seksjon "Testsett"**: et fast sett på 5 fiktive CV/stillingsannonse-par med kjent fasit over forventede gap, lagret i repoet, brukt både til å teste scoringsregelen og til demomodus.
 - **Ny seksjon "Demomodus og kjørbarhet"**: en `DEMO_MODE`-miljøvariabel som lar appen kjøre mot ferdiginnspilte språkmodell-svar for testsettet i stedet for en ekte LLM-API, en `.env.example` i repoet, og to dokumenterte oppstartsveier i README (demo uten nøkler, og normal modus med egen API-nøkkel).
 
-## 8. Briefen avstemt mot den endelige PRD-en (2026-11-29)
+## 8. `3678a2c` — Briefen avstemt mot den endelige PRD-en (2026-11-29)
 
 PRD-en ble satt til `final` 2026-11-25. Briefens eldre seksjoner (Sammendrag, Løsningen, Hva som gjør dette annerledes, Visjon, Data og personvern) var ikke oppdatert etter revisjonene 5–7 og lovet mer enn PRD-en leverer. Briefen er nå rettet slik at den ikke motsier PRD-en, og har fått en merknad øverst om at PRD-en gjelder ved avvik.
 
