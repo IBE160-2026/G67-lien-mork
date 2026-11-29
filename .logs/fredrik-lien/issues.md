@@ -6,3 +6,6 @@
 - [ ] 2026-11-02 [prd-utkast](999-2026-11-02-19-53-20-prd-utkast.md) — avgjøre om `document_output_language` i BMAD-konfigurasjonen skal endres til norsk
 - [ ] 2026-11-02 [prd-utkast](999-2026-11-02-19-53-20-prd-utkast.md) — oppgi prosjektnavnet som «Seksti-sju» ved neste BMAD-installasjon
 - [ ] 2026-11-29 [brief-avstemming](997-2026-11-29-18-08-44-brief-avstemming.md) — avklare med Edgar om PRD-ens FR-14, FR-15 og SM-2 skal skjerpes slik at hver setning om erfaring må ha et sitat, som briefens suksesskriterium om ingen dikting krever
+- [ ] 2026-11-29 [arkitektur](996-2026-11-29-19-00-56-arkitektur.md) — endre UX-teksten «Start en ny analyse for å lage flere» i EXPERIENCE.md (grensen på tre forslag gjelder per annonse og CV), for eksempel til «Endre CV-en eller annonsen for å lage flere»; før trinn 2-stories
+- [ ] 2026-11-29 [arkitektur](996-2026-11-29-19-00-56-arkitektur.md) — vurdere å flytte fristene i PRD §9.1 (trinn 1 innen 2026-12-02), siden epics, stories og sprint planning gjenstår før bygging
+- [ ] 2026-11-29 [arkitektur](996-2026-11-29-19-00-56-arkitektur.md) — justere `effort` og `max_tokens` for Claude Haiku 5.5 (startverdier i AD-6) ved første manuelle kontroll av promptmalen
