@@ -16,6 +16,7 @@ Denne filen samler alle revisjoner som er gjort av `brief.md` i dette repoet, i 
 | 5 | `3d1e8d6` | 2026-10-26 | Fredrik Lien | Suksesskriterier gjort testbare/sjekkbare, basert på faglærers tilbakemelding |
 | 6 | `598faec` | 2026-10-26 | Fredrik Lien | Omfanget delt i trinn (kjerne → søknadsbrev/CV-forslag → innlogging/lagring), basert på faglærers tilbakemelding |
 | 7 | `0247ca7` | 2026-10-26 | Fredrik Lien | Suksesskriterier gjort fullt målbare, scoringsregel for nøkkelord definert, testsett og demomodus planlagt |
+| 8 | (ikke committet) | 2026-11-29 | Fredrik Lien | Briefen avstemt mot den endelige PRD-en: ATS-påstand, lagring, beslutningspunkter, personvern og åpne punkter |
 
 ## 1. `b6959a3` — Opprinnelig product brief lagt til (2026-09-18)
 
@@ -76,3 +77,20 @@ Endringer:
 - **Ny seksjon "Scoringsregel for nøkkelord"**: definerer en egendefinert, dokumentert fremgangsmåte — nøkkelordutvinning via et fast promptkall, klassifisering av hvert nøkkelord som treff/delvis treff/ikke funnet (med sitat fra CV-en som bevis), og en konkret scoreformel: (antall treff + 0,5 × antall delvise treff) ÷ totalt antall nøkkelord × 100.
 - **Ny seksjon "Testsett"**: et fast sett på 5 fiktive CV/stillingsannonse-par med kjent fasit over forventede gap, lagret i repoet, brukt både til å teste scoringsregelen og til demomodus.
 - **Ny seksjon "Demomodus og kjørbarhet"**: en `DEMO_MODE`-miljøvariabel som lar appen kjøre mot ferdiginnspilte språkmodell-svar for testsettet i stedet for en ekte LLM-API, en `.env.example` i repoet, og to dokumenterte oppstartsveier i README (demo uten nøkler, og normal modus med egen API-nøkkel).
+
+## 8. Briefen avstemt mot den endelige PRD-en (2026-11-29)
+
+PRD-en ble satt til `final` 2026-11-25. Briefens eldre seksjoner (Sammendrag, Løsningen, Hva som gjør dette annerledes, Visjon, Data og personvern) var ikke oppdatert etter revisjonene 5–7 og lovet mer enn PRD-en leverer. Briefen er nå rettet slik at den ikke motsier PRD-en, og har fått en merknad øverst om at PRD-en gjelder ved avvik.
+
+Endringer:
+- **Sammendrag og Løsningen**: påstanden om at scoren bruker «de samme mekanismene et reelt ATS ville brukt» er fjernet; scoren er verktøyets egen regel. Påstanden om at produktet lagrer CV-er fra start er erstattet med at trinn 1 og 2 lagrer ingenting. Valg av filformat og formalitetsnivå er erstattet med skrivemodusene Foreslå og Skriv om.
+- **Norsk tilpasning**: «NAV/lokale konvensjoner i arbeidsmarkedet» er erstattet med det PRD-en leverer: norsk grensesnitt, norsk eller engelsk innhold og et testsett fra norske fagfelt.
+- **Scoringsregel**: Treff presisert til helt ord med bøyningsendelser (PRD FR-5), avrunding presisert til at halvveis rundes opp, og lagt til at bare stillingsannonsen sendes til språkmodellen.
+- **Testsett**: beskrevet slik det faktisk ligger i `.docs/testdata/`.
+- **Omfang**: språkkontroll lagt til i trinn 1; «Tailored» rettet; «tidligere søknader som kontekst» snevret inn til gjenbruk av lagret CV og tilbakevendende gap; frist og kuttregel for trinn 3 lagt til; beslutningspunktene gjort om til beslutninger; listen over det som er utenfor omfang utvidet i tråd med PRD §9.2.
+- **Demomodus**: dekker nå trinn 1 og 2, med banner og demokonto.
+- **Data og personvern**: delt opp per trinn, og spenningen mellom lagring og minimering er markert som avgjort.
+- **Visjon**: intervjuoppfølging markert som utenfor v1.
+- **Åpne punkter**: begge punktene er avgjort.
+
+Suksesskriteriet om ingen dikting er beholdt uendret. Det er strengere enn PRD-ens SM-2 og FR-15, som bare kontrollerer at oppgitte sitater står ordrett i CV-en; PRD-en må skjerpes for å oppfylle det.
