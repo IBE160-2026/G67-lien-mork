@@ -99,7 +99,7 @@ Fra arkitektur-spinen (AD-1–AD-23). Ingen egen starter for backend; frontend l
 - Rutetabellen i Consistency Conventions er bindende for rutenavn.
 - Tester: pytest uten nett og nøkkel mot testsettet; spion-port for NFR-11; én Playwright-test av demoflyten hvis tid.
 - Testsettet finnes: fem testpar (`01-okonomi`, `02-informatikk` (engelsk), `03-sykepleie`, `04-ingenior` (engelsk), `05-laerer`) med fasit, kanttilfeller (`kort-tekst`, `pdf-uten-tekst`, `tredje-sprak`, `ulikt-sprak`) og `synonymliste.md`; mangler `testpar.json` og ferdiginnspilte svar.
-- Åpne spørsmål fra spinen (før trinn 2-stories): sitat per setning (FR-14, FR-15, SM-2), og UX-teksten for grensen på 3 genereringer.
+- Spørsmålene som var åpne i spinen, ble avgjort 2026-12-01: sitat kreves per forslag, omskrevet tekst, erfaringspunkt og avsnitt, ikke per setning (FR-14, FR-15, SM-2); grenseteksten i trinn 2 er «Endre CV-en eller annonsen for å lage flere.»
 
 ### UX Design Requirements
 
@@ -639,7 +639,7 @@ slik at appen virker hele prosjektet ut innenfor forbrukstaket.
 
 Studenten velger skrivemodus og får forbedringsforslag eller omskrevet tekst, og brevdisposisjon eller søknadsbrevutkast, alt sitatkontrollert, med spørsmål for nøkkelord som er Ikke funnet og kopiering. I demomodus virker begge skrivemodusene for uendret CV. Ferdig når SM-2 er nådd; deretter kan brukertesten (SM-4, SM-8) kjøres.
 
-> **Åpne spørsmål før denne epicen bygges:** (1) Skal PRD-en kreve sitat for hver setning om erfaring (FR-14, FR-15, SM-2)? Påvirker story 3.1 og 3.3. (2) UX-teksten for grensen på 3 genereringer («Start en ny analyse …») stemmer ikke med AD-10. Påvirker story 3.4.
+> **Avgjort 2026-12-01:** (1) Sitat kreves per forbedringsforslag, omskrevet tekst, erfaringspunkt og avsnitt, ikke per setning (FR-14, FR-15, SM-2); gjelder story 3.1 og 3.3. (2) Grenseteksten i trinn 2 er «Du har laget 3 utkast til denne analysen. Endre CV-en eller annonsen for å lage flere.»; gjelder story 3.4.
 
 ### Story 3.1: Sitatkontroll og spørsmål i kjernen
 
@@ -736,7 +736,7 @@ slik at jeg kan jobbe videre i mitt eget dokument.
 **Gitt** normal modus og tre genereringer for samme annonse og CV
 **Når** en fjerde forsøkes
 **Så** avvises den med `GRENSE_TRINN2` før kall til språkmodellen, reservasjonen gis ikke tilbake ved feil, og «Lag forslag» er deaktivert med forklaring (NFR-12, AD-10, UX-DR30)
-**Og** teksten følger avgjørelsen på det åpne spørsmålet om UX-teksten for grensen
+**Og** forklaringen er «Du har laget 3 utkast til denne analysen. Endre CV-en eller annonsen for å lage flere.» (UX-DR30)
 
 **Gitt** demomodus og en endret CV
 **Når** Forbedre åpnes

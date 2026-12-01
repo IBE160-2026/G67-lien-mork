@@ -2,7 +2,7 @@
 title: "PRD: CV- og søknadsassistent for studenter"
 status: final
 created: 2026-11-02
-updated: 2026-11-25
+updated: 2026-12-01
 ---
 
 # PRD: CV- og søknadsassistent for studenter
@@ -408,9 +408,9 @@ I tillegg lages egne kanttilfeller: CV og stillingsannonse på ulike språk, en 
 
 V1 bygges i tre trinn, i denne rekkefølgen. Neste trinn starter først når suksesskriteriene for forrige trinn er nådd.
 
-**Frister (satt 2026-11-25):** Gruppen prøver å levere innen tre uker, altså **2026-12-16**. Trinn 1 er ferdig **2026-12-02**, trinn 2 **2026-12-05** og trinn 3 **2026-12-09**. Dagene til 16. desember er buffer for brukertest, README-test og opprydding.
+**Frister (satt 2026-11-25, flyttet 2026-12-01):** Gruppen leverer **2026-12-16**. Trinn 1 er ferdig **2026-12-07**, trinn 2 **2026-12-10**, brukertesten (SM-4, SM-8) gjøres **2026-12-11**, og trinn 3 er ferdig **2026-12-13**. Dagene 14.–16. desember er buffer for README-test og opprydding. Fristene ble flyttet fordi UX, arkitektur, epics og sprint planning tok lenger tid enn planlagt, og ingen kode var skrevet 2026-12-01.
 
-**Kuttregel for trinn 3:** Trinn 3 påbegynnes bare hvis trinn 2 er ferdig innen 2026-12-05. FR-17–FR-24 leveres som en helhet eller ikke i det hele tatt, siden lagring uten sletting (FR-23) eller tilgangskontroll (FR-24) er et personvernhull. Hvis tiden knapper, kuttes trinn 3, og demomodus uten demokonto (FR-27) er fortsatt komplett.
+**Kuttregel for trinn 3:** Trinn 3 påbegynnes bare hvis trinn 2 er ferdig innen 2026-12-10. FR-17–FR-24 leveres som en helhet eller ikke i det hele tatt, siden lagring uten sletting (FR-23) eller tilgangskontroll (FR-24) er et personvernhull. Hvis tiden knapper, kuttes trinn 3, og demomodus uten demokonto (FR-27) er fortsatt komplett.
 
 | Trinn | Innhold | Krav | Ferdig når |
 |---|---|---|---|
@@ -456,7 +456,7 @@ Brukertesten i SM-4 og SM-8 kjøres når trinn 2 er ferdig.
 
 1. **Språkmodell:** Avgjort 2026-11-25: Anthropic Claude Haiku 5.5, forbrukstak om lag 100 kr (§6.3). Studenten informeres om leverandøren før første generering i trinn 2 (FR-11).
 2. **Testsett:** Gruppen lager de fem testparene og fasiten sammen; utkast ligger i `.docs/testdata/` og må godkjennes av begge. Må være klart før trinn 1 testes.
-3. **Frist:** Satt 2026-11-25: levering 2026-12-16, trinn 1 innen 2026-12-02, trinn 3 innen 2026-12-09, se §9.1. Fristen er stram, siden UX, arkitektur, testsett og epics også må lages før byggingen.
+3. **Frist:** Satt 2026-11-25 og flyttet 2026-12-01: levering 2026-12-16, trinn 1 innen 2026-12-07, trinn 2 innen 2026-12-10, trinn 3 innen 2026-12-13, se §9.1. Fristen er stram, siden UX, arkitektur, testsett og epics også må lages før byggingen.
 4. **Tone:** Skal studenten kunne velge tone i søknadsbrevet i en senere versjon?
 5. **Tidligere søknader:** Skal tidligere søknadsbrev brukes som kontekst for nye i en senere versjon?
 6. **Synonymliste:** Hvor stor skal den være, og hvem vedlikeholder den?

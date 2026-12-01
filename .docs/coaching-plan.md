@@ -35,12 +35,12 @@ Datoene for bygging og levering er satt 2026-11-25; datoene for fase 0–4 fylle
 | 2 | Arkitektur | `bmad-architecture` | Stack, språkmodell, lagring, kryptering og demomodus er valgt og begrunnet | 5 Arkitektur | [fyll inn] |
 | 3 | Testsett | — | Fem testpar med fasit ligger i repoet (PRD §7) | 3 Testing | [fyll inn] |
 | 4 | Epics, stories og sprintplan | `bmad-create-epics-and-stories`, `bmad-sprint-planning` | Alle FR-er er dekket av stories, og sprintstatusen er generert | 1 Prosess | [fyll inn] |
-| 5 | Bygge trinn 1 | `bmad-build`, `bmad-code-review` | SM-1, SM-3 og SM-5 er nådd | 2 Funksjonalitet, 6 Kjørbarhet | 2026-12-02 |
-| 6 | Bygge trinn 2 + brukertest | `bmad-build`, `bmad-code-review` | SM-2 er nådd, og brukertesten (SM-4, SM-8) er gjennomført | 2, 3, 4 | 2026-12-05 |
-| 7 | Bygge trinn 3 | `bmad-build`, `bmad-code-review` | SM-6 og SM-7 er nådd | 2, 3 | 2026-12-09 |
+| 5 | Bygge trinn 1 | `bmad-build`, `bmad-code-review` | SM-1, SM-3 og SM-5 er nådd | 2 Funksjonalitet, 6 Kjørbarhet | 2026-12-07 |
+| 6 | Bygge trinn 2 + brukertest | `bmad-build`, `bmad-code-review` | SM-2 er nådd, og brukertesten (SM-4, SM-8) er gjennomført | 2, 3, 4 | 2026-12-10 (brukertest 2026-12-11) |
+| 7 | Bygge trinn 3 | `bmad-build`, `bmad-code-review` | SM-6 og SM-7 er nådd | 2, 3 | 2026-12-13 (kuttes hvis fase 6 ikke er ferdig 2026-12-10) |
 | 8 | Avslutning | `bmad-retrospective` | README er testet av en utenforstående, repoet er ryddet, og retrospektiven er skrevet | 6 Kjørbarhet, 7 Ryddighet | 2026-12-16 |
 
-**Buffer:** Vi setter av minst én uke mellom fase 7 og innleveringen. Ligger vi etter når fase 5 er ferdig, flytter vi trinn 3 til «utenfor omfang» og skriver begrunnelsen i PRD-en.
+**Buffer:** Vi satte opprinnelig av én uke mellom fase 7 og innleveringen; etter at fristene ble flyttet 2026-12-01, er bufferen 14.–16. desember. Ligger vi etter når fase 5 er ferdig, flytter vi trinn 3 til «utenfor omfang» og skriver begrunnelsen i PRD-en.
 
 ## 4. Coachingspørsmål per fase
 

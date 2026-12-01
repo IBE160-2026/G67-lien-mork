@@ -2,7 +2,7 @@
 title: "EXPERIENCE: CV- og søknadsassistent"
 status: final
 created: 2026-11-25
-updated: 2026-11-25
+updated: 2026-12-01
 sources:
   - ../../prds/prd-Seksti-sju-2026-11-02/prd.md
 ---
@@ -58,7 +58,7 @@ Du-form, vennlig og kort. Ett budskap per melding, hva som skjedde, så hva du k
 | Færre enn 10 krav (FR-4) | «Annonsen har få konkrete krav. Her er de vi fant.» |
 | Tidsavbrudd / uventet svar (NFR-2, NFR-3) | «Svaret tok for lang tid. Ingenting er lagret. Prøv igjen.» Knapp: «Prøv igjen». Etter to mislykkede forsøk: «Vi fikk ikke et svar vi kan bruke. Prøv igjen om litt.» |
 | Ingen nøkkelord (FR-6) | «Vi fant ingen nøkkelord i annonsen, så det vises ingen score. Sjekk at du har limt inn hele annonsen.» |
-| Grensen for kall nådd (NFR-12) | «Du har brukt opp kallene dine for nå (20 per time). Vent litt, så kan du prøve igjen.» I trinn 2: «Du har laget 3 utkast til denne analysen. Start en ny analyse for å lage flere.» |
+| Grensen for kall nådd (NFR-12) | «Du har brukt opp kallene dine for nå (20 per time). Vent litt, så kan du prøve igjen.» I trinn 2: «Du har laget 3 utkast til denne analysen. Endre CV-en eller annonsen for å lage flere.» |
 | Demomodus-banner (FR-25) | «Demomodus: appen bruker ferdiginnspilte svar og kaller ikke KI.» |
 | Egen tekst i demomodus (FR-26) | «I demomodus kan du bare analysere testparene. Velg et av dem.» |
 | KI-informasjon før første generering (FR-11) | «Før vi lager noe: CV-en og stillingsannonsen din sendes til språkmodellen Claude Haiku 5.5 fra Anthropic. Det skjer bare når du ber om forslag eller tekst. Vi skriver aldri inn erfaring som ikke står i CV-en.» Knapp: «Forstått, lag forslag» (i demomodus: «Ingenting sendes i demomodus.») |

@@ -1,0 +1,76 @@
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic not yet started
+#   - in-progress: Epic actively being worked on
+#   - done: All stories in epic completed
+
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - ready-for-dev: Story file created, ready for development
+#   - in-progress: Developer actively working on implementation
+#   - review: Implementation complete, ready for review
+#   - done: Story completed
+
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - done: Retrospective has been completed
+
+# Action Item Status:
+#   - open: Committed during a retrospective, not yet addressed
+#   - in-progress: Actively being worked on
+#   - done: Completed
+
+# WORKFLOW NOTES:
+# ===============
+# - Epic transitions to 'in-progress' automatically when its first story starts (via build's sprint sync)
+# - Stories can be worked in parallel if team capacity allows
+# - Developer typically creates the next story after the previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
+# - Retrospective appends its action items to action_items; the status view surfaces open ones
+generated: 12-01-2026 19:54
+last_updated: 12-01-2026 19:54
+project: Seksti-sju
+project_key: NOKEY
+tracking_system: file-system
+story_location: .docs/implementation-artifacts
+development_status:
+  epic-1: backlog
+  1-1-starte-appen-med-én-kommando: backlog
+  1-2-appens-ramme-med-navigasjon-tema-og-demobanner: backlog
+  1-3-kanonisk-tekst-fingeravtrykk-og-språkkontroll: backlog
+  1-4-klassifisering-score-og-gapanalyse-i-kjernen: backlog
+  1-5-testsettet-og-ferdiginnspilte-nøkkelord: backlog
+  1-6-analyse-api-et: backlog
+  1-7-velge-testpar-og-se-fremdrift: backlog
+  1-8-resultatsiden: backlog
+  1-9-endre-cv-en-og-analysere-på-nytt: backlog
+  1-10-slik-regnes-scoren: backlog
+  1-11-readme-og-sensortest: backlog
+  epic-1-retrospective: optional
+
+  epic-2: backlog
+  2-1-ekte-nøkkelord-fra-claude: backlog
+  2-2-spille-inn-ekte-svar-for-testsettet: backlog
+  2-3-lime-inn-egne-tekster: backlog
+  2-4-laste-opp-cv-en-som-pdf: backlog
+  2-5-grenser-mot-misbruk: backlog
+  epic-2-retrospective: optional
+
+  epic-3: backlog
+  3-1-sitatkontroll-og-spørsmål-i-kjernen: backlog
+  3-2-forbedringsforslag-og-brevdisposisjon-foreslå: backlog
+  3-3-omskrevet-tekst-og-søknadsbrevutkast-skriv-om: backlog
+  3-4-kopiere-grenser-og-demolås-i-trinn-2: backlog
+  epic-3-retrospective: optional
+
+  epic-4: backlog
+  4-1-opprette-konto-med-samtykke: backlog
+  4-2-logge-inn-og-ut: backlog
+  4-3-lagre-en-analyse: backlog
+  4-4-historikk-og-gjenbruk-av-lagret-cv: backlog
+  4-5-tilbakevendende-gap: backlog
+  4-6-se-og-slette-lagrede-data: backlog
+  4-7-tilgangskontroll-og-sikkerhetstester: backlog
+  4-8-demokonto-med-historikk: backlog
+  epic-4-retrospective: optional

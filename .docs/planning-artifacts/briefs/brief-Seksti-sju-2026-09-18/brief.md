@@ -2,7 +2,7 @@
 title: "Produktbeskrivelse: CV- og søknadsassistent for studenter"
 status: final
 created: 2026-09-18
-updated: 2026-11-29
+updated: 2026-12-01
 ---
 
 # Produktbeskrivelse: CV- og søknadsassistent for studenter
@@ -63,7 +63,7 @@ Suksess for denne brukeren: de sender inn en søknad som er reelt sterkere — m
 
 - Brukere kan gå fra CV + stillingsannonse til et brukbart utkast til skreddersydd søknadsbrev, CV-forslag og en gapanalyse i én økt.
 - For det faste settet på 5 forhåndsdefinerte test-par av CV og stillingsannonse (se "Testsett" under), finner gapanalysen minst 4 av 5 forhåndsdefinerte gap per par, og nøkkelordscoren beregnes etter scoringsregelen definert under — ikke en påstand om å etterligne et reelt ATS, som verken kan verifiseres eller kontrolleres.
-- Ingen kvalifikasjon eller erfaring dikteres opp i generert innhold som ikke kan spores tilbake til kilde-CV-en: for hvert av de 5 testparene skal alle påstander i søknadsbrev og CV-forslag kunne kobles til et konkret sitat i kilde-CV-en — dette er en hard korrekthetsgrense, ikke en ambisjon, gitt den dokumenterte hallusinasjonsrisikoen i denne produktkategorien.
+- Ingen kvalifikasjon eller erfaring dikteres opp i generert innhold som ikke kan spores tilbake til kilde-CV-en: for hvert av de 5 testparene skal hvert forbedringsforslag, hver omskrevne tekst, hvert erfaringspunkt i brevdisposisjonen og hvert avsnitt i søknadsbrevutkastet vise minst ett sitat som står ordrett i kilde-CV-en, og setninger som nevner et nøkkelord som ikke står i CV-en, markeres (PRD FR-13–FR-15, SM-2) — dette er en hard korrekthetsgrense, ikke en ambisjon, gitt den dokumenterte hallusinasjonsrisikoen i denne produktkategorien.
 - En bruker kan slette all sin lagrede data (CV-er, søknadshistorikk og analyser) via kontoinnstillingene, og et direkte databaseoppslag etter sletting viser at dataen er borte.
 - En sensor kan starte appen lokalt etter README, i demomodus (se "Demomodus og kjørbarhet" under), og se resultatet for de 5 testparene uten gruppens egne API-nøkler eller betalte kontoer.
 
@@ -102,7 +102,7 @@ Omfanget er delt i trinn etter tilbakemelding om at den opprinnelige v1 var for 
 **Trinn 3 — bygges etter at trinn 2 er ferdig og stabilt:**
 - Kontosystem med innlogging og kryptert lagring av CV-er og søknadshistorikk, med gjenbruk av lagret CV og oversikt over gap som går igjen på tvers av søknadene.
 
-**Frist og kuttregel:** Levering er 2026-12-16. Trinn 3 leveres som en helhet eller ikke i det hele tatt, og kuttes hvis trinn 2 ikke er ferdig innen 2026-12-05 (se PRD §9.1).
+**Frist og kuttregel:** Levering er 2026-12-16. Trinn 3 leveres som en helhet eller ikke i det hele tatt, og kuttes hvis trinn 2 ikke er ferdig innen 2026-12-10 (se PRD §9.1).
 
 **Beslutninger (tatt i PRD-en):**
 - **Grad av omskriving versus forslag** (trinn 2): skrivemodusen Foreslå eller Skriv om velges før hver generering; Foreslå er forhåndsvalgt.

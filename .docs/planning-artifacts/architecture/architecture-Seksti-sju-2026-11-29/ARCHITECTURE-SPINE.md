@@ -7,7 +7,7 @@ paradigm: 'Porter og adaptere (heksagonal) med ren kjerne'
 scope: 'Hele v1 av Seksti-sju: trinn 1–3 og demomodus, slik PRD (final 2026-11-25) og UX (2026-11-25) beskriver dem'
 status: final
 created: '2026-11-29'
-updated: '2026-11-29'
+updated: '2026-12-01'
 binds: [FR-1, FR-2, FR-3, FR-4, FR-5, FR-6, FR-7, FR-8, FR-9, FR-10, FR-11, FR-12, FR-13, FR-14, FR-15, FR-16, FR-17, FR-18, FR-19, FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-27, FR-28, NFR-1, NFR-2, NFR-3, NFR-4, NFR-5, NFR-6, NFR-7, NFR-8, NFR-9, NFR-10, NFR-11, NFR-12]
 sources:
   - ../../prds/prd-Seksti-sju-2026-11-02/prd.md
@@ -345,7 +345,9 @@ Innholdsfeltene i `LAGRET_CV` og `ANALYSE` er kryptert etter AD-12. Hver `ANALYS
 
 ## Åpne spørsmål
 
-| Spørsmål | Må avklares før |
+Ingen. Begge spørsmålene ble avgjort 2026-12-01:
+
+| Spørsmål | Avgjørelse |
 | --- | --- |
-| Skal PRD-ens FR-14, FR-15 og SM-2 skjerpes slik at hver setning om erfaring må ha et sitat? Arkitekturen tåler begge svarene: kontrollen ligger i `core/sitatkontroll.py` (AD-11) og i Pydantic-modellene for trinn 2. | Trinn 2-stories |
-| UX-teksten «Start en ny analyse for å lage flere» stemmer ikke med grensen per stillingsannonse og CV (AD-10, NFR-12). Forslag: «Endre CV-en eller annonsen for å lage flere.» | Trinn 2-stories |
+| Skal PRD-ens FR-14, FR-15 og SM-2 skjerpes slik at hver setning om erfaring må ha et sitat? | Nei. Sitat kreves per forbedringsforslag, omskrevet tekst, erfaringspunkt og avsnitt, som i AD-11; briefen er justert til PRD-en. |
+| UX-teksten for grensen på 3 genereringer stemte ikke med grensen per stillingsannonse og CV (AD-10, NFR-12). | EXPERIENCE.md sier nå «Endre CV-en eller annonsen for å lage flere.» |
