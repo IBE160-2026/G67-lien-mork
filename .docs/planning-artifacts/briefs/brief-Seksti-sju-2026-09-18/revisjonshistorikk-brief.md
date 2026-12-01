@@ -17,7 +17,7 @@ Denne filen samler alle revisjoner som er gjort av `brief.md` i dette repoet, i 
 | 6 | `598faec` | 2026-10-26 | Fredrik Lien | Omfanget delt i trinn (kjerne → søknadsbrev/CV-forslag → innlogging/lagring), basert på faglærers tilbakemelding |
 | 7 | `0247ca7` | 2026-10-26 | Fredrik Lien | Suksesskriterier gjort fullt målbare, scoringsregel for nøkkelord definert, testsett og demomodus planlagt |
 | 8 | `3678a2c` | 2026-11-29 | Fredrik Lien | Briefen avstemt mot den endelige PRD-en: ATS-påstand, lagring, beslutningspunkter, personvern og åpne punkter |
-| 9 | (denne endringen) | 2026-12-01 | Fredrik Lien | Suksesskriteriet om ingen dikting justert til PRD-ens sitatkrav; kuttregelen flyttet til 2026-12-10 |
+| 9 | `798cbc2` | 2026-12-01 | Fredrik Lien | Suksesskriteriet om ingen dikting justert til PRD-ens sitatkrav; kuttregelen flyttet til 2026-12-10 |
 
 ## 1. `b6959a3` — Opprinnelig product brief lagt til (2026-09-18)
 
@@ -96,7 +96,7 @@ Endringer:
 
 Suksesskriteriet om ingen dikting er beholdt uendret. Det er strengere enn PRD-ens SM-2 og FR-15, som bare kontrollerer at oppgitte sitater står ordrett i CV-en; PRD-en må skjerpes for å oppfylle det.
 
-## 9. Suksesskriteriet om ingen dikting og kuttregelen (2026-12-01)
+## 9. `798cbc2` — Suksesskriteriet om ingen dikting og kuttregelen (2026-12-01)
 
 Revisjon 8 lot suksesskriteriet om ingen dikting stå uendret og noterte at det var strengere enn PRD-en. Gruppen avgjorde 2026-12-01 at PRD-ens krav beholdes: sitat kreves per forbedringsforslag, omskrevet tekst, erfaringspunkt og avsnitt, ikke per setning. Koden kan ikke sikkert avgjøre hvilke setninger som handler om erfaring, og et krav om sitat i hver setning ville gitt flere avviste svar og mer arbeid enn fristen tåler.
 
