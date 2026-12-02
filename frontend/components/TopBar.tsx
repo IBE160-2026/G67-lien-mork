@@ -7,6 +7,7 @@ import { Meny } from "./Meny";
 /** Konteksttekst i pillen for hver skjerm. Nye skjermer legges til her. */
 const KONTEKST: Record<string, string> = {
   "/": "Analyse",
+  "/resultat": "Resultat",
 };
 
 /**
@@ -16,7 +17,8 @@ const KONTEKST: Record<string, string> = {
 export function TopBar() {
   const sti = usePathname();
   const kontekst = KONTEKST[sti];
-  const paAnalyse = sti === "/";
+  // Resultat er en underside av Analyse og holder «Analyse» aktiv (EXPERIENCE.md).
+  const paAnalyse = sti === "/" || sti === "/resultat";
 
   return (
     <header className="relative flex items-center justify-between gap-3 px-5 py-4 @bred:px-side-pad @bred:py-5">

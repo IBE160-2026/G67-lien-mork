@@ -3,6 +3,8 @@
 // her og i feilkoder.py i samme commit; meldinger.test.ts feiler ellers.
 // Tekstene følger EXPERIENCE.md, Voice and Tone: du-form, kort, uten utropstegn.
 
+import type { components } from "./api-typer";
+
 export const FEILKODER = [
   "TOM_TEKST",
   "ANNONSE_FOR_LANG",
@@ -30,13 +32,27 @@ export const FEILKODER = [
 
 export type Feilkode = (typeof FEILKODER)[number];
 
+/** Feilkroppen fra API-et, generert fra `FeilSvar` i backend (AD-16). */
+export type FeilSvar = components["schemas"]["FeilSvar"];
+
+/** Ett element i `FeilSvar.feil`, generert fra `FeilElement` i backend. */
+export type FeilElement = components["schemas"]["FeilElement"];
+
+/**
+ * Feltene frontend kjenner. Backend sender `felt` som fri tekst (`string | null`),
+ * så dette er en innsnevring i frontend, ikke en egen API-type.
+ */
 export type Felt = "annonse" | "cv" | "pdf" | "epost" | "passord";
 
-export interface Feil {
+/**
+ * En tolket feil: den genererte `FeilElement`, men med kjent kode og felt, og med
+ * `felt` og `detaljer` alltid satt (null når de mangler).
+ */
+export type Feil = Omit<FeilElement, "kode" | "felt" | "detaljer"> & {
   kode: Feilkode;
   felt: Felt | null;
-  detaljer: Record<string, unknown> | null;
-}
+  detaljer: NonNullable<FeilElement["detaljer"]> | null;
+};
 
 export type Melding = string | ((feil: Feil) => string);
 

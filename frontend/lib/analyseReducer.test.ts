@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import { analyseReducer, STARTTILSTAND, type AnalyseTilstand } from "./AnalyseKontekst";
+import type { AnalyseResultat } from "./api";
+
+function resultat(overstyr: Partial<AnalyseResultat> = {}): AnalyseResultat {
+  return {
+    cv: "CV-tekst",
+    annonse: "Annonsetekst",
+    sprak: "nb",
+    stillingstittel: "Trainee økonomi",
+    nokkelord: [],
+    score: 58,
+    fordeling: { treff: 7, delvis_treff: 1, ikke_funnet: 5 },
+    gap: [],
+    merknader: [],
+    nokkelord_token: "token-1",
+    nokkelord_gjenbrukt: false,
+    trinn2_tilgjengelig: false,
+    endring: null,
+    ...overstyr,
+  };
+}
+
+/** Tilstand etter en analyse, med trinn 2-svar og lagring. */
+function etterAnalyse(): AnalyseTilstand {
+  let tilstand = analyseReducer(STARTTILSTAND, { type: "analyse_fullfort", resultat: resultat() });
+  tilstand = analyseReducer(tilstand, { type: "trinn2_fullfort", trinn2: { forslag: [] } });
+  tilstand = analyseReducer(tilstand, { type: "lagret", analyse_id: "id-1" });
+  return tilstand;
+}
+
+describe("analyseReducer", () => {
+  it("starter tom", () => {
+    expect(STARTTILSTAND).toStrictEqual({
+      annonse: "",
+      cv: "",
+      resultat: null,
+      nokkelord_token: null,
+      trinn2: null,
+      ki_info_vist: false,
+      analyse_id: null,
+      forrige: null,
+    });
+  });
+
+  it("analyse_fullfort lagrer tekstene, resultatet og tokenet", () => {
+    const svar = resultat();
+    const tilstand = analyseReducer(
+      { ...STARTTILSTAND, cv: "rå cv\r\n", annonse: "rå annonse" },
+      { type: "analyse_fullfort", resultat: svar },
+    );
+    expect(tilstand.resultat).toBe(svar);
+    expect(tilstand.cv).toBe("CV-tekst");
+    expect(tilstand.annonse).toBe("Annonsetekst");
+    expect(tilstand.nokkelord_token).toBe("token-1");
+    expect(tilstand.forrige).toBeNull();
+  });
+
+  it("analyse_fullfort tømmer trinn 2 og lagring, og husker forrige resultat", () => {
+    const forste = etterAnalyse();
+    const nytt = resultat({ score: 65, nokkelord_token: "token-2" });
+    const tilstand = analyseReducer(forste, { type: "analyse_fullfort", resultat: nytt });
+    expect(tilstand.resultat).toBe(nytt);
+    expect(tilstand.forrige).toBe(forste.resultat);
+    expect(tilstand.trinn2).toBeNull();
+    expect(tilstand.analyse_id).toBeNull();
+    expect(tilstand.nokkelord_token).toBe("token-2");
+  });
+
+  it("annonse_endret etter analyse_fullfort tømmer token, trinn 2 og analyse_id", () => {
+    const tilstand = analyseReducer(etterAnalyse(), { type: "annonse_endret", annonse: "Ny annonse" });
+    expect(tilstand.annonse).toBe("Ny annonse");
+    expect(tilstand.nokkelord_token).toBeNull();
+    expect(tilstand.trinn2).toBeNull();
+    expect(tilstand.analyse_id).toBeNull();
+    // Resultatet og CV-en blir stående.
+    expect(tilstand.resultat?.score).toBe(58);
+    expect(tilstand.cv).toBe("CV-tekst");
+  });
+
+  it("cv_endret tømmer trinn 2 og analyse_id, men beholder tokenet", () => {
+    const tilstand = analyseReducer(etterAnalyse(), { type: "cv_endret", cv: "Ny CV" });
+    expect(tilstand.cv).toBe("Ny CV");
+    expect(tilstand.trinn2).toBeNull();
+    expect(tilstand.analyse_id).toBeNull();
+    expect(tilstand.nokkelord_token).toBe("token-1");
+  });
+
+  it("trinn2_fullfort, ki_info_bekreftet og lagret setter bare sitt felt", () => {
+    const start = analyseReducer(STARTTILSTAND, { type: "analyse_fullfort", resultat: resultat() });
+    const trinn2 = analyseReducer(start, { type: "trinn2_fullfort", trinn2: { utkast: "x" } });
+    expect(trinn2).toStrictEqual({ ...start, trinn2: { utkast: "x" } });
+    const ki = analyseReducer(start, { type: "ki_info_bekreftet" });
+    expect(ki).toStrictEqual({ ...start, ki_info_vist: true });
+    const lagret = analyseReducer(start, { type: "lagret", analyse_id: "id-9" });
+    expect(lagret).toStrictEqual({ ...start, analyse_id: "id-9" });
+  });
+
+  it("nullstill gir starttilstanden", () => {
+    expect(analyseReducer(etterAnalyse(), { type: "nullstill" })).toStrictEqual(STARTTILSTAND);
+  });
+
+  it("endrer aldri tilstanden den får inn", () => {
+    const forste = etterAnalyse();
+    const kopi = structuredClone(forste);
+    analyseReducer(forste, { type: "annonse_endret", annonse: "x" });
+    analyseReducer(forste, { type: "cv_endret", cv: "y" });
+    analyseReducer(forste, { type: "nullstill" });
+    expect(forste).toStrictEqual(kopi);
+  });
+});

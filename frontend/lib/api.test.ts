@@ -1,0 +1,121 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { hentTestpar, postAnalyse } from "./api";
+
+const INTERN = [{ kode: "INTERN_FEIL", felt: null, detaljer: null }];
+
+function json(kropp: unknown, status = 200) {
+  return new Response(JSON.stringify(kropp), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+const RESULTAT = {
+  cv: "cv",
+  annonse: "annonse",
+  sprak: "nb",
+  stillingstittel: "Trainee",
+  nokkelord: [],
+  score: 58,
+  fordeling: { treff: 7, delvis_treff: 1, ikke_funnet: 5 },
+  gap: [],
+  merknader: [],
+  nokkelord_token: "t",
+  nokkelord_gjenbrukt: false,
+  trinn2_tilgjengelig: false,
+  endring: null,
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("postAnalyse", () => {
+  it("poster til relativ sti med cv og annonse som JSON", async () => {
+    const fetch = vi.fn(async () => json(RESULTAT));
+    vi.stubGlobal("fetch", fetch);
+    expect(await postAnalyse({ cv: "cv", annonse: "annonse" })).toEqual({ ok: true, data: RESULTAT });
+    const [sti, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(sti).toBe("/api/analyse");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body as string)).toEqual({ cv: "cv", annonse: "annonse" });
+    expect((init.headers as Record<string, string>)["Content-Type"]).toBe("application/json");
+  });
+
+  it("gir feilene fra feilkontrakten videre", async () => {
+    vi.stubGlobal("fetch", async () =>
+      json({ feil: [{ kode: "BARE_TESTPAR", felt: "annonse", detaljer: null }] }, 422),
+    );
+    expect(await postAnalyse({ cv: "c", annonse: "a" })).toEqual({
+      ok: false,
+      feil: [{ kode: "BARE_TESTPAR", felt: "annonse", detaljer: null }],
+    });
+  });
+
+  it("gjør HTML-feilside til INTERN_FEIL", async () => {
+    vi.stubGlobal(
+      "fetch",
+      async () => new Response("<html>500 Internal Server Error</html>", { status: 500 }),
+    );
+    expect(await postAnalyse({ cv: "c", annonse: "a" })).toEqual({ ok: false, feil: INTERN });
+  });
+
+  it("gjør ukjent feilkode til INTERN_FEIL", async () => {
+    vi.stubGlobal("fetch", async () => json({ feil: [{ kode: "NOE_NYTT" }] }, 400));
+    expect(await postAnalyse({ cv: "c", annonse: "a" })).toEqual({ ok: false, feil: INTERN });
+  });
+
+  it("gjør nettverksfeil til INTERN_FEIL", async () => {
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    expect(await postAnalyse({ cv: "c", annonse: "a" })).toEqual({ ok: false, feil: INTERN });
+  });
+
+  it("gjør 200 med uventet kropp til INTERN_FEIL", async () => {
+    vi.stubGlobal("fetch", async () => json({ score: "høy" }));
+    expect(await postAnalyse({ cv: "c", annonse: "a" })).toEqual({ ok: false, feil: INTERN });
+    vi.stubGlobal("fetch", async () => new Response("ikke json", { status: 200 }));
+    expect(await postAnalyse({ cv: "c", annonse: "a" })).toEqual({ ok: false, feil: INTERN });
+  });
+
+  it("gjør 200 uten fordeling til INTERN_FEIL", async () => {
+    const { fordeling: _utelatt, ...utenFordeling } = RESULTAT;
+    void _utelatt;
+    vi.stubGlobal("fetch", async () => json(utenFordeling));
+    expect(await postAnalyse({ cv: "c", annonse: "a" })).toEqual({ ok: false, feil: INTERN });
+  });
+});
+
+describe("hentTestpar", () => {
+  const PAR = {
+    id: "01-okonomi",
+    fagfelt: "Økonomi",
+    stillingstittel: "Trainee",
+    sprak: "nb",
+    cv: "cv",
+    annonse: "annonse",
+  };
+
+  it("henter fra relativ sti", async () => {
+    const fetch = vi.fn(async () => json([PAR]));
+    vi.stubGlobal("fetch", fetch);
+    expect(await hentTestpar()).toEqual({ ok: true, data: [PAR] });
+    expect(fetch).toHaveBeenCalledWith("/api/demo/testpar", expect.anything());
+  });
+
+  it("gir IKKE_FUNNET utenfor demomodus videre", async () => {
+    vi.stubGlobal("fetch", async () =>
+      json({ feil: [{ kode: "IKKE_FUNNET", felt: null, detaljer: null }] }, 404),
+    );
+    expect(await hentTestpar()).toEqual({
+      ok: false,
+      feil: [{ kode: "IKKE_FUNNET", felt: null, detaljer: null }],
+    });
+  });
+
+  it("gjør uventet liste til INTERN_FEIL", async () => {
+    vi.stubGlobal("fetch", async () => json([{ ...PAR, sprak: "de" }]));
+    expect(await hentTestpar()).toEqual({ ok: false, feil: INTERN });
+  });
+});

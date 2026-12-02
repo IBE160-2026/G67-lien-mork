@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DemoBanner } from "@/components/DemoBanner";
 import { FokusVedSidebytte } from "@/components/FokusVedSidebytte";
 import { TopBar } from "@/components/TopBar";
+import { AnalyseKontekst } from "@/lib/AnalyseKontekst";
 import { TEMA_SKRIPT } from "@/lib/tema";
 import "./globals.css";
 
@@ -21,18 +22,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#innhold" className="hopp-til-innhold">
           Hopp til innhold
         </a>
-        <div className="@container flex min-h-dvh flex-col">
-          <DemoBanner />
-          <TopBar />
-          <main
-            id="innhold"
-            tabIndex={-1}
-            className="mx-auto w-full max-w-side flex-1 px-side-pad-mobil pt-2 pb-8 @bred:px-side-pad"
-          >
-            {children}
-          </main>
-        </div>
-        <FokusVedSidebytte />
+        <AnalyseKontekst>
+          <div className="@container flex min-h-dvh flex-col">
+            <DemoBanner />
+            <TopBar />
+            <main
+              id="innhold"
+              tabIndex={-1}
+              className="mx-auto w-full max-w-side flex-1 px-side-pad-mobil pt-2 pb-8 @bred:px-side-pad"
+            >
+              {children}
+            </main>
+          </div>
+          <FokusVedSidebytte />
+        </AnalyseKontekst>
       </body>
     </html>
   );

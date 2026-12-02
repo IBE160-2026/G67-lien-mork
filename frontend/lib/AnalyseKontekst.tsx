@@ -1,0 +1,108 @@
+"use client";
+
+// Økten (AD-9): lever bare i nettleserens minne, i denne konteksten i rot-layouten.
+// Tilstanden endres bare gjennom `analyseReducer` med navngitte handlinger. Ingenting
+// herfra skrives til localStorage, sessionStorage, cookies eller IndexedDB; en ny
+// innlasting av siden avslutter økten.
+import { createContext, useContext, useReducer, type Dispatch, type ReactNode } from "react";
+import type { AnalyseResultat } from "./api";
+
+export interface AnalyseTilstand {
+  /** Stillingsannonsen slik den står i økten (kanonisk tekst etter en analyse). */
+  annonse: string;
+  /** CV-en slik den står i økten. */
+  cv: string;
+  /** Siste analyseresultat, eller null før første analyse. */
+  resultat: AnalyseResultat | null;
+  /** Token for å gjenbruke nøkkelordene så lenge annonsen er uendret. */
+  nokkelord_token: string | null;
+  /** Svar fra trinn 2 (Epic 3). Formen kommer med de genererte typene da. */
+  trinn2: unknown;
+  /** Om KI-informasjonen før første generering (FR-11) er vist og bekreftet. */
+  ki_info_vist: boolean;
+  /** Id-en til den lagrede analysen etter «Lagre» (Epic 4). */
+  analyse_id: string | null;
+  /** Resultatet før det siste, når det finnes. */
+  forrige: AnalyseResultat | null;
+}
+
+export type AnalyseHandling =
+  | { type: "analyse_fullfort"; resultat: AnalyseResultat }
+  | { type: "cv_endret"; cv: string }
+  | { type: "annonse_endret"; annonse: string }
+  | { type: "trinn2_fullfort"; trinn2: unknown }
+  | { type: "ki_info_bekreftet" }
+  | { type: "lagret"; analyse_id: string }
+  | { type: "nullstill" };
+
+export const STARTTILSTAND: AnalyseTilstand = {
+  annonse: "",
+  cv: "",
+  resultat: null,
+  nokkelord_token: null,
+  trinn2: null,
+  ki_info_vist: false,
+  analyse_id: null,
+  forrige: null,
+};
+
+/** Den rene reduseringen for økten. Eneste måte tilstanden endres på. */
+export function analyseReducer(tilstand: AnalyseTilstand, handling: AnalyseHandling): AnalyseTilstand {
+  switch (handling.type) {
+    case "analyse_fullfort":
+      return {
+        ...tilstand,
+        // API-et gir tilbake de kanoniske tekstene; økten bruker dem videre.
+        annonse: handling.resultat.annonse,
+        cv: handling.resultat.cv,
+        resultat: handling.resultat,
+        nokkelord_token: handling.resultat.nokkelord_token,
+        forrige: tilstand.resultat,
+        // Et nytt resultat har verken trinn 2-svar eller lagring ennå.
+        trinn2: null,
+        analyse_id: null,
+      };
+    case "cv_endret":
+      return { ...tilstand, cv: handling.cv, trinn2: null, analyse_id: null };
+    case "annonse_endret":
+      return {
+        ...tilstand,
+        annonse: handling.annonse,
+        trinn2: null,
+        analyse_id: null,
+        nokkelord_token: null,
+      };
+    case "trinn2_fullfort":
+      return { ...tilstand, trinn2: handling.trinn2 };
+    case "ki_info_bekreftet":
+      return { ...tilstand, ki_info_vist: true };
+    case "lagret":
+      return { ...tilstand, analyse_id: handling.analyse_id };
+    case "nullstill":
+      return STARTTILSTAND;
+    default: {
+      const ukjent: never = handling;
+      return ukjent;
+    }
+  }
+}
+
+interface AnalyseKontekstVerdi {
+  tilstand: AnalyseTilstand;
+  send: Dispatch<AnalyseHandling>;
+}
+
+const Kontekst = createContext<AnalyseKontekstVerdi | null>(null);
+
+/** Holder økten for hele appen. Ligger i rot-layouten, så den overlever klientnavigasjon. */
+export function AnalyseKontekst({ children }: { children: ReactNode }) {
+  const [tilstand, send] = useReducer(analyseReducer, STARTTILSTAND);
+  return <Kontekst.Provider value={{ tilstand, send }}>{children}</Kontekst.Provider>;
+}
+
+/** Økten og `send` for handlinger. Må brukes inne i `AnalyseKontekst`. */
+export function useAnalyse(): AnalyseKontekstVerdi {
+  const verdi = useContext(Kontekst);
+  if (!verdi) throw new Error("useAnalyse må brukes inne i AnalyseKontekst");
+  return verdi;
+}
