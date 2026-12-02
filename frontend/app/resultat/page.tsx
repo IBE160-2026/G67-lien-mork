@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { EndringKort } from "@/components/EndringKort";
 import { GapKort } from "@/components/GapKort";
 import { KiPille } from "@/components/KiPille";
 import { KlassifiseringsGruppe } from "@/components/KlassifiseringsGruppe";
@@ -39,6 +41,8 @@ export default function Resultat() {
       <p lang={lang} className="m-0 text-lead text-ink-muted [overflow-wrap:anywhere]">
         {resultat.stillingstittel}
       </p>
+
+      <EndringKort resultat={resultat} nyAnalyse={tilstand.ny_analyse} />
 
       <section
         aria-label="Score og fordeling"
@@ -85,6 +89,15 @@ export default function Resultat() {
 
       <div className="mt-5">
         <GapKort resultat={resultat} />
+      </div>
+
+      <div className="mt-7 flex flex-wrap items-center gap-3">
+        <Link
+          href="/?endre=1"
+          className="inline-flex min-h-knapp items-center justify-center rounded-full border-2 border-accent bg-accent px-[22px] text-center text-button text-on-accent no-underline"
+        >
+          Endre CV og analyser på nytt
+        </Link>
       </div>
     </>
   );

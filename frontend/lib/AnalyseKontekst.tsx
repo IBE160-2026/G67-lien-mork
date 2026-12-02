@@ -24,10 +24,12 @@ export interface AnalyseTilstand {
   analyse_id: string | null;
   /** Resultatet før det siste, når det finnes. */
   forrige: AnalyseResultat | null;
+  /** Om siste resultat kom fra «Endre CV og analyser på nytt» (FR-10). */
+  ny_analyse: boolean;
 }
 
 export type AnalyseHandling =
-  | { type: "analyse_fullfort"; resultat: AnalyseResultat }
+  | { type: "analyse_fullfort"; resultat: AnalyseResultat; ny_analyse?: boolean }
   | { type: "cv_endret"; cv: string }
   | { type: "annonse_endret"; annonse: string }
   | { type: "trinn2_fullfort"; trinn2: unknown }
@@ -44,6 +46,7 @@ export const STARTTILSTAND: AnalyseTilstand = {
   ki_info_vist: false,
   analyse_id: null,
   forrige: null,
+  ny_analyse: false,
 };
 
 /** Den rene reduseringen for økten. Eneste måte tilstanden endres på. */
@@ -58,6 +61,7 @@ export function analyseReducer(tilstand: AnalyseTilstand, handling: AnalyseHandl
         resultat: handling.resultat,
         nokkelord_token: handling.resultat.nokkelord_token,
         forrige: tilstand.resultat,
+        ny_analyse: handling.ny_analyse ?? false,
         // Et nytt resultat har verken trinn 2-svar eller lagring ennå.
         trinn2: null,
         analyse_id: null,

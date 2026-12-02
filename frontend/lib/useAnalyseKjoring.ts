@@ -21,7 +21,7 @@ export function useAnalyseKjoring() {
   const [feil, setFeil] = useState<Feil[] | null>(null);
   // Ref i tillegg til tilstand, så to raske klikk aldri gir to kall.
   const opptatt = useRef(false);
-  const sist = useRef<AnalyseForesporsel | null>(null);
+  const sist = useRef<{ body: AnalyseForesporsel; nyAnalyse: boolean } | null>(null);
   // Avbrytes når komponenten fjernes; da ignoreres svaret.
   const avmontering = useRef<AbortController | null>(null);
 
@@ -32,11 +32,11 @@ export function useAnalyseKjoring() {
   }, []);
 
   const start = useCallback(
-    async (body: AnalyseForesporsel) => {
+    async (body: AnalyseForesporsel, { nyAnalyse = false }: { nyAnalyse?: boolean } = {}) => {
       const avmontert = avmontering.current?.signal;
       if (opptatt.current || !avmontert || avmontert.aborted) return;
       opptatt.current = true;
-      sist.current = body;
+      sist.current = { body, nyAnalyse };
       setFeil(null);
       setKjorer(true);
       const tidsavbrudd = AbortSignal.timeout(TIDSAVBRUDD_MS);
@@ -46,7 +46,7 @@ export function useAnalyseKjoring() {
         if (tidsavbrudd.aborted) {
           setFeil([TIDSAVBRUDD]);
         } else if (svar.ok) {
-          send({ type: "analyse_fullfort", resultat: svar.data });
+          send({ type: "analyse_fullfort", resultat: svar.data, ny_analyse: nyAnalyse });
           router.push("/resultat");
         } else {
           setFeil(svar.feil);
@@ -62,7 +62,7 @@ export function useAnalyseKjoring() {
   );
 
   const provIgjen = useCallback(() => {
-    if (sist.current) void start(sist.current);
+    if (sist.current) void start(sist.current.body, { nyAnalyse: sist.current.nyAnalyse });
   }, [start]);
 
   return { kjorer, feil, start, provIgjen };

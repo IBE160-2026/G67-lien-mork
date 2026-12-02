@@ -40,6 +40,7 @@ describe("analyseReducer", () => {
       ki_info_vist: false,
       analyse_id: null,
       forrige: null,
+      ny_analyse: false,
     });
   });
 
@@ -54,6 +55,7 @@ describe("analyseReducer", () => {
     expect(tilstand.annonse).toBe("Annonsetekst");
     expect(tilstand.nokkelord_token).toBe("token-1");
     expect(tilstand.forrige).toBeNull();
+    expect(tilstand.ny_analyse).toBe(false);
   });
 
   it("analyse_fullfort tømmer trinn 2 og lagring, og husker forrige resultat", () => {
@@ -107,5 +109,13 @@ describe("analyseReducer", () => {
     analyseReducer(forste, { type: "cv_endret", cv: "y" });
     analyseReducer(forste, { type: "nullstill" });
     expect(forste).toStrictEqual(kopi);
+  });
+
+  it("analyse_fullfort husker om resultatet kom fra en ny analyse", () => {
+    const forste = analyseReducer(STARTTILSTAND, { type: "analyse_fullfort", resultat: resultat() });
+    const ny = analyseReducer(forste, { type: "analyse_fullfort", resultat: resultat(), ny_analyse: true });
+    expect(ny.ny_analyse).toBe(true);
+    const igjen = analyseReducer(ny, { type: "analyse_fullfort", resultat: resultat() });
+    expect(igjen.ny_analyse).toBe(false);
   });
 });

@@ -1,18 +1,25 @@
+import Link from "next/link";
+
 /**
  * Feilkortet (DESIGN.md, state-card-error; EXPERIENCE.md, Feil med mulighet for nytt
- * forsøk): ✕, meldingen fra meldinger.ts og én handling.
+ * forsøk): ✕, meldingen fra meldinger.ts og én handling. Med `lenke` er handlingen en
+ * lenke dit i stedet for en knapp.
  */
 export function FeilKort({
   melding,
   handling = "Prøv igjen",
   vedHandling,
+  lenke,
   id,
 }: {
   melding: string;
   handling?: string;
-  vedHandling: () => void;
+  vedHandling?: () => void;
+  lenke?: string;
   id?: string;
 }) {
+  const klasser =
+    "mt-3 inline-flex min-h-tap cursor-pointer items-center justify-center rounded-full border-2 border-accent bg-surface px-[18px] text-button text-accent no-underline";
   return (
     <div
       id={id}
@@ -25,13 +32,15 @@ export function FeilKort({
         </span>
         <span>{melding}</span>
       </p>
-      <button
-        type="button"
-        onClick={vedHandling}
-        className="mt-3 inline-flex min-h-tap cursor-pointer items-center justify-center rounded-full border-2 border-accent bg-surface px-[18px] text-button text-accent"
-      >
-        {handling}
-      </button>
+      {lenke ? (
+        <Link href={lenke} className={klasser}>
+          {handling}
+        </Link>
+      ) : (
+        <button type="button" onClick={vedHandling} className={klasser}>
+          {handling}
+        </button>
+      )}
     </div>
   );
 }
