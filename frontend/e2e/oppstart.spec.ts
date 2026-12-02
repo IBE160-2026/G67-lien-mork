@@ -15,6 +15,25 @@ test("appen starter i demomodus", async ({ page, request }) => {
   expect(typeof status.prompt_versjon).toBe("string");
 });
 
+test("demomodus gir fem testpar uten fasit gjennom Next.js", async ({ request }) => {
+  const svar = await request.get("/api/demo/testpar");
+  expect(svar.status()).toBe(200);
+  const testpar = await svar.json();
+  expect(testpar.map((par: { id: string }) => par.id)).toEqual([
+    "01-okonomi",
+    "02-informatikk",
+    "03-sykepleie",
+    "04-ingenior",
+    "05-laerer",
+  ]);
+  for (const par of testpar) {
+    expect(Object.keys(par).sort()).toEqual(
+      ["annonse", "cv", "fagfelt", "id", "sprak", "stillingstittel"],
+    );
+    expect(["nb", "en"]).toContain(par.sprak);
+  }
+});
+
 test("ukjent API-rute følger feilkontrakten gjennom Next.js", async ({ request }) => {
   const svar = await request.get("/api/finnes-ikke");
   expect(svar.status()).toBe(404);

@@ -165,3 +165,63 @@ def test_hashlib_bare_i_fingeravtrykk():
 def test_lingua_er_tillatt_i_core():
     assert not any(_treffer("lingua", f) for f in FORBUDT_I_CORE)
     assert "lingua" in _importer(APP / "core" / "sprak.py")
+
+
+# Bygges uten å stå som én streng, slik at denne fila ikke selv treffer søket.
+_TESTDATA = "".join(["test", "data"])
+REPO = APP.parents[1]
+TILLATT_TESTDATA = {
+    REPO / "backend" / "app" / "adapters" / "testsett.py",
+    # Dokumentasjonstesten for synonymlisten (AD-23) sammenligner med .md-fila direkte.
+    REPO / "backend" / "tests" / "test_synonymer.py",
+}
+
+
+def _strenger_uten_docstringer(fil: Path) -> list[str]:
+    tre = ast.parse(fil.read_text(encoding="utf-8"))
+    docstringer: set[int] = set()
+    for node in ast.walk(tre):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            if node.body and isinstance(node.body[0], ast.Expr):
+                docstringer.add(id(node.body[0].value))
+    return [
+        n.value
+        for n in ast.walk(tre)
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docstringer
+    ]
+
+
+def test_bare_testsettet_leser_testdata():
+    """AD-8: bare `adapters/testsett.py` (og synonymdokumentasjonstesten) viser til testdata."""
+    filer = list((REPO / "backend" / "app").rglob("*.py"))
+    filer += list((REPO / "backend" / "tests").rglob("*.py"))
+    filer += list((REPO / "backend" / "scripts").rglob("*.py"))
+    brudd = [
+        str(fil.relative_to(REPO))
+        for fil in filer
+        if fil not in TILLATT_TESTDATA
+        and any(_TESTDATA in s.lower() for s in _strenger_uten_docstringer(fil))
+    ]
+    assert brudd == []
+
+
+def test_frontend_leser_ikke_testdata():
+    frontend = REPO / "frontend"
+    brudd = [
+        str(fil.relative_to(REPO))
+        for mappe in ("app", "components", "lib")
+        if (frontend / mappe).is_dir()
+        for fil in (frontend / mappe).rglob("*")
+        if fil.suffix in {".ts", ".tsx", ".js", ".jsx", ".mjs"}
+        and _TESTDATA in fil.read_text(encoding="utf-8").lower()
+    ]
+    assert brudd == []
+
+
+def test_testdata_sjekken_fanger_brudd(tmp_path: Path):
+    fil = tmp_path / "x.py"
+    docstring = f'"""Nevner .docs/{_TESTDATA} i docstring."""\n'
+    fil.write_text(docstring + f'STI = ".docs/{_TESTDATA}"\n', encoding="utf-8")
+    assert any(_TESTDATA in s for s in _strenger_uten_docstringer(fil))
+    fil.write_text(docstring, encoding="utf-8")
+    assert not any(_TESTDATA in s for s in _strenger_uten_docstringer(fil))

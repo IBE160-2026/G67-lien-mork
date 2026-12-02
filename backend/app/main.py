@@ -16,8 +16,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.adapters.sprakmodell.demo_klient import DemoKlient
+from app.adapters.sprakmodell.port import Sprakmodell
 from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
-from app.api import status
+from app.adapters.testsett import Testsett
+from app.api import demo, status
 from app.config import Innstillinger, OppstartFeil, les_innstillinger
 from app.core.feilkoder import FELT, AppFeil, Feilkode, feilsvar
 from app.core.sprak import varm_opp_detektor
@@ -78,6 +81,26 @@ async def _handter_ukjent(request: Request, exc: Exception) -> JSONResponse:
     return _feilrespons(request, Feilkode.INTERN_FEIL)
 
 
+def _bygg_adaptere(innstillinger: Innstillinger) -> tuple[Testsett | None, Sprakmodell | None]:
+    """Velger adaptere for modusen (AD-7). Eneste sted utenom `config.py` som ser på modusen."""
+    if innstillinger.demomodus:
+        testsett = Testsett()
+        # Leses og sjekkes ved oppstart, slik at et ødelagt testsett ikke først gir 500.
+        try:
+            har_testpar = bool(testsett.alle_testpar())
+        except (OSError, ValueError, KeyError, TypeError):
+            har_testpar = False
+        if not har_testpar:
+            raise OppstartFeil(
+                f"Seksti-sju kan ikke starte i demomodus: testsettet i {testsett.rot} "
+                "mangler eller er ødelagt."
+            )
+        return testsett, DemoKlient(testsett)
+    # Normal modus: `AnthropicKlient` kobles inn her i Epic 2. Testsettet finnes ikke,
+    # så `GET /api/demo/testpar` gir `IKKE_FUNNET`.
+    return None, None
+
+
 def lag_app(innstillinger: Innstillinger | None = None) -> FastAPI:
     if innstillinger is None:
         innstillinger = les_innstillinger()
@@ -88,6 +111,7 @@ def lag_app(innstillinger: Innstillinger | None = None) -> FastAPI:
     # Tilstand bygges én gang; rutene henter den via api/avhengigheter.py.
     app.state.innstillinger = innstillinger
     app.state.prompt_versjon = PROMPT_VERSJON
+    app.state.testsett, app.state.sprakmodell = _bygg_adaptere(innstillinger)
 
     # Språkdetektoren bygges og varmes opp én gang før appen tar imot forespørsler (AD-5).
     varm_opp_detektor()
@@ -99,6 +123,7 @@ def lag_app(innstillinger: Innstillinger | None = None) -> FastAPI:
     app.add_middleware(LoggMiddleware)
 
     app.include_router(status.router)
+    app.include_router(demo.router)
     return app
 
 

@@ -3,6 +3,7 @@
 from fastapi import Request
 
 from app.config import Innstillinger
+from app.services.demo import TestsettKilde
 
 
 def hent_innstillinger(request: Request) -> Innstillinger:
@@ -11,3 +12,8 @@ def hent_innstillinger(request: Request) -> Innstillinger:
 
 def hent_prompt_versjon(request: Request) -> str:
     return request.app.state.prompt_versjon
+
+
+def hent_testsett(request: Request) -> TestsettKilde | None:
+    """Testsettet i demomodus; `None` i normal modus."""
+    return request.app.state.testsett

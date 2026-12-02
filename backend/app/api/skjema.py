@@ -1,6 +1,6 @@
 """Pydantic-modellene for API-et. Fasit for de genererte TypeScript-typene (AD-16)."""
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
@@ -19,3 +19,14 @@ class FeilElement(BaseModel):
 
 class FeilSvar(BaseModel):
     feil: list[FeilElement]
+
+
+class TestparSvar(BaseModel):
+    """Et testpar for demoskjermen. Fasiten er aldri med (AD-8)."""
+
+    id: str
+    fagfelt: str
+    stillingstittel: str
+    sprak: Literal["nb", "en"]
+    cv: str
+    annonse: str
