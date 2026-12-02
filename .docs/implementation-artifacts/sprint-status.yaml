@@ -29,14 +29,14 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-01-2026 19:54
-last_updated: 12-01-2026 19:54
+last_updated: 12-02-2026 16:30
 project: Seksti-sju
 project_key: NOKEY
 tracking_system: file-system
 story_location: .docs/implementation-artifacts
 development_status:
-  epic-1: backlog
-  1-1-starte-appen-med-én-kommando: backlog
+  epic-1: in-progress
+  1-1-starte-appen-med-én-kommando: done
   1-2-appens-ramme-med-navigasjon-tema-og-demobanner: backlog
   1-3-kanonisk-tekst-fingeravtrykk-og-språkkontroll: backlog
   1-4-klassifisering-score-og-gapanalyse-i-kjernen: backlog

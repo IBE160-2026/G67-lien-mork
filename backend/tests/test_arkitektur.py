@@ -1,0 +1,152 @@
+"""Arkitekturtester for importretningen (AD-3, AD-6, AD-12) og miljøvariabler (AD-7)."""
+
+import ast
+from pathlib import Path
+
+APP = Path(__file__).resolve().parents[1] / "app"
+
+# Moduler kjernen aldri kan importere: andre lag, I/O-biblioteker, filsystem, nettverk og klokke.
+FORBUDT_I_CORE = {
+    "app.api",
+    "app.services",
+    "app.adapters",
+    "app.config",
+    "app.main",
+    "app.logg",
+    "anthropic",
+    "sqlalchemy",
+    "httpx",
+    "pypdf",
+    "requests",
+    "urllib",
+    "http",
+    "socket",
+    "sqlite3",
+    "os",
+    "pathlib",
+    "io",
+    "shutil",
+    "tempfile",
+    "glob",
+    "fileinput",
+    "subprocess",
+    "time",
+    "datetime",
+}
+
+
+def _modulnavn(fil: Path, rot: Path) -> str:
+    deler = fil.relative_to(rot.parent).with_suffix("").parts
+    if deler[-1] == "__init__":
+        deler = deler[:-1]
+    return ".".join(deler)
+
+
+def _importer(fil: Path, rot: Path = APP) -> set[str]:
+    """Alle importerte moduler i fila, med relative importer løst opp til absolutte navn."""
+    tre = ast.parse(fil.read_text(encoding="utf-8"), filename=str(fil))
+    pakke = _modulnavn(fil, rot)
+    if fil.name != "__init__.py":
+        pakke = pakke.rsplit(".", 1)[0]
+    navn: set[str] = set()
+    for node in ast.walk(tre):
+        if isinstance(node, ast.Import):
+            navn.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                base = pakke.split(".")
+                base = base[: len(base) - (node.level - 1)]
+                modul = ".".join(base + ([node.module] if node.module else []))
+            else:
+                modul = node.module or ""
+            navn.add(modul)
+            navn.update(f"{modul}.{alias.name}" for alias in node.names)
+    return navn
+
+
+def _treffer(modul: str, forbudt: str) -> bool:
+    return modul == forbudt or modul.startswith(forbudt + ".")
+
+
+def _forbudte_kall(fil: Path) -> bool:
+    tre = ast.parse(fil.read_text(encoding="utf-8"))
+    return any(
+        isinstance(n, ast.Call)
+        and isinstance(n.func, ast.Name)
+        and n.func.id in {"open", "__import__", "exec", "eval"}
+        for n in ast.walk(tre)
+    )
+
+
+def _brudd_i_core(rot: Path) -> list[str]:
+    brudd = []
+    for fil in sorted((rot / "core").rglob("*.py")):
+        for modul in _importer(fil, rot):
+            if any(_treffer(modul, f) for f in FORBUDT_I_CORE):
+                brudd.append(f"{fil.relative_to(rot)}: {modul}")
+        if _forbudte_kall(fil):
+            brudd.append(f"{fil.relative_to(rot)}: open/exec/eval/__import__")
+    return brudd
+
+
+def test_core_importerer_ingen_forbudte_moduler():
+    assert _brudd_i_core(APP) == []
+
+
+def test_api_importerer_ikke_adaptere():
+    brudd = [
+        f"{fil.relative_to(APP)}: {modul}"
+        for fil in sorted((APP / "api").rglob("*.py"))
+        for modul in _importer(fil)
+        if _treffer(modul, "app.adapters")
+    ]
+    assert brudd == []
+
+
+def test_anthropic_bare_i_sprakmodelladapteren():
+    tillatt = APP / "adapters" / "sprakmodell"
+    brudd = [
+        str(fil.relative_to(APP))
+        for fil in APP.rglob("*.py")
+        if tillatt not in fil.parents and any(_treffer(m, "anthropic") for m in _importer(fil))
+    ]
+    assert brudd == []
+
+
+def test_sqlalchemy_bare_i_lagringsadapteren():
+    tillatt = APP / "adapters" / "lagring"
+    brudd = [
+        str(fil.relative_to(APP))
+        for fil in APP.rglob("*.py")
+        if tillatt not in fil.parents and any(_treffer(m, "sqlalchemy") for m in _importer(fil))
+    ]
+    assert brudd == []
+
+
+def test_bare_config_leser_miljovariabler():
+    brudd = []
+    for fil in APP.rglob("*.py"):
+        if fil == APP / "config.py":
+            continue
+        tre = ast.parse(fil.read_text(encoding="utf-8"))
+        for node in ast.walk(tre):
+            if isinstance(node, ast.Attribute) and node.attr in {"environ", "getenv", "putenv"}:
+                brudd.append(str(fil.relative_to(APP)))
+            if isinstance(node, ast.ImportFrom) and node.module == "os":
+                if any(a.name in {"environ", "getenv"} for a in node.names):
+                    brudd.append(str(fil.relative_to(APP)))
+    assert brudd == []
+
+
+def test_arkitekturtesten_fanger_brudd(tmp_path: Path):
+    rot = tmp_path / "app"
+    (rot / "core").mkdir(parents=True)
+    (rot / "core" / "x.py").write_text(
+        "import os\nfrom ..adapters import noe\nfrom . import feilkoder\nopen('f')\n",
+        encoding="utf-8",
+    )
+    brudd = _brudd_i_core(rot)
+    assert any(b.endswith(": os") for b in brudd)
+    assert any("app.adapters" in b for b in brudd)
+    assert any("open" in b for b in brudd)
+    assert not any("feilkoder" in b for b in brudd)

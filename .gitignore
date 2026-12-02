@@ -64,3 +64,11 @@ Thumbs.db
 *~
 
 .claude/worktrees/
+
+# Databaser (app.db, demo.db)
+*.db
+*.db-*
+
+# Playwright
+blob-report/
+playwright/.cache/

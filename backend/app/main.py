@@ -1,0 +1,130 @@
+"""Oppsett: bygger appen, tilstanden på `app.state`, feilhandlere og logging.
+
+`lag_app()` er fabrikken; `app` på modulnivå bygges første gang den hentes (slik
+Uvicorn gjør med `app.main:app`). Er konfigurasjonen ugyldig, skrives en tydelig
+melding til stderr og prosessen avslutter med kode 1.
+"""
+
+from __future__ import annotations
+
+import sys
+from collections.abc import Mapping
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
+from app.api import status
+from app.config import Innstillinger, OppstartFeil, les_innstillinger
+from app.core.feilkoder import FELT, AppFeil, Feilkode, feilsvar
+from app.logg import LoggMiddleware, merk_feilkode, sett_opp_logging
+
+
+def _feilrespons(
+    request: Request,
+    kode: Feilkode,
+    felt: str | None = None,
+    detaljer: dict[str, Any] | None = None,
+    headers: Mapping[str, str] | None = None,
+) -> JSONResponse:
+    merk_feilkode(request.scope, kode)
+    return JSONResponse(
+        status_code=kode.status, content=feilsvar(kode, felt, detaljer), headers=headers
+    )
+
+
+async def _handter_app_feil(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, AppFeil)
+    return _feilrespons(request, exc.kode, exc.felt, exc.detaljer)
+
+
+async def _handter_validering(request: Request, exc: Exception) -> JSONResponse:
+    """Pydantic-feil blir `UGYLDIG_FORESPORSEL`. Innsendte verdier og `str(exc)` brukes aldri."""
+    assert isinstance(exc, RequestValidationError)
+    felter: list[str | None] = []
+    for feil in exc.errors():
+        loc = feil.get("loc") or ()
+        felt = next((d for d in loc if isinstance(d, str) and d in FELT), None)
+        if felt not in felter:
+            felter.append(felt)
+    if not felter:
+        felter = [None]
+    kode = Feilkode.UGYLDIG_FORESPORSEL
+    merk_feilkode(request.scope, kode)
+    innhold = {"feil": [feilsvar(kode, felt)["feil"][0] for felt in felter]}
+    return JSONResponse(status_code=kode.status, content=innhold)
+
+
+async def _handter_http(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, StarletteHTTPException)
+    if exc.status_code == 404:
+        kode = Feilkode.IKKE_FUNNET
+    elif exc.status_code == 401:
+        kode = Feilkode.IKKE_INNLOGGET
+    elif exc.status_code >= 500:
+        kode = Feilkode.INTERN_FEIL
+    else:
+        kode = Feilkode.UGYLDIG_FORESPORSEL
+    # Hoder som `Allow` (405) og `WWW-Authenticate` (401) sendes videre.
+    return _feilrespons(request, kode, headers=exc.headers)
+
+
+async def _handter_ukjent(request: Request, exc: Exception) -> JSONResponse:
+    # Unntaksteksten kan inneholde CV-tekst; den skrives aldri ut (AD-17).
+    return _feilrespons(request, Feilkode.INTERN_FEIL)
+
+
+def lag_app(innstillinger: Innstillinger | None = None) -> FastAPI:
+    if innstillinger is None:
+        innstillinger = les_innstillinger()
+
+    sett_opp_logging()
+    app = FastAPI(title="Seksti-sju", version="0.1.0")
+
+    # Tilstand bygges én gang; rutene henter den via api/avhengigheter.py.
+    app.state.innstillinger = innstillinger
+    app.state.prompt_versjon = PROMPT_VERSJON
+
+    app.add_exception_handler(AppFeil, _handter_app_feil)
+    app.add_exception_handler(RequestValidationError, _handter_validering)
+    app.add_exception_handler(StarletteHTTPException, _handter_http)
+    app.add_exception_handler(Exception, _handter_ukjent)
+    app.add_middleware(LoggMiddleware)
+
+    app.include_router(status.router)
+    return app
+
+
+def _skriv_utf8_til_ror() -> None:
+    """Når stderr er et rør (f.eks. under `concurrently`), skriv UTF-8 så æøå vises riktig på Windows."""
+    try:
+        if not sys.stderr.isatty() and hasattr(sys.stderr, "reconfigure"):
+            sys.stderr.reconfigure(encoding="utf-8")
+    except (OSError, ValueError):
+        pass
+
+
+def bygg_app_eller_avslutt() -> FastAPI:
+    """Bygger appen fra miljøet. Ved `OppstartFeil`: melding til stderr og exit-kode 1."""
+    try:
+        return lag_app()
+    except OppstartFeil as feil:
+        _skriv_utf8_til_ror()
+        print(str(feil), file=sys.stderr, flush=True)
+        raise SystemExit(1) from None
+
+
+_app: FastAPI | None = None
+
+
+def __getattr__(navn: str) -> Any:
+    # `app` bygges først når den hentes, slik at tester kan importere modulen uten å lese .env.
+    global _app
+    if navn == "app":
+        if _app is None:
+            _app = bygg_app_eller_avslutt()
+        return _app
+    raise AttributeError(f"module {__name__!r} has no attribute {navn!r}")
