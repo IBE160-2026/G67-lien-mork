@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { DemoBanner } from "@/components/DemoBanner";
+import { FokusVedSidebytte } from "@/components/FokusVedSidebytte";
+import { TopBar } from "@/components/TopBar";
+import { TEMA_SKRIPT } from "@/lib/tema";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,8 +12,28 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="nb" className="h-full antialiased">
-      <body className="min-h-full flex flex-col">{children}</body>
+    // suppressHydrationWarning: temaskriptet setter data-theme før React hydrerer.
+    <html lang="nb" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: TEMA_SKRIPT }} />
+      </head>
+      <body className="min-h-full">
+        <a href="#innhold" className="hopp-til-innhold">
+          Hopp til innhold
+        </a>
+        <div className="@container flex min-h-dvh flex-col">
+          <DemoBanner />
+          <TopBar />
+          <main
+            id="innhold"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-side flex-1 px-side-pad-mobil pt-2 pb-8 @bred:px-side-pad"
+          >
+            {children}
+          </main>
+        </div>
+        <FokusVedSidebytte />
+      </body>
     </html>
   );
 }

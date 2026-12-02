@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("appen starter i demomodus", async ({ page, request }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/Seksti-sju/);
-  await expect(page.getByRole("heading", { level: 1, name: "Seksti-sju" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Analyse" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "nb");
 
   // /api/status går gjennom Next.js (rewrites) til FastAPI.

@@ -1,0 +1,43 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Meny } from "./Meny";
+
+/** Konteksttekst i pillen for hver skjerm. Nye skjermer legges til her. */
+const KONTEKST: Record<string, string> = {
+  "/": "Analyse",
+};
+
+/**
+ * Toppfeltet (DESIGN.md, top-bar): ordmerket «Seksti-sju», konteksttekst som pille,
+ * lenken «Analyse» fra 700 px containerbredde og «Meny». Ingen fanelinje i Epic 1.
+ */
+export function TopBar() {
+  const sti = usePathname();
+  const kontekst = KONTEKST[sti];
+  const paAnalyse = sti === "/";
+
+  return (
+    <header className="relative flex items-center justify-between gap-3 px-5 py-4 @bred:px-side-pad @bred:py-5">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="text-wordmark whitespace-nowrap">Seksti-sju</span>
+        {kontekst && (
+          <span className="rounded-full border-2 border-line-strong bg-surface px-[14px] py-[5px] text-[0.8125rem] font-bold whitespace-nowrap">
+            {kontekst}
+          </span>
+        )}
+      </div>
+      <nav aria-label="Hovednavigasjon" className="flex items-center gap-2">
+        <Link
+          href="/"
+          aria-current={paAnalyse ? "page" : undefined}
+          className="hidden min-h-tap items-center rounded-full border-2 border-transparent px-4 font-extrabold text-accent no-underline @bred:inline-flex aria-[current=page]:border-line-strong aria-[current=page]:bg-surface aria-[current=page]:text-ink"
+        >
+          Analyse
+        </Link>
+        <Meny />
+      </nav>
+    </header>
+  );
+}
