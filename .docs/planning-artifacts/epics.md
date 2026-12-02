@@ -689,6 +689,17 @@ slik at jeg kan skrive selv med god hjelp.
 **Så** kjører servicen samme løp som analysen og ett `generer`-kall, sitatkontrollen kjøres, og svaret har høyst 8 forbedringsforslag med nøkkelord og sitat, spørsmål for Ikke funnet og en brevdisposisjon med innledning, motivasjon, relevant erfaring og avslutning (FR-12, FR-14, AD-20)
 **Og** klassifisering, score eller sitater fra klienten tas aldri imot, og ugyldig token gir `NOKKELORD_UGYLDIG` (AD-9, AD-20)
 
+**Gitt** normal modus med `ANTHROPIC_API_KEY`
+**Når** `AnthropicKlient.generer` kalles med `skrivemodus: "foresla"`, CV, annonse og klassifiserte nøkkelord
+**Så** gjøres ett kall til `claude-haiku-5-5` med `client.messages.parse(output_format=<Pydantic-modell>)`, som returnerer alt for skrivemodusen som `Trinn2Svar`, og `effort` og `max_tokens` er konstanter i adapteren (startverdier `low` og 16 000), med `timeout=30` og `max_retries=0` (AD-6)
+**Og** promptmalen for Foreslå ligger i `adapters/sprakmodell/prompter/` under `PROMPT_VERSJON` og ber om høyst 8 forbedringsforslag med nøkkelord og ordrette sitater fra CV-en, og en brevdisposisjon, på CV-ens og annonsens språk, uten ny erfaring og uten spørsmål for Ikke funnet, som lages i kjernen (FR-12, FR-14, NFR-8, AD-11)
+**Og** `har_svar` gir `true` i `AnthropicKlient` (AD-6)
+
+**Gitt** et svar fra `generer` uten forventet form, `stop_reason` `refusal`, `max_tokens` eller `model_context_window_exceeded`, eller et tidsavbrudd
+**Når** servicen får det
+**Så** brukes samme hjelpefunksjon og budsjett på 2 kall som for analysen, med `UGYLDIG_SVAR` når budsjettet er brukt opp, og `TIDSAVBRUDD` uten nytt forsøk (NFR-2, NFR-3, AD-20)
+**Og** testene for `generer` bruker en falsk klient og kjører uten nøkkel og nett (NFR-1)
+
 **Gitt** at sitatkontrollen feiler
 **Når** budsjettet på 2 kall er brukt opp
 **Så** returneres `SITATKONTROLL_FEILET` med teksten «Vi klarte ikke å lage tekst som holder seg til CV-en din. Prøv igjen.» (FR-15, AD-20)
@@ -710,6 +721,12 @@ slik at jeg har noe å redigere videre i.
 **Når** `POST /api/forbedre` kalles med `skrivemodus: "skriv_om"`
 **Så** returnerer ett `generer`-kall omskrevne tekster, spørsmål for Ikke funnet og et søknadsbrevutkast, alt etter sitatkontrollen (FR-13, FR-14, AD-20)
 **Og** omskrevet tekst kan inneholde Treff og Delvis treff, et Delvis treff kan skrives om til nøkkelordets eksakte form, og tekst med Ikke funnet-ord forkastes (FR-13)
+
+**Gitt** normal modus med `ANTHROPIC_API_KEY`
+**Når** `AnthropicKlient.generer` kalles med `skrivemodus: "skriv_om"`
+**Så** brukes samme kall, innstillinger og feilhåndtering som for Foreslå i story 3.2 (AD-6, AD-20)
+**Og** promptmalen for Skriv om ligger i `adapters/sprakmodell/prompter/` under `PROMPT_VERSJON` og ber om omskrevne tekster med ordrett sitat fra CV-en og et søknadsbrevutkast som `avsnitt[].setninger[]` med sitater per avsnitt, på CV-ens og annonsens språk, i nøytral og profesjonell tone, uten ny erfaring, uten Ikke funnet-ord i omskrevet tekst og uten spørsmål for Ikke funnet (FR-13, FR-14, NFR-8, AD-11)
+**Og** testene bruker en falsk klient og kjører uten nøkkel og nett (NFR-1)
 
 **Gitt** omskrevne tekster
 **Når** de vises
