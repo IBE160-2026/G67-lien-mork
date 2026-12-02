@@ -7,6 +7,10 @@ import { tolkFeilsvar, type Feil } from "./meldinger";
 export type AnalyseForesporsel = components["schemas"]["AnalyseForesporsel"];
 export type AnalyseResultat = components["schemas"]["AnalyseResultat"];
 export type TestparSvar = components["schemas"]["TestparSvar"];
+export type NokkelordResultat = components["schemas"]["NokkelordResultat"];
+export type Klassifisering = NokkelordResultat["klassifisering"];
+export type Sitat = components["schemas"]["Sitat"];
+export type Fordeling = components["schemas"]["Fordeling"];
 
 /** Svaret fra et API-kall: enten data eller tolkede feil (aldri begge). */
 export type ApiSvar<T> = { ok: true; data: T } | { ok: false; feil: Feil[] };

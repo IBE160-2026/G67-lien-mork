@@ -2,14 +2,23 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { GapKort } from "@/components/GapKort";
+import { KiPille } from "@/components/KiPille";
+import { KlassifiseringsGruppe } from "@/components/KlassifiseringsGruppe";
 import { KodePille } from "@/components/KodePille";
+import { RingScore } from "@/components/RingScore";
+import { StatFliser } from "@/components/StatFliser";
 import { useAnalyse } from "@/lib/AnalyseKontekst";
+import { MERKNADER } from "@/lib/meldinger";
+import { STATUSER } from "@/lib/statusvisning";
 
 const RESULTAT_OVERSKRIFT = "Slik treffer CV-en din annonsen";
 
 /**
- * Resultat (minimal; story 1.8 fyller ut siden). Uten resultat i økten, for eksempel
- * etter ny innlasting, sendes brukeren stille tilbake til Analyse (FR-10).
+ * Resultat (EXPERIENCE.md, Skisse av resultatsiden). Alt vises rett fra
+ * `AnalyseResultat` i økten; ingen utregning, ingen tekstsøk og ingen nye kall her.
+ * Uten resultat i økten, for eksempel etter ny innlasting, sendes brukeren stille
+ * tilbake til Analyse (FR-10).
  */
 export default function Resultat() {
   const { tilstand } = useAnalyse();
@@ -22,25 +31,61 @@ export default function Resultat() {
 
   if (!resultat) return null;
 
+  const lang = resultat.sprak === "en" ? "en" : undefined;
+
   return (
     <>
       <h1 className="mt-2 mb-2 text-display-mobil @bred:text-display">{RESULTAT_OVERSKRIFT}</h1>
-      <p
-        lang={resultat.sprak === "en" ? "en" : undefined}
-        className="m-0 text-lead text-ink-muted [overflow-wrap:anywhere]"
-      >
+      <p lang={lang} className="m-0 text-lead text-ink-muted [overflow-wrap:anywhere]">
         {resultat.stillingstittel}
       </p>
+
       <section
-        aria-label="Score"
-        className="mt-5 flex flex-wrap items-center gap-4 rounded-card border-2 border-line bg-surface p-5 @bred:p-6"
+        aria-label="Score og fordeling"
+        className="mt-5 grid grid-cols-1 gap-4 @bred:grid-cols-[260px_1fr]"
       >
-        <p className="m-0 flex items-baseline gap-2">
-          <span className="text-ring-number">{resultat.score}</span>{" "}
-          <span className="text-lead text-ink-muted">av 100</span>
-        </p>
-        <KodePille />
+        <div className="flex flex-col items-center gap-3 rounded-xl border-2 border-line bg-surface p-5 @bred:rounded-card @bred:p-6">
+          <RingScore score={resultat.score} fordeling={resultat.fordeling} />
+          <KodePille />
+        </div>
+        <div className="flex flex-col items-start justify-center gap-3 rounded-xl border-2 border-line bg-surface p-5 @bred:rounded-card @bred:p-6">
+          <div className="w-full">
+            <StatFliser fordeling={resultat.fordeling} />
+          </div>
+          <KodePille />
+        </div>
       </section>
+
+      <section aria-labelledby="nokkelord-tittel" className="mt-7">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 id="nokkelord-tittel" className="m-0 text-group-title text-ink">
+            Nøkkelord fra annonsen
+          </h2>
+          <KiPille />
+        </div>
+        {resultat.merknader.includes("FA_NOKKELORD") && (
+          <p className="m-0 mt-2 text-lead text-ink-muted">{MERKNADER.FA_NOKKELORD}</p>
+        )}
+        <div className="mt-3 flex flex-col gap-4">
+          {STATUSER.map((status) => {
+            const antall = resultat.fordeling[status];
+            if (antall === 0) return null;
+            return (
+              <KlassifiseringsGruppe
+                key={status}
+                status={status}
+                antall={antall}
+                nokkelord={resultat.nokkelord.filter((ord) => ord.klassifisering === status)}
+                lang={lang}
+              />
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="mt-5">
+        <GapKort resultat={resultat} />
+      </div>
     </>
   );
 }

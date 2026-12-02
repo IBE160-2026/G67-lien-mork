@@ -52,11 +52,16 @@ MIN_STAMME = 3
 # Norske nøkkelord med minst så mange bokstaver kan også være del av et sammensatt ord.
 MIN_SAMMENSATT = 5
 
-# Ord er bokstaver/sifre, med `+` og `#` på slutten (C++, C#).
-_ORD = re.compile(r"[^\W_]+[+#]*")
-# Tillatt mellom ordene i et nøkkelord med flere ord: mellomrom/tab eller én bindestrek.
+# Ord er bokstaver/sifre, med `+` og `#` på slutten (C++, C#). Punktum mellom bokstaver
+# eller sifre hører til ordet («Node.js», «ASP.NET», «f.eks»); et punktum til slutt gjør
+# det ikke («SQL.» gir `sql`).
+_ORD = re.compile(r"[^\W_]+(?:\.[^\W_]+)*[+#]*")
+# Tillatt mellom ordene i et nøkkelord med flere ord: mellomrom/tab eller én bindestrek,
+# eller nøyaktig de skilletegnene nøkkelordet selv har der (f.eks. «/» i «CI/CD»).
 _MELLOM_ORD = re.compile(r"[ \t]*-?[ \t]*")
 _LISTELINJE = re.compile(r"^\s*(?:[-*•|]|\d{1,2}[.)])\s")
+# Listemerket (eller tabellens første `|`) med mellomrommet etter; sitatet starter etter det.
+_LISTEMERKE = re.compile(r"\s*(?:[-*•|]|\d{1,2}[.)])\s+")
 _SETNINGSGRENSE = re.compile(r"[.!?]\s+")
 _SETNINGSSLUTT = re.compile(r"[.!?](?=\s|$)")
 
@@ -109,9 +114,11 @@ def _finn_forste(
     uttrykk: str, tekst: str, tekst_ord: list[_Ord], sprak: str
 ) -> tuple[int, int] | None:
     """Tegnområdet (hele ord) for første forekomst av uttrykket etter Treff-regelen."""
-    ord = _tokener(uttrykk)
+    uttrykk_ord = _ordliste(uttrykk)
+    ord = [o.tekst for o in uttrykk_ord]
     if not ord:
         return None
+    skille = [uttrykk[a.slutt : b.start] for a, b in zip(uttrykk_ord, uttrykk_ord[1:])]
     sammensatt = (
         sprak == "nb" and len(ord) == 1 and sum(t.isalpha() for t in ord[0]) >= MIN_SAMMENSATT
     )
@@ -122,7 +129,8 @@ def _finn_forste(
             all(kandidat[j].tekst == ord[j] for j in range(n - 1))
             and _ord_treffer(kandidat[-1].tekst, ord[-1], sprak, sammensatt)
             and all(
-                _MELLOM_ORD.fullmatch(tekst[kandidat[j].slutt : kandidat[j + 1].start])
+                _MELLOM_ORD.fullmatch(mellom := tekst[kandidat[j].slutt : kandidat[j + 1].start])
+                or mellom == skille[j]
                 for j in range(n - 1)
             )
         ):
@@ -138,7 +146,10 @@ def _sitat(tekst: str, start: int, slutt: int) -> Sitat:
         linje_slutt = len(tekst)
 
     if _LISTELINJE.match(tekst[linje_start:linje_slutt]):
-        fra, til = linje_start, linje_slutt
+        # Hele linjen, men uten listemerket (eller tabellens første «|») og mellomrommet etter.
+        merke = _LISTEMERKE.match(tekst, linje_start, linje_slutt)
+        fra = min(merke.end() if merke else linje_start, start)
+        til = linje_slutt
     else:
         fra = linje_start
         for m in _SETNINGSGRENSE.finditer(tekst, linje_start, linje_slutt):

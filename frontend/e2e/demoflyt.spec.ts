@@ -72,7 +72,7 @@ test("valgt par gir fremdrift, så resultat med fokus på overskriften", async (
   const h1 = page.getByRole("heading", { level: 1, name: OVERSKRIFT });
   await expect(h1).toBeVisible();
   await expect(h1).toBeFocused();
-  await expect(page.getByText("58 av 100")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Score 58 av 100" })).toBeVisible();
   await expect(page.locator('[aria-live="polite"]').filter({ hasText: OVERSKRIFT })).toHaveCount(1);
 });
 
@@ -154,7 +154,7 @@ test("alle fem par gir resultat, og økten ligger ikke i nettleserlageret", asyn
     await testparKnapp(page, par.fagfelt).click();
     await expect(page).toHaveURL(/\/resultat$/);
     await expect(page.getByRole("heading", { level: 1, name: OVERSKRIFT })).toBeFocused();
-    await expect(page.getByText(/^\d{1,3} av 100$/)).toBeVisible();
+    await expect(page.getByRole("img", { name: /^Score \d{1,3} av 100$/ })).toBeVisible();
     // Tilbake til Analyse med klientnavigasjon (økten beholdes).
     await page.getByRole("link", { name: "Analyse", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Analyse" })).toBeFocused();

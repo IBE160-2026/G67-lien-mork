@@ -81,16 +81,62 @@ def test_treff_gar_foran_synonym():
 def test_sitat_listelinje():
     cv = "Erfaring\n- Excel og SQL-rapporter\nMer tekst."
     sitat = klassifiser("Excel", cv, "nb").sitat
-    assert sitat == Sitat([Del("- ", False), Del("Excel", True), Del(" og SQL-rapporter", False)])
-    assert sitat.tekst == "- Excel og SQL-rapporter"
+    assert sitat == Sitat([Del("Excel", True), Del(" og SQL-rapporter", False)])
+    assert sitat.tekst == "Excel og SQL-rapporter"
 
 
 @pytest.mark.parametrize(
-    "linje", ["* Excel. Mye. Mer", "• Excel. A", "| Excel. | x |", "1. Excel. B", "2) Excel. C"]
+    ("linje", "forventet"),
+    [
+        ("* Excel. Mye. Mer", "Excel. Mye. Mer"),
+        ("• Excel. A", "Excel. A"),
+        ("| Excel. | x |", "Excel. | x |"),
+        ("1. Excel. B", "Excel. B"),
+        ("2) Excel. C", "Excel. C"),
+        ("  -   Bruker Excel daglig", "Bruker Excel daglig"),
+    ],
 )
-def test_sitat_hele_listelinjen(linje):
-    sitat = finn_sitat("Excel", "Topp\n" + linje + "\nBunn", "nb")
-    assert sitat.tekst == linje
+def test_sitat_hele_listelinjen_uten_listemerket(linje, forventet):
+    tekst = "Topp\n" + linje + "\nBunn"
+    sitat = finn_sitat("Excel", tekst, "nb")
+    assert sitat.tekst == forventet
+    assert sitat.tekst in tekst
+
+
+@pytest.mark.parametrize("ord", ["Node.js", "ASP.NET", "f.eks", "3.5"])
+def test_punktum_mellom_tegn_holder_ordet_samlet(ord):
+    assert klassifiser(ord, f"Brukte {ord} mye.", "en").klassifisering == T
+
+
+def test_punktum_til_slutt_er_ikke_del_av_ordet():
+    assert klassifiser("SQL", "Jeg kan SQL.", "nb").klassifisering == T
+    assert finn_sitat("SQL", "Jeg kan SQL. Og mer.", "nb").tekst == "Jeg kan SQL."
+
+
+def test_js_i_node_js_er_ikke_funnet():
+    assert klassifiser("JS", "Built a small Node.js backend", "en").klassifisering == I
+    assert klassifiser("JavaScript", "Built a small Node.js backend", "en").klassifisering == I
+
+
+def test_javascript_siterer_js_linjen_ikke_node_js():
+    cv = (
+        "Projects\n"
+        "- Built the front end with React and a small Node.js backend\n"
+        "Skills\n"
+        "- Python, JS, HTML, CSS\n"
+    )
+    resultat = klassifiser("JavaScript", cv, "en")
+    assert resultat.klassifisering == D
+    assert resultat.synonym == "JS"
+    assert resultat.sitat == Sitat([Del("Python, ", False), Del("JS", True), Del(", HTML, CSS", False)])
+
+
+def test_skilletegnet_i_nokkelordet_er_tillatt_mellom_ordene():
+    sitat = finn_sitat("CI/CD", "- Help maintain our CI/CD pipelines", "en")
+    assert sitat is not None
+    assert [d.tekst for d in sitat.deler if d.uthevet] == ["CI/CD"]
+    assert klassifiser("CI/CD", "Set up CI/CD pipelines.", "en").klassifisering == T
+    assert klassifiser("REST API", "Built a REST/API layer.", "en").klassifisering == I
 
 
 def test_sitat_setning():
