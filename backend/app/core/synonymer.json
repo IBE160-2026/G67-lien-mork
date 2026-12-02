@@ -1,0 +1,12 @@
+{
+  "nb": [
+    ["Microsoft Excel", "Excel"],
+    ["HLR", "hjerte-lungeredning"],
+    ["PPT", "pedagogisk-psykologisk tjeneste"],
+    ["SFO", "skolefritidsordning"]
+  ],
+  "en": [
+    ["JavaScript", "JS"],
+    ["FEA", "finite element analysis"]
+  ]
+}
