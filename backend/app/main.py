@@ -20,6 +20,7 @@ from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
 from app.api import status
 from app.config import Innstillinger, OppstartFeil, les_innstillinger
 from app.core.feilkoder import FELT, AppFeil, Feilkode, feilsvar
+from app.core.sprak import varm_opp_detektor
 from app.logg import LoggMiddleware, merk_feilkode, sett_opp_logging
 
 
@@ -87,6 +88,9 @@ def lag_app(innstillinger: Innstillinger | None = None) -> FastAPI:
     # Tilstand bygges én gang; rutene henter den via api/avhengigheter.py.
     app.state.innstillinger = innstillinger
     app.state.prompt_versjon = PROMPT_VERSJON
+
+    # Språkdetektoren bygges og varmes opp én gang før appen tar imot forespørsler (AD-5).
+    varm_opp_detektor()
 
     app.add_exception_handler(AppFeil, _handter_app_feil)
     app.add_exception_handler(RequestValidationError, _handter_validering)

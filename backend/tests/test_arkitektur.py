@@ -150,3 +150,18 @@ def test_arkitekturtesten_fanger_brudd(tmp_path: Path):
     assert any("app.adapters" in b for b in brudd)
     assert any("open" in b for b in brudd)
     assert not any("feilkoder" in b for b in brudd)
+
+
+def test_hashlib_bare_i_fingeravtrykk():
+    tillatt = APP / "core" / "fingeravtrykk.py"
+    brudd = [
+        str(fil.relative_to(APP))
+        for fil in APP.rglob("*.py")
+        if fil != tillatt and any(_treffer(m, "hashlib") for m in _importer(fil))
+    ]
+    assert brudd == []
+
+
+def test_lingua_er_tillatt_i_core():
+    assert not any(_treffer("lingua", f) for f in FORBUDT_I_CORE)
+    assert "lingua" in _importer(APP / "core" / "sprak.py")
