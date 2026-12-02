@@ -38,3 +38,25 @@ Legge til de manglende akseptansekriteriene for tekstgenerering i trinn 2.
 
 ### Åpne punkter
 - Ingen nye.
+
+## 2026-12-02 kl. 15:44 — Edgar Mork
+
+### Oppgave
+Finne ut hva som mangler før alle stories kan bygges uten avbrudd med `/goal`, og ta de beslutningene som gjensto.
+
+### Plan
+- Kontrollere kjøremiljø, nøkler og verktøy mot ARCHITECTURE-SPINE (AD-1, AD-14) og `.bmad-loop/policy.toml`.
+- Få beslutninger fra Edgar og skrive en ferdig `/goal`-kommando.
+
+### Resultat
+- Appen skal ikke kjøre i Docker (AD-1). Den kjøres lokalt med uv og Node.
+- `ANTHROPIC_API_KEY` finnes i `.env`. `ENCRYPTION_KEY` og `JWT_SECRET` mangler, men genereres lokalt (demomodus lager dem selv, jf. AD-14).
+- Verktøyene finnes: uv 0.12.7 med Python 3.12.14, Node 26.7, npm 11.19, git, og `gh` er logget inn.
+- `bmad-build` venter på godkjenning ved hvert sjekkpunkt. Kommandoen bruker derfor `bmad-build-auto` for hver story.
+- Edgar bestemte 2026-12-02: alle 28 stories (Epic 1–4) bygges. Trinn 3 (Epic 4) kuttes ved behov etter kuttregelen i PRD §9.1, slik at FR-17–FR-24 enten leveres samlet eller ikke i det hele tatt. Ingenting pushes før Edgar sier fra.
+- `/goal`-kommandoen er gitt i chatten. To punkter i `issues.md` er lukket.
+
+### Åpne punkter
+- SM-3, SM-4 og SM-8 må kontrolleres av en person etter byggingen.
+- Legg `uv run pytest` i `verify.commands` i `.bmad-loop/policy.toml` når backend finnes (etter story 1.1).
+- Sjekk kreditt og forbrukstak hos Anthropic før story 2.2 spiller inn ekte svar.
