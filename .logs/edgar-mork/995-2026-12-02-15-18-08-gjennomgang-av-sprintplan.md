@@ -53,7 +53,7 @@ Finne ut hva som mangler før alle stories kan bygges uten avbrudd med `/goal`, 
 - `ANTHROPIC_API_KEY` finnes i `.env`. `ENCRYPTION_KEY` og `JWT_SECRET` mangler, men genereres lokalt (demomodus lager dem selv, jf. AD-14).
 - Verktøyene finnes: uv 0.12.7 med Python 3.12.14, Node 26.7, npm 11.19, git, og `gh` er logget inn.
 - `bmad-build` venter på godkjenning ved hvert sjekkpunkt. Kommandoen bruker derfor `bmad-build-auto` for hver story.
-- Edgar bestemte 2026-12-02: alle 28 stories (Epic 1–4) bygges. Trinn 3 (Epic 4) kuttes ved behov etter kuttregelen i PRD §9.1, slik at FR-17–FR-24 enten leveres samlet eller ikke i det hele tatt. Ingenting pushes før Edgar sier fra.
+- Edgar bestemte 2026-12-02: alle 28 stories (Epic 1–4) bygges. Trinn 3 (Epic 4) kuttes ved behov etter kuttregelen i PRD §9.1, slik at FR-17–FR-24 enten leveres samlet eller ikke i det hele tatt. Edgar endret dette senere samme dag: kommandoen pusher til `origin/main` etter hver story som er ferdig og har grønne tester, med `git pull --rebase` først.
 - `/goal`-kommandoen er gitt i chatten. To punkter i `issues.md` er lukket.
 
 ### Åpne punkter
