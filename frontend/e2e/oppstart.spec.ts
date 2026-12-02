@@ -34,6 +34,21 @@ test("demomodus gir fem testpar uten fasit gjennom Next.js", async ({ request })
   }
 });
 
+test("et testpar analyseres gjennom Next.js", async ({ request }) => {
+  const testpar: { id: string; cv: string; annonse: string }[] = await (
+    await request.get("/api/demo/testpar")
+  ).json();
+  const okonomi = testpar.find((par) => par.id === "01-okonomi");
+  expect(okonomi).toBeDefined();
+  const svar = await request.post("/api/analyse", {
+    data: { cv: okonomi!.cv, annonse: okonomi!.annonse },
+  });
+  expect(svar.status()).toBe(200);
+  const analyse = await svar.json();
+  expect(typeof analyse.score).toBe("number");
+  expect(analyse.score).toBe(58);
+});
+
 test("ukjent API-rute følger feilkontrakten gjennom Next.js", async ({ request }) => {
   const svar = await request.get("/api/finnes-ikke");
   expect(svar.status()).toBe(404);

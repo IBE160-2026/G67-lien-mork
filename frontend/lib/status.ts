@@ -1,10 +1,10 @@
 // Henter appens modus fra GET /api/status (AD-2: relativ sti, bare fra klientkomponenter).
-// Bare `demomodus` leses her. Når genererte API-typer kommer (story 1.6), byttes
-// typen under ut med den genererte, og resten av appen trenger ikke endres.
+// Bare `demomodus` leses her. Typen kommer fra de genererte API-typene (AD-16).
+import type { components } from "./api-typer";
 
-export interface Status {
-  demomodus: boolean;
-}
+export type StatusSvar = components["schemas"]["StatusSvar"];
+
+export type Status = Pick<StatusSvar, "demomodus">;
 
 /** Status fra API-et, eller null hvis kallet feiler eller svaret ikke er som ventet. */
 export async function hentStatus(signal?: AbortSignal): Promise<Status | null> {
@@ -17,7 +17,7 @@ export async function hentStatus(signal?: AbortSignal): Promise<Status | null> {
       kropp !== null &&
       typeof (kropp as Record<string, unknown>).demomodus === "boolean"
     ) {
-      return { demomodus: (kropp as { demomodus: boolean }).demomodus };
+      return { demomodus: (kropp as Status).demomodus };
     }
     return null;
   } catch {

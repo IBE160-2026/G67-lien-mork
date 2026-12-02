@@ -1,0 +1,348 @@
+// Generert — ikke rediger.
+// Lages av `npm run typer` (repo-roten) fra Pydantic-modellene i backend/app/api/skjema.py.
+
+export interface paths {
+    "/api/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hent Status */
+        get: operations["hent_status_api_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/testpar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hent Testpar */
+        get: operations["hent_testpar_api_demo_testpar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analyse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Analyser */
+        post: operations["analyser_api_analyse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+}
+export type webhooks = Record<string, never>;
+export interface components {
+    schemas: {
+        /**
+         * AnalyseForesporsel
+         * @description `POST /api/analyse` (AD-21). Innholdsgrenser sjekkes i services, ikke her (AD-15).
+         *
+         *     Ukjente felter (f.eks. `testpar_id`) avvises med `UGYLDIG_FORESPORSEL`.
+         */
+        AnalyseForesporsel: {
+            /** Cv */
+            cv: string;
+            /** Annonse */
+            annonse: string;
+            /** Nokkelord */
+            nokkelord?: string[] | null;
+            /** Nokkelord Token */
+            nokkelord_token?: string | null;
+            /** Forrige Cv */
+            forrige_cv?: string | null;
+        };
+        /**
+         * AnalyseResultat
+         * @description Analysekontrakten (AD-21). Samme form i Resultat, Forbedre, lagring og historikk.
+         */
+        AnalyseResultat: {
+            /** Cv */
+            cv: string;
+            /** Annonse */
+            annonse: string;
+            /**
+             * Sprak
+             * @enum {string}
+             */
+            sprak: "nb" | "en";
+            /** Stillingstittel */
+            stillingstittel: string;
+            /** Nokkelord */
+            nokkelord: components["schemas"]["NokkelordResultat"][];
+            /** Score */
+            score: number;
+            fordeling: components["schemas"]["Fordeling"];
+            /** Gap */
+            gap: number[];
+            /** Merknader */
+            merknader: "FA_NOKKELORD"[];
+            /** Nokkelord Token */
+            nokkelord_token: string;
+            /** Nokkelord Gjenbrukt */
+            nokkelord_gjenbrukt: boolean;
+            /** Trinn2 Tilgjengelig */
+            trinn2_tilgjengelig: boolean;
+            endring: components["schemas"]["Endring"] | null;
+        };
+        /** EndretNokkelord */
+        EndretNokkelord: {
+            /** Indeks */
+            indeks: number;
+            /**
+             * Fra
+             * @enum {string}
+             */
+            fra: "treff" | "delvis_treff" | "ikke_funnet";
+            /**
+             * Til
+             * @enum {string}
+             */
+            til: "treff" | "delvis_treff" | "ikke_funnet";
+        };
+        /** Endring */
+        Endring: {
+            /** Forrige Score */
+            forrige_score: number;
+            /** Ny Score */
+            ny_score: number;
+            /** Endrede */
+            endrede: components["schemas"]["EndretNokkelord"][];
+        };
+        /** FeilElement */
+        FeilElement: {
+            /** Kode */
+            kode: string;
+            /** Felt */
+            felt?: string | null;
+            /** Detaljer */
+            detaljer?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** FeilSvar */
+        FeilSvar: {
+            /** Feil */
+            feil: components["schemas"]["FeilElement"][];
+        };
+        /** Fordeling */
+        Fordeling: {
+            /** Treff */
+            treff: number;
+            /** Delvis Treff */
+            delvis_treff: number;
+            /** Ikke Funnet */
+            ikke_funnet: number;
+        };
+        /** NokkelordResultat */
+        NokkelordResultat: {
+            /** Indeks */
+            indeks: number;
+            /** Tekst */
+            tekst: string;
+            /**
+             * Klassifisering
+             * @enum {string}
+             */
+            klassifisering: "treff" | "delvis_treff" | "ikke_funnet";
+            sitat: components["schemas"]["Sitat"] | null;
+            /** Synonym */
+            synonym: string | null;
+            annonse_sitat: components["schemas"]["Sitat"] | null;
+        };
+        /**
+         * Sitat
+         * @description Segmenter av sitatet, aldri tegnposisjoner (AD-21).
+         */
+        Sitat: {
+            /** Deler */
+            deler: components["schemas"]["SitatDel"][];
+        };
+        /** SitatDel */
+        SitatDel: {
+            /** Tekst */
+            tekst: string;
+            /** Uthevet */
+            uthevet: boolean;
+        };
+        /** StatusSvar */
+        StatusSvar: {
+            /** Demomodus */
+            demomodus: boolean;
+            /** Prompt Versjon */
+            prompt_versjon: string;
+            /** Modell */
+            modell: string;
+        };
+        /**
+         * TestparSvar
+         * @description Et testpar for demoskjermen. Fasiten er aldri med (AD-8).
+         */
+        TestparSvar: {
+            /** Id */
+            id: string;
+            /** Fagfelt */
+            fagfelt: string;
+            /** Stillingstittel */
+            stillingstittel: string;
+            /**
+             * Sprak
+             * @enum {string}
+             */
+            sprak: "nb" | "en";
+            /** Cv */
+            cv: string;
+            /** Annonse */
+            annonse: string;
+        };
+    };
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
+}
+export type $defs = Record<string, never>;
+export interface operations {
+    hent_status_api_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusSvar"];
+                };
+            };
+        };
+    };
+    hent_testpar_api_demo_testpar_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestparSvar"][];
+                };
+            };
+        };
+    };
+    analyser_api_analyse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyseForesporsel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyseResultat"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+        };
+    };
+}

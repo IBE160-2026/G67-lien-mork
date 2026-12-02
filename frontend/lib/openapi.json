@@ -1,0 +1,587 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Seksti-sju",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/status": {
+      "get": {
+        "summary": "Hent Status",
+        "operationId": "hent_status_api_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusSvar"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demo/testpar": {
+      "get": {
+        "summary": "Hent Testpar",
+        "operationId": "hent_testpar_api_demo_testpar_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TestparSvar"
+                  },
+                  "type": "array",
+                  "title": "Response Hent Testpar Api Demo Testpar Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyse": {
+      "post": {
+        "summary": "Analyser",
+        "operationId": "analyser_api_analyse_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyseForesporsel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyseResultat"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnalyseForesporsel": {
+        "properties": {
+          "cv": {
+            "type": "string",
+            "title": "Cv"
+          },
+          "annonse": {
+            "type": "string",
+            "title": "Annonse"
+          },
+          "nokkelord": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nokkelord"
+          },
+          "nokkelord_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nokkelord Token"
+          },
+          "forrige_cv": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forrige Cv"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cv",
+          "annonse"
+        ],
+        "title": "AnalyseForesporsel",
+        "description": "`POST /api/analyse` (AD-21). Innholdsgrenser sjekkes i services, ikke her (AD-15).\n\nUkjente felter (f.eks. `testpar_id`) avvises med `UGYLDIG_FORESPORSEL`."
+      },
+      "AnalyseResultat": {
+        "properties": {
+          "cv": {
+            "type": "string",
+            "title": "Cv"
+          },
+          "annonse": {
+            "type": "string",
+            "title": "Annonse"
+          },
+          "sprak": {
+            "type": "string",
+            "enum": [
+              "nb",
+              "en"
+            ],
+            "title": "Sprak"
+          },
+          "stillingstittel": {
+            "type": "string",
+            "title": "Stillingstittel"
+          },
+          "nokkelord": {
+            "items": {
+              "$ref": "#/components/schemas/NokkelordResultat"
+            },
+            "type": "array",
+            "title": "Nokkelord"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "fordeling": {
+            "$ref": "#/components/schemas/Fordeling"
+          },
+          "gap": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Gap"
+          },
+          "merknader": {
+            "items": {
+              "type": "string",
+              "const": "FA_NOKKELORD"
+            },
+            "type": "array",
+            "title": "Merknader"
+          },
+          "nokkelord_token": {
+            "type": "string",
+            "title": "Nokkelord Token"
+          },
+          "nokkelord_gjenbrukt": {
+            "type": "boolean",
+            "title": "Nokkelord Gjenbrukt"
+          },
+          "trinn2_tilgjengelig": {
+            "type": "boolean",
+            "title": "Trinn2 Tilgjengelig"
+          },
+          "endring": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Endring"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "cv",
+          "annonse",
+          "sprak",
+          "stillingstittel",
+          "nokkelord",
+          "score",
+          "fordeling",
+          "gap",
+          "merknader",
+          "nokkelord_token",
+          "nokkelord_gjenbrukt",
+          "trinn2_tilgjengelig",
+          "endring"
+        ],
+        "title": "AnalyseResultat",
+        "description": "Analysekontrakten (AD-21). Samme form i Resultat, Forbedre, lagring og historikk."
+      },
+      "EndretNokkelord": {
+        "properties": {
+          "indeks": {
+            "type": "integer",
+            "title": "Indeks"
+          },
+          "fra": {
+            "type": "string",
+            "enum": [
+              "treff",
+              "delvis_treff",
+              "ikke_funnet"
+            ],
+            "title": "Fra"
+          },
+          "til": {
+            "type": "string",
+            "enum": [
+              "treff",
+              "delvis_treff",
+              "ikke_funnet"
+            ],
+            "title": "Til"
+          }
+        },
+        "type": "object",
+        "required": [
+          "indeks",
+          "fra",
+          "til"
+        ],
+        "title": "EndretNokkelord"
+      },
+      "Endring": {
+        "properties": {
+          "forrige_score": {
+            "type": "integer",
+            "title": "Forrige Score"
+          },
+          "ny_score": {
+            "type": "integer",
+            "title": "Ny Score"
+          },
+          "endrede": {
+            "items": {
+              "$ref": "#/components/schemas/EndretNokkelord"
+            },
+            "type": "array",
+            "title": "Endrede"
+          }
+        },
+        "type": "object",
+        "required": [
+          "forrige_score",
+          "ny_score",
+          "endrede"
+        ],
+        "title": "Endring"
+      },
+      "FeilElement": {
+        "properties": {
+          "kode": {
+            "type": "string",
+            "title": "Kode"
+          },
+          "felt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Felt"
+          },
+          "detaljer": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detaljer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kode"
+        ],
+        "title": "FeilElement"
+      },
+      "FeilSvar": {
+        "properties": {
+          "feil": {
+            "items": {
+              "$ref": "#/components/schemas/FeilElement"
+            },
+            "type": "array",
+            "title": "Feil"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feil"
+        ],
+        "title": "FeilSvar"
+      },
+      "Fordeling": {
+        "properties": {
+          "treff": {
+            "type": "integer",
+            "title": "Treff"
+          },
+          "delvis_treff": {
+            "type": "integer",
+            "title": "Delvis Treff"
+          },
+          "ikke_funnet": {
+            "type": "integer",
+            "title": "Ikke Funnet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "treff",
+          "delvis_treff",
+          "ikke_funnet"
+        ],
+        "title": "Fordeling"
+      },
+      "NokkelordResultat": {
+        "properties": {
+          "indeks": {
+            "type": "integer",
+            "title": "Indeks"
+          },
+          "tekst": {
+            "type": "string",
+            "title": "Tekst"
+          },
+          "klassifisering": {
+            "type": "string",
+            "enum": [
+              "treff",
+              "delvis_treff",
+              "ikke_funnet"
+            ],
+            "title": "Klassifisering"
+          },
+          "sitat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sitat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "synonym": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synonym"
+          },
+          "annonse_sitat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Sitat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "indeks",
+          "tekst",
+          "klassifisering",
+          "sitat",
+          "synonym",
+          "annonse_sitat"
+        ],
+        "title": "NokkelordResultat"
+      },
+      "Sitat": {
+        "properties": {
+          "deler": {
+            "items": {
+              "$ref": "#/components/schemas/SitatDel"
+            },
+            "type": "array",
+            "title": "Deler"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deler"
+        ],
+        "title": "Sitat",
+        "description": "Segmenter av sitatet, aldri tegnposisjoner (AD-21)."
+      },
+      "SitatDel": {
+        "properties": {
+          "tekst": {
+            "type": "string",
+            "title": "Tekst"
+          },
+          "uthevet": {
+            "type": "boolean",
+            "title": "Uthevet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tekst",
+          "uthevet"
+        ],
+        "title": "SitatDel"
+      },
+      "StatusSvar": {
+        "properties": {
+          "demomodus": {
+            "type": "boolean",
+            "title": "Demomodus"
+          },
+          "prompt_versjon": {
+            "type": "string",
+            "title": "Prompt Versjon"
+          },
+          "modell": {
+            "type": "string",
+            "title": "Modell"
+          }
+        },
+        "type": "object",
+        "required": [
+          "demomodus",
+          "prompt_versjon",
+          "modell"
+        ],
+        "title": "StatusSvar"
+      },
+      "TestparSvar": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "fagfelt": {
+            "type": "string",
+            "title": "Fagfelt"
+          },
+          "stillingstittel": {
+            "type": "string",
+            "title": "Stillingstittel"
+          },
+          "sprak": {
+            "type": "string",
+            "enum": [
+              "nb",
+              "en"
+            ],
+            "title": "Sprak"
+          },
+          "cv": {
+            "type": "string",
+            "title": "Cv"
+          },
+          "annonse": {
+            "type": "string",
+            "title": "Annonse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "fagfelt",
+          "stillingstittel",
+          "sprak",
+          "cv",
+          "annonse"
+        ],
+        "title": "TestparSvar",
+        "description": "Et testpar for demoskjermen. Fasiten er aldri med (AD-8)."
+      }
+    }
+  }
+}

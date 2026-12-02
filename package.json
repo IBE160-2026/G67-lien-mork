@@ -7,7 +7,8 @@
     "node": ">=20.9"
   },
   "scripts": {
-    "dev": "concurrently -k -n backend,frontend -c blue,magenta \"uv run --directory backend uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log\" \"npm --prefix frontend run dev\""
+    "dev": "concurrently -k -n backend,frontend -c blue,magenta \"uv run --directory backend uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log\" \"npm --prefix frontend run dev\"",
+    "typer": "uv run --directory backend python -m scripts.eksporter_openapi ../frontend/lib/openapi.json && node frontend/scripts/typer.mjs"
   },
   "devDependencies": {
     "concurrently": "10.0.7"

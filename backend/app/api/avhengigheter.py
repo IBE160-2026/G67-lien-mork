@@ -3,7 +3,12 @@
 from fastapi import Request
 
 from app.config import Innstillinger
+from app.core.feilkoder import AppFeil, Feilkode
+from app.services.analyse import AnalyseService
 from app.services.demo import TestsettKilde
+
+# Brukes når forespørselen ikke har klientadresse (f.eks. i enkelte testklienter).
+UKJENT_KLIENT = "ukjent"
 
 
 def hent_innstillinger(request: Request) -> Innstillinger:
@@ -17,3 +22,16 @@ def hent_prompt_versjon(request: Request) -> str:
 def hent_testsett(request: Request) -> TestsettKilde | None:
     """Testsettet i demomodus; `None` i normal modus."""
     return request.app.state.testsett
+
+
+def hent_klient_id(request: Request) -> str:
+    """Klientens adresse for grensene (AD-10). Videresendingshoder leses aldri."""
+    return request.client.host if request.client else UKJENT_KLIENT
+
+
+def hent_analyse_service(request: Request) -> AnalyseService:
+    service = request.app.state.analyse
+    if service is None:
+        # Normal modus før `AnthropicKlient` er koblet inn (Epic 2).
+        raise AppFeil(Feilkode.INTERN_FEIL)
+    return service

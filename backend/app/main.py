@@ -20,11 +20,13 @@ from app.adapters.sprakmodell.demo_klient import DemoKlient
 from app.adapters.sprakmodell.port import Sprakmodell
 from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
 from app.adapters.testsett import Testsett
-from app.api import demo, status
+from app.api import analyse, demo, status
 from app.config import Innstillinger, OppstartFeil, les_innstillinger
 from app.core.feilkoder import FELT, AppFeil, Feilkode, feilsvar
 from app.core.sprak import varm_opp_detektor
 from app.logg import LoggMiddleware, merk_feilkode, sett_opp_logging
+from app.services.analyse import AnalyseService
+from app.services.grenser import IngenGrenser
 
 
 def _feilrespons(
@@ -112,6 +114,13 @@ def lag_app(innstillinger: Innstillinger | None = None) -> FastAPI:
     app.state.innstillinger = innstillinger
     app.state.prompt_versjon = PROMPT_VERSJON
     app.state.testsett, app.state.sprakmodell = _bygg_adaptere(innstillinger)
+    # `MinneGrenser` velges i normal modus fra story 2.5 (AD-7, AD-10).
+    app.state.grenser = IngenGrenser()
+    app.state.analyse = (
+        AnalyseService(app.state.sprakmodell, app.state.grenser, innstillinger, PROMPT_VERSJON)
+        if app.state.sprakmodell is not None
+        else None
+    )
 
     # Språkdetektoren bygges og varmes opp én gang før appen tar imot forespørsler (AD-5).
     varm_opp_detektor()
@@ -124,6 +133,7 @@ def lag_app(innstillinger: Innstillinger | None = None) -> FastAPI:
 
     app.include_router(status.router)
     app.include_router(demo.router)
+    app.include_router(analyse.router)
     return app
 
 

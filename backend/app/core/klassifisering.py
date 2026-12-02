@@ -76,6 +76,11 @@ def _tokener(tekst: str) -> list[str]:
     return [o.tekst for o in _ordliste(tekst)]
 
 
+def har_ord(tekst: str) -> bool:
+    """Om teksten har minst ett ord etter samme ordregel som klassifiseringen."""
+    return bool(_tokener(tekst))
+
+
 def _sjekk_sprak(sprak: str) -> None:
     if sprak not in ENDELSER:
         raise ValueError(f"Ukjent språk: {sprak!r}")
