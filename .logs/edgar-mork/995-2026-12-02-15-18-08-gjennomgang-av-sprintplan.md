@@ -23,3 +23,18 @@ Hente siste endringer, gjøre klart for å bygge alle stories uten avbrudd med `
 - Nøkkelordene i story 1.5 skrives fra fasiten, så SM-1 sier lite før ekte svar er spilt inn i story 2.2.
 - Ved ubemannet bygging: avgjør om trinn kan bygges før suksesskriteriene for forrige trinn er nådd (SM-3 krever en person), og ta kuttregelen for trinn 3 inn i `/goal`-kommandoen.
 - Avtale arbeidsdeling og gjennomgang med Fredrik før byggingen starter.
+
+## 2026-12-02 kl. 15:22 — Edgar Mork
+
+### Oppgave
+Legge til de manglende akseptansekriteriene for tekstgenerering i trinn 2.
+
+### Plan
+- Utvide story 3.2 og 3.3 i `epics.md` ut fra AD-6, AD-11 og AD-20.
+
+### Resultat
+- Story 3.2 har nå kriterier for `AnthropicKlient.generer`, promptmalen for Foreslå og feilhåndteringen. Story 3.3 har kriterier for promptmalen for Skriv om.
+- `sprint-status.yaml` er uendret, siden ingen stories er lagt til eller fjernet.
+
+### Åpne punkter
+- Ingen nye.
