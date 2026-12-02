@@ -1,0 +1,25 @@
+# Gjennomgang av sprintplan
+
+## 2026-12-02 kl. 15:18 — Edgar Mork
+
+### Oppgave
+Hente siste endringer, gjøre klart for å bygge alle stories uten avbrudd med `/goal`, teste API-nøkkelen og gå gjennom sprintplanen.
+
+### Plan
+- `git pull` i begge repoene.
+- Kontrollere verktøy og oppsett for ubemannet bygging.
+- Teste nøkkelen i `.env` uten å vise den.
+- Lese `epics.md`, `sprint-status.yaml`, PRD §9.1–§10 og relevante AD-er.
+
+### Resultat
+- G67-repoet ble spolt fram til `a8b8505`.
+- Variabelnavnet i `.env` hadde en skrivefeil og ble rettet til `ANTHROPIC_API_KEY`. Et lite testkall til `claude-haiku-5-5` ga HTTP 200. `.env` ignoreres av Git.
+- Sprintplanen: `sprint-status.yaml` har de samme 28 storyene som `epics.md`, og FR-dekningskartet dekker FR-1–FR-28. Funnene står under åpne punkter.
+- Ingen planleggingsdokumenter er endret, og ingen kode er skrevet.
+
+### Åpne punkter
+- PRD §9.1 legger FR-1–FR-10 i trinn 1, men FR-1 og FR-2 ligger i Epic 2. Avgjør om fristen 2026-12-07 gjelder Epic 1 og 2 (16 stories).
+- Ingen story har akseptansekriterier for `AnthropicKlient.generer` og promptmalen for trinn 2 (AD-6). Legg det til i story 3.2 og 3.3.
+- Nøkkelordene i story 1.5 skrives fra fasiten, så SM-1 sier lite før ekte svar er spilt inn i story 2.2.
+- Ved ubemannet bygging: avgjør om trinn kan bygges før suksesskriteriene for forrige trinn er nådd (SM-3 krever en person), og ta kuttregelen for trinn 3 inn i `/goal`-kommandoen.
+- Avtale arbeidsdeling og gjennomgang med Fredrik før byggingen starter.
