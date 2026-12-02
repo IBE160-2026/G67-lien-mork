@@ -56,7 +56,7 @@ Finne ut hva som mangler før alle stories kan bygges uten avbrudd med `/goal`, 
 - Edgar bestemte 2026-12-02: alle 28 stories (Epic 1–4) bygges. Trinn 3 (Epic 4) kuttes ved behov etter kuttregelen i PRD §9.1, slik at FR-17–FR-24 enten leveres samlet eller ikke i det hele tatt. Edgar endret dette senere samme dag: kommandoen pusher til `origin/main` etter hver story som er ferdig og har grønne tester, med `git pull --rebase` først.
 - `/goal`-kommandoen er gitt i chatten. To punkter i `issues.md` er lukket.
 - Playwright 1.65.2 ble testet i scratchpad-mappen: Chromium (headless) ble lastet ned til `%LOCALAPPDATA%/ms-playwright`, en klikktest virket, og et skjermbilde kunne leses. Agenten kan derfor kjøre Playwright-tester og se på skjermbilder. Ingen nettleserverktøy for interaktiv styring er koblet til økten.
-- `/goal`-kommandoen med Playwright-tester og skjermbildekontroll er skrevet til `goal.md` i prosjektroten (ikke committet).
+- `/goal`-kommandoen med Playwright-tester og skjermbildekontroll er skrevet til `goal.md` i prosjektroten. Fila står i `.gitignore` (commit `9cd2cc3`), så den blir ikke med når kommandoen pusher.
 
 ### Åpne punkter
 - SM-3, SM-4 og SM-8 må kontrolleres av en person etter byggingen.
