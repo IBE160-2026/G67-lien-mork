@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyseReducer, STARTTILSTAND, type AnalyseTilstand } from "./AnalyseKontekst";
+import { analyseReducer, lagringForKonto, STARTTILSTAND, type AnalyseTilstand } from "./AnalyseKontekst";
 import type { AnalyseResultat, ForbedreSvar } from "./api";
 
 /** Et minimalt Foreslå-svar fra trinn 2. */
@@ -46,7 +46,12 @@ function resultat(overstyr: Partial<AnalyseResultat> = {}): AnalyseResultat {
 function etterAnalyse(): AnalyseTilstand {
   let tilstand = analyseReducer(STARTTILSTAND, { type: "analyse_fullfort", resultat: resultat() });
   tilstand = analyseReducer(tilstand, { type: "trinn2_fullfort", trinn2: TRINN2 });
-  tilstand = analyseReducer(tilstand, { type: "lagret", analyse_id: "id-1" });
+  tilstand = analyseReducer(tilstand, {
+    type: "lagret",
+    analyse_id: "id-1",
+    lagret_cv_id: "cv-1",
+    konto: "a@eksempel.no",
+  });
   return tilstand;
 }
 
@@ -61,6 +66,8 @@ describe("analyseReducer", () => {
       trinn2_grense: false,
       ki_info_vist: false,
       analyse_id: null,
+      lagret_cv_id: null,
+      lagret_for: null,
       forrige: null,
       ny_analyse: false,
     });
@@ -107,7 +114,22 @@ describe("analyseReducer", () => {
     expect(tilstand.cv).toBe("Ny CV");
     expect(tilstand.trinn2).toBeNull();
     expect(tilstand.analyse_id).toBeNull();
+    expect(tilstand.lagret_cv_id).toBeNull();
+    expect(tilstand.lagret_for).toBeNull();
     expect(tilstand.nokkelord_token).toBe("token-1");
+  });
+
+  it("lagring_glemt tømmer bare analyse_id; CV-en kan fortsatt gjenbrukes", () => {
+    const tilstand = analyseReducer(etterAnalyse(), { type: "lagring_glemt" });
+    expect(tilstand).toStrictEqual({ ...etterAnalyse(), analyse_id: null });
+  });
+
+  it("lagringForKonto gir id-ene bare for kontoen som lagret dem", () => {
+    const tilstand = etterAnalyse();
+    expect(lagringForKonto(tilstand, "a@eksempel.no")).toEqual({ analyse_id: "id-1", lagret_cv_id: "cv-1" });
+    expect(lagringForKonto(tilstand, "b@eksempel.no")).toEqual({ analyse_id: null, lagret_cv_id: null });
+    expect(lagringForKonto(tilstand, null)).toEqual({ analyse_id: null, lagret_cv_id: null });
+    expect(lagringForKonto(STARTTILSTAND, "a@eksempel.no")).toEqual({ analyse_id: null, lagret_cv_id: null });
   });
 
   it("trinn2_fullfort, ki_info_bekreftet og lagret setter bare sitt felt", () => {
@@ -118,8 +140,18 @@ describe("analyseReducer", () => {
     expect(grense).toStrictEqual({ ...start, trinn2_grense: true });
     const ki = analyseReducer(start, { type: "ki_info_bekreftet" });
     expect(ki).toStrictEqual({ ...start, ki_info_vist: true });
-    const lagret = analyseReducer(start, { type: "lagret", analyse_id: "id-9" });
-    expect(lagret).toStrictEqual({ ...start, analyse_id: "id-9" });
+    const lagret = analyseReducer(start, {
+      type: "lagret",
+      analyse_id: "id-9",
+      lagret_cv_id: "cv-9",
+      konto: "a@eksempel.no",
+    });
+    expect(lagret).toStrictEqual({
+      ...start,
+      analyse_id: "id-9",
+      lagret_cv_id: "cv-9",
+      lagret_for: "a@eksempel.no",
+    });
   });
 
   it("trinn2_grense tømmes når CV-en eller annonsen endres", () => {

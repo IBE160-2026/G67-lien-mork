@@ -227,6 +227,60 @@ class AnalyseService:
             # Nøkkelord uten ord (f.eks. «-» eller «/») kan aldri treffe og fjernes.
             liste = [k for k in (kanoniser(n) for n in svar.nokkelord) if har_ord(k)]
 
+        return self._bygg(
+            cv=cv,
+            annonse=annonse,
+            sprak=sprak,
+            liste=liste,
+            stillingstittel=stillingstittel,
+            gjenbrukt=gjenbrukt,
+            forrige_cv=forrige_cv,
+        )
+
+    def analyser_med_token(
+        self,
+        *,
+        cv: str,
+        annonse: str,
+        nokkelord: list[str] | None,
+        nokkelord_token: str | None,
+    ) -> Analyse:
+        """Analysen regnet på nytt for lagring (AD-19), bare med nøkkelordene fra et gyldig token.
+
+        Samme løp og samme resultat som `analyser` med gjenbrukte nøkkelord, men et ugyldig
+        eller manglende token gir `NOKKELORD_UGYLDIG` i stedet for nye nøkkelord: nøkkelord
+        hentes aldri, og ingen grense reserveres."""
+        self._sjekk_innholdsgrenser(cv, annonse)
+        sprak = self._felles_sprak(cv, annonse)
+        stillingstittel = (
+            self.sjekk_token(nokkelord_token, annonse, nokkelord)
+            if nokkelord is not None and nokkelord_token
+            else None
+        )
+        if stillingstittel is None or nokkelord is None:
+            raise AppFeil(Feilkode.NOKKELORD_UGYLDIG)
+        return self._bygg(
+            cv=cv,
+            annonse=annonse,
+            sprak=sprak,
+            liste=nokkelord,
+            stillingstittel=stillingstittel,
+            gjenbrukt=True,
+            forrige_cv=None,
+        )
+
+    def _bygg(
+        self,
+        *,
+        cv: str,
+        annonse: str,
+        sprak: Sprak,
+        liste: list[str],
+        stillingstittel: str,
+        gjenbrukt: bool,
+        forrige_cv: str | None,
+    ) -> Analyse:
+        """Klassifisering → score → gap → endring for en kjent nøkkelordliste."""
         liste = fjern_duplikater(liste, sprak)
         if not liste:
             raise AppFeil(Feilkode.INGEN_NOKKELORD, "annonse")

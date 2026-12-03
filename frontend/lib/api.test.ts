@@ -1,5 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MAKS_PDF, hentTestpar, postAnalyse, postForbedre, postPdf, sjekkPdf } from "./api";
+import {
+  MAKS_PDF,
+  hentTestpar,
+  lagreAnalyse,
+  lagreForesporsel,
+  oppdaterAnalyse,
+  postAnalyse,
+  postForbedre,
+  postPdf,
+  sjekkPdf,
+  type AnalyseResultat,
+  type ForbedreSvar,
+} from "./api";
 
 const INTERN = [{ kode: "INTERN_FEIL", felt: null, detaljer: null }];
 
@@ -221,5 +233,62 @@ describe("postForbedre", () => {
     expect(await postForbedre(FORESPORSEL)).toEqual({ ok: false, feil: INTERN });
     vi.stubGlobal("fetch", async () => json({ ...SVAR, forslag: "ingen" }));
     expect(await postForbedre(FORESPORSEL)).toEqual({ ok: false, feil: INTERN });
+  });
+});
+
+describe("lagreAnalyse og oppdaterAnalyse (FR-19, AD-19)", () => {
+  const RES = { ...RESULTAT, sprak: "nb" } as AnalyseResultat;
+  const trinn2 = {
+    skrivemodus: "foresla",
+    sprak: "nb",
+    forslag: [],
+    sporsmal: [],
+    brevdisposisjon: { innledning: [], motivasjon: [], relevant_erfaring: [], avslutning: [] },
+    omskrivinger: [],
+    brevutkast: null,
+  } as ForbedreSvar;
+
+  it("bygger forespørselen bare av økten, uten score eller klassifisering", () => {
+    const resultat: AnalyseResultat = {
+      ...RES,
+      nokkelord: [
+        { indeks: 0, tekst: "regnskap", klassifisering: "treff", sitat: null, synonym: null, annonse_sitat: null },
+      ],
+    };
+    expect(lagreForesporsel("Trainee", resultat, null)).toEqual({
+      navn: "Trainee",
+      cv: "cv",
+      annonse: "annonse",
+      nokkelord: ["regnskap"],
+      nokkelord_token: "t",
+    });
+    expect(lagreForesporsel("Trainee", resultat, trinn2).trinn2).toBe(trinn2);
+    expect(lagreForesporsel("Trainee", resultat, null, "cv-1").lagret_cv_id).toBe("cv-1");
+  });
+
+  it("poster ny analyse og putter på nytt med id-en", async () => {
+    const lagret = { id: "a-1", navn: "Trainee", lagret_cv_id: "cv-1" };
+    const fetch = vi.fn(async () => json(lagret, 201));
+    vi.stubGlobal("fetch", fetch);
+    const body = lagreForesporsel("Trainee", RES, null);
+    expect(await lagreAnalyse(body)).toEqual({ ok: true, data: lagret });
+    expect(await oppdaterAnalyse("a/1", body)).toEqual({ ok: true, data: lagret });
+    const [[sti1, init1], [sti2, init2]] = fetch.mock.calls as unknown as [string, RequestInit][];
+    expect([sti1, init1.method]).toEqual(["/api/analyser", "POST"]);
+    expect([sti2, init2.method]).toEqual(["/api/analyser/a%2F1", "PUT"]);
+    expect(JSON.parse(init1.body as string)).toEqual(body);
+  });
+
+  it("gir feilene fra kontrakten, og INTERN_FEIL for svar utenfor den", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json({ feil: [{ kode: "IKKE_INNLOGGET", felt: null, detaljer: null }] }, 401)),
+    );
+    expect(await lagreAnalyse(lagreForesporsel("x", RES, null))).toEqual({
+      ok: false,
+      feil: [{ kode: "IKKE_INNLOGGET", felt: null, detaljer: null }],
+    });
+    vi.stubGlobal("fetch", vi.fn(async () => json({ id: 1 })));
+    expect(await lagreAnalyse(lagreForesporsel("x", RES, null))).toEqual({ ok: false, feil: INTERN });
   });
 });

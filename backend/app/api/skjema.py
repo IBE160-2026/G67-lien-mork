@@ -1,6 +1,6 @@
 """Pydantic-modellene for API-et. Fasit for de genererte TypeScript-typene (AD-16)."""
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -277,3 +277,40 @@ class KontoUt(BaseModel):
 
 class KontoSvar(BaseModel):
     konto: KontoUt
+
+
+# --- Lagrede analyser (FR-19, AD-19) ----------------------------------------------------------
+
+
+class LagreAnalyseForesporsel(BaseModel):
+    """`POST /api/analyser` og `PUT /api/analyser/{id}` (AD-19).
+
+    Aldri score eller klassifisering fra klienten: tjeneren regner analysen på nytt med
+    nøkkelordene fra et gyldig token (ellers `NOKKELORD_UGYLDIG`). `trinn2` er svaret fra
+    `POST /api/forbedre` slik klienten fikk det; sitatene kontrolleres på nytt mot CV-en
+    (`SITATKONTROLL_FEILET`). `navn` må ha 1–120 tegn etter at mellomrom først og sist er
+    fjernet; det sjekkes i servicen. Ukjente felter (f.eks. `score`) avvises.
+
+    Lengdene her er bare ytre vern mot store kropper (`UGYLDIG_FORESPORSEL`); de egentlige
+    innholdsgrensene (15 000 tegn i annonsen, 120 i navnet) sjekkes i services (AD-15)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    navn: str = Field(max_length=500)
+    cv: str = Field(max_length=100_000)
+    annonse: str = Field(max_length=100_000)
+    nokkelord: list[Annotated[str, Field(max_length=200)]] = Field(max_length=15)
+    nokkelord_token: str = Field(max_length=2_000)
+    lagret_cv_id: str | None = Field(default=None, max_length=64)
+    trinn2: ForbedreSvar | None = None
+
+
+class LagretAnalyseSvar(BaseModel):
+    """Den lagrede analysen og CV-en den peker på. Klienten sender `lagret_cv_id` med neste
+    lagring i samme økt, så samme CV ikke lagres to ganger (AD-19)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    navn: str
+    lagret_cv_id: str

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   FEILKODER,
   KONTOTEKSTER,
+  LAGRETEKSTER,
   MELDINGER,
   MERKNADER,
   markertSetningTekst,
@@ -160,6 +161,12 @@ describe("registrering (FR-17)", () => {
     expect(ugyldig("epost", "ugyldig")).toBe(KONTOTEKSTER.epostUgyldig);
     expect(ugyldig("epost")).toBe(KONTOTEKSTER.epostUgyldig);
     expect(ugyldig("epost", "tom")).toBe(KONTOTEKSTER.epostTom);
+  });
+
+  it("gir egne tekster for navnet ved «Lagre» (FR-19)", () => {
+    expect(ugyldig("navn", "tom")).toBe("Gi analysen et navn.");
+    expect(ugyldig("navn", "for_langt")).toBe("Navnet kan ha høyst 120 tegn.");
+    expect(ugyldig("navn")).toBe(LAGRETEKSTER.navnTomt);
   });
 
   it("beholder den generelle teksten uten felt", () => {

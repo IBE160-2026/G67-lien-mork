@@ -1,25 +1,35 @@
 """Lagringsadapteren: eneste sted som leser og skriver databasen (AD-12).
 
 Hver metode tar alt den trenger som eksplisitte argumenter og åpner sin egen økt
-(én transaksjon per kall). Fra story 4.3 tar alle metoder for kontoens innhold
-`konto_id` som påkrevd argument og filtrerer på den.
+(én transaksjon per kall). Alle metoder for kontoens innhold (lagrede CV-er og analyser)
+tar `konto_id` som påkrevd argument og filtrerer på den; det finnes ingen henting på id
+alene, og en rad som tilhører en annen konto oppfører seg som om den ikke fantes.
+
+Innholdet krypteres her, rett før det skrives, og dekrypteres når det leses; resten av
+appen ser bare klartekst.
 """
 
 from __future__ import annotations
 
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
+from typing import Protocol
 
-from sqlalchemy import Engine, func, select
+from sqlalchemy import Engine, delete, func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.adapters.lagring.kryptering import Kryptering
-from app.adapters.lagring.modeller import Base, Konto
+from app.adapters.lagring.modeller import Analyse, Base, Konto, LagretCv
 from app.core.feilkoder import AppFeil, Feilkode
 
 
 # SQLite-meldingen for brudd på at `konto.epost` er unik.
 _EPOST_UNIK = "UNIQUE constraint failed: konto.epost"
+# SQLite-meldingen for brudd på en fremmednøkkel (f.eks. kontoen er slettet underveis).
+_FREMMEDNOKKEL = "FOREIGN KEY constraint failed"
 
 
 @dataclass(frozen=True)
@@ -43,11 +53,58 @@ def _rad(konto: Konto) -> KontoRad:
     )
 
 
+@dataclass(frozen=True)
+class LagretCvRad:
+    """En lagret CV, dekryptert."""
+
+    id: str
+    konto_id: str
+    cv: str
+    sprak: str
+    opprettet: str
+
+
+@dataclass(frozen=True)
+class AnalyseRad:
+    """En lagret analyse, dekryptert. `resultat` og `trinn2` er JSON-tekst."""
+
+    id: str
+    konto_id: str
+    lagret_cv_id: str
+    navn: str
+    annonse: str
+    score: int
+    resultat: str
+    trinn2: str | None
+    sprak: str
+    opprettet: str
+    endret: str
+
+
+class AnalyseInnhold(Protocol):
+    """Det som lagres for én analyse (`services.historikk.AnalyseInnhold`). Alt unntatt
+    `sprak` krypteres; `cv` lagres i `LAGRET_CV`."""
+
+    @property
+    def navn(self) -> str: ...
+    @property
+    def cv(self) -> str: ...
+    @property
+    def annonse(self) -> str: ...
+    @property
+    def score(self) -> int: ...
+    @property
+    def resultat(self) -> str: ...
+    @property
+    def trinn2(self) -> str | None: ...
+    @property
+    def sprak(self) -> str: ...
+
+
 class Lagring:
     def __init__(self, motor: Engine, kryptering: Kryptering) -> None:
         self._motor = motor
         self._okt = sessionmaker(motor, expire_on_commit=False)
-        # Brukes av tabellene med innhold (story 4.3).
         self.kryptering = kryptering
 
     def opprett_tabeller(self) -> None:
@@ -104,3 +161,192 @@ class Lagring:
     def antall_kontoer(self) -> int:
         with self._okt() as okt:
             return okt.scalar(select(func.count()).select_from(Konto)) or 0
+
+    # --- Lagrede CV-er og analyser (AD-12, AD-19) -------------------------------------
+
+    @contextmanager
+    def _skriv_for_konto(self) -> Iterator[Session]:
+        """Én transaksjon for kontoens innhold. Finnes ikke kontoen lenger (brudd på
+        fremmednøkkelen `konto_id`), gir det `IKKE_INNLOGGET`, ikke `INTERN_FEIL`."""
+        try:
+            with self._okt.begin() as okt:
+                yield okt
+        except IntegrityError as feil:
+            if _FREMMEDNOKKEL in str(feil.orig):
+                raise AppFeil(Feilkode.IKKE_INNLOGGET) from None
+            raise
+
+    def _cv_for_analyse(
+        self,
+        okt: Session,
+        *,
+        konto_id: str,
+        cv: str,
+        sprak: str,
+        kandidater: list[str | None],
+        tid: str,
+    ) -> str:
+        """Id-en til den lagrede CV-en analysen skal peke på.
+
+        Kandidatene prøves i rekkefølge; en gjenbrukes bare når raden tilhører kontoen og den
+        dekrypterte teksten er lik `cv`. Passer ingen, lages en ny `LAGRET_CV`-rad (AD-19)."""
+        for kandidat in dict.fromkeys(k for k in kandidater if k is not None):
+            rad = okt.scalars(
+                select(LagretCv).where(LagretCv.id == kandidat, LagretCv.konto_id == konto_id)
+            ).one_or_none()
+            if rad is not None and self.kryptering.dekrypter(rad.cv_kryptert) == cv:
+                return rad.id
+        ny = LagretCv(
+            id=str(uuid.uuid4()),
+            konto_id=konto_id,
+            cv_kryptert=self.kryptering.krypter(cv),
+            sprak=sprak,
+            opprettet=tid,
+        )
+        okt.add(ny)
+        okt.flush()
+        return ny.id
+
+    def _skriv_innhold(self, analyse: Analyse, innhold: AnalyseInnhold) -> None:
+        k = self.kryptering
+        analyse.navn_kryptert = k.krypter(innhold.navn)
+        analyse.annonse_kryptert = k.krypter(innhold.annonse)
+        analyse.score_kryptert = k.krypter(str(innhold.score))
+        analyse.resultat_kryptert = k.krypter(innhold.resultat)
+        analyse.trinn2_kryptert = None if innhold.trinn2 is None else k.krypter(innhold.trinn2)
+        analyse.sprak = innhold.sprak
+
+    def opprett_analyse(
+        self,
+        *,
+        konto_id: str,
+        innhold: AnalyseInnhold,
+        foreslatt_cv_id: str | None,
+        tid: str,
+    ) -> tuple[str, str]:
+        """Lagrer en ny analyse (og eventuelt en ny lagret CV) i én transaksjon.
+
+        Gir `(analyse_id, lagret_cv_id)`."""
+        with self._skriv_for_konto() as okt:
+            cv_id = self._cv_for_analyse(
+                okt,
+                konto_id=konto_id,
+                cv=innhold.cv,
+                sprak=innhold.sprak,
+                kandidater=[foreslatt_cv_id],
+                tid=tid,
+            )
+            analyse = Analyse(
+                id=str(uuid.uuid4()),
+                konto_id=konto_id,
+                lagret_cv_id=cv_id,
+                opprettet=tid,
+                endret=tid,
+            )
+            self._skriv_innhold(analyse, innhold)
+            okt.add(analyse)
+            return analyse.id, cv_id
+
+    def oppdater_analyse(
+        self,
+        *,
+        konto_id: str,
+        analyse_id: str,
+        innhold: AnalyseInnhold,
+        foreslatt_cv_id: str | None,
+        tid: str,
+    ) -> str | None:
+        """Skriver over en lagret analyse og gir id-en til den lagrede CV-en den nå peker på,
+        eller `None` når analysen ikke finnes for denne kontoen.
+
+        Den foreslåtte CV-en prøves først, deretter analysens egen, så en ny lagring av samme
+        CV ikke gir en ny rad. Peker analysen på en annen CV etterpå, slettes den gamle i samme
+        transaksjon når ingen analyse bruker den lenger."""
+        with self._skriv_for_konto() as okt:
+            analyse = okt.scalars(
+                select(Analyse).where(Analyse.id == analyse_id, Analyse.konto_id == konto_id)
+            ).one_or_none()
+            if analyse is None:
+                return None
+            gammel_cv_id = analyse.lagret_cv_id
+            analyse.lagret_cv_id = self._cv_for_analyse(
+                okt,
+                konto_id=konto_id,
+                cv=innhold.cv,
+                sprak=innhold.sprak,
+                kandidater=[foreslatt_cv_id, gammel_cv_id],
+                tid=tid,
+            )
+            self._skriv_innhold(analyse, innhold)
+            analyse.endret = tid
+            if analyse.lagret_cv_id != gammel_cv_id:
+                okt.flush()
+                i_bruk = okt.scalar(
+                    select(func.count())
+                    .select_from(Analyse)
+                    .where(Analyse.konto_id == konto_id, Analyse.lagret_cv_id == gammel_cv_id)
+                )
+                if not i_bruk:
+                    okt.execute(
+                        delete(LagretCv).where(
+                            LagretCv.id == gammel_cv_id, LagretCv.konto_id == konto_id
+                        )
+                    )
+            return analyse.lagret_cv_id
+
+    def hent_analyse(self, *, konto_id: str, analyse_id: str) -> AnalyseRad | None:
+        """Den lagrede analysen, dekryptert, eller `None` (også når den er en annen kontos)."""
+        with self._okt() as okt:
+            a = okt.scalars(
+                select(Analyse).where(Analyse.id == analyse_id, Analyse.konto_id == konto_id)
+            ).one_or_none()
+            if a is None:
+                return None
+            k = self.kryptering
+            return AnalyseRad(
+                id=a.id,
+                konto_id=a.konto_id,
+                lagret_cv_id=a.lagret_cv_id,
+                navn=k.dekrypter(a.navn_kryptert),
+                annonse=k.dekrypter(a.annonse_kryptert),
+                score=int(k.dekrypter(a.score_kryptert)),
+                resultat=k.dekrypter(a.resultat_kryptert),
+                trinn2=None if a.trinn2_kryptert is None else k.dekrypter(a.trinn2_kryptert),
+                sprak=a.sprak,
+                opprettet=a.opprettet,
+                endret=a.endret,
+            )
+
+    def hent_lagret_cv(self, *, konto_id: str, lagret_cv_id: str) -> LagretCvRad | None:
+        """Den lagrede CV-en, dekryptert, eller `None` (også når den er en annen kontos)."""
+        with self._okt() as okt:
+            rad = okt.scalars(
+                select(LagretCv).where(LagretCv.id == lagret_cv_id, LagretCv.konto_id == konto_id)
+            ).one_or_none()
+            if rad is None:
+                return None
+            return LagretCvRad(
+                id=rad.id,
+                konto_id=rad.konto_id,
+                cv=self.kryptering.dekrypter(rad.cv_kryptert),
+                sprak=rad.sprak,
+                opprettet=rad.opprettet,
+            )
+
+    def antall_lagrede_cver(self, *, konto_id: str) -> int:
+        with self._okt() as okt:
+            return (
+                okt.scalar(
+                    select(func.count()).select_from(LagretCv).where(LagretCv.konto_id == konto_id)
+                )
+                or 0
+            )
+
+    def antall_analyser(self, *, konto_id: str) -> int:
+        with self._okt() as okt:
+            return (
+                okt.scalar(
+                    select(func.count()).select_from(Analyse).where(Analyse.konto_id == konto_id)
+                )
+                or 0
+            )

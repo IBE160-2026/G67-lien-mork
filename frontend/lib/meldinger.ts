@@ -42,7 +42,7 @@ export type FeilElement = components["schemas"]["FeilElement"];
  * Feltene frontend kjenner. Backend sender `felt` som fri tekst (`string | null`),
  * så dette er en innsnevring i frontend, ikke en egen API-type.
  */
-export type Felt = "annonse" | "cv" | "pdf" | "epost" | "passord";
+export type Felt = "annonse" | "cv" | "pdf" | "epost" | "passord" | "navn";
 
 /**
  * En tolket feil: den genererte `FeilElement`, men med kjent kode og felt, og med
@@ -56,7 +56,7 @@ export type Feil = Omit<FeilElement, "kode" | "felt" | "detaljer"> & {
 
 export type Melding = string | ((feil: Feil) => string);
 
-const FELTER: readonly string[] = ["annonse", "cv", "pdf", "epost", "passord"];
+const FELTER: readonly string[] = ["annonse", "cv", "pdf", "epost", "passord", "navn"];
 
 const SPRAKNAVN: Record<string, string> = { nb: "norsk", en: "engelsk" };
 
@@ -86,6 +86,12 @@ export const KONTOTEKSTER = {
   passordForLangt:
     "Passordet er for langt. Bruk høyst 72 byte; æ, ø og å teller som to, og enkelte tegn som fire.",
   passordUgyldig: "Passordet inneholder tegn som ikke kan brukes.",
+} as const;
+
+/** Tekstene for navnet ved «Lagre» (FR-19); grensen (120 tegn) står i backend. */
+export const LAGRETEKSTER = {
+  navnTomt: "Gi analysen et navn.",
+  navnForLangt: "Navnet kan ha høyst 120 tegn.",
 } as const;
 
 export const MELDINGER: Record<Feilkode, Melding> = {
@@ -133,6 +139,10 @@ export const MELDINGER: Record<Feilkode, Melding> = {
       if (grunn === "ugyldig") return KONTOTEKSTER.passordUgyldig;
       // `for_langt`, og uten grunn: skjemaets ytre lengdegrense (1024 tegn).
       return KONTOTEKSTER.passordForLangt;
+    }
+    // Navnet ved «Lagre» (FR-19). Uten grunn: feltet manglet i forespørselen.
+    if (feil.felt === "navn") {
+      return feil.detaljer?.grunn === "for_langt" ? LAGRETEKSTER.navnForLangt : LAGRETEKSTER.navnTomt;
     }
     return "Noe ved forespørselen var ikke slik vi ventet. Prøv igjen.";
   },

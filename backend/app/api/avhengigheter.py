@@ -9,6 +9,7 @@ from app.core.feilkoder import AppFeil, Feilkode
 from app.services.analyse import AnalyseService
 from app.services.demo import TestsettKilde
 from app.services.forbedre import ForbedreService
+from app.services.historikk import HistorikkService
 from app.services.konto import KontoService
 from app.services.pdf import PdfService
 
@@ -61,6 +62,13 @@ def hent_pdf_service(request: Request) -> PdfService:
 
 def hent_konto_service(request: Request) -> KontoService:
     service = request.app.state.konto
+    if service is None:
+        raise AppFeil(Feilkode.INTERN_FEIL)
+    return service
+
+
+def hent_historikk_service(request: Request) -> HistorikkService:
+    service = request.app.state.historikk
     if service is None:
         raise AppFeil(Feilkode.INTERN_FEIL)
     return service

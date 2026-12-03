@@ -1,8 +1,8 @@
 """Kryptering av innholdsfelter med Fernet og `ENCRYPTION_KEY` (AD-12).
 
 Brukes av lagringsadapteren før innhold (CV-tekst, stillingsannonse, analysenavn, score,
-analyseresultat og tekst fra trinn 2) skrives til databasen, og når det leses. Story 4.1
-lager bare hjelperen; tabellene med innhold kommer i story 4.3.
+analyseresultat og tekst fra trinn 2) skrives til databasen, og når det leses
+(`repo.py`, tabellene `LAGRET_CV` og `ANALYSE`).
 """
 
 from __future__ import annotations

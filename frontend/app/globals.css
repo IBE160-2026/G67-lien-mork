@@ -227,6 +227,24 @@
   transform: none;
 }
 
+/*
+ * Skrimen bak modale dialoger (DESIGN.md, Elevation & Depth): halvtransparent ink, ingen
+ * skygge. I mørk modus er ink lys, så skrimen bruker en mørk tone av samme farge der.
+ */
+.dialog-skrim::backdrop {
+  background: rgb(27 31 59 / 0.55);
+}
+
+:root[data-theme="dark"] .dialog-skrim::backdrop {
+  background: rgb(6 7 18 / 0.72);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dialog-skrim::backdrop {
+    background: rgb(6 7 18 / 0.72);
+  }
+}
+
 /* Redusert bevegelse: ingen animasjoner eller overganger. */
 @media (prefers-reduced-motion: reduce) {
   *,

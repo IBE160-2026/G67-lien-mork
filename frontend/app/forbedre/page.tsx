@@ -12,6 +12,7 @@ import { ANALYSE_FREMDRIFT, FORBEDRE_FREMDRIFT, FremdriftKort } from "@/componen
 import { KiInfoKort } from "@/components/KiInfoKort";
 import { KiPille } from "@/components/KiPille";
 import { KodePille } from "@/components/KodePille";
+import { LagreKnapp } from "@/components/LagreKnapp";
 import { SKRIVEMODUSER, SkrivemodusVelger } from "@/components/SkrivemodusVelger";
 import { SporsmalKort } from "@/components/SporsmalKort";
 import { TilstandsKort } from "@/components/TilstandsKort";
@@ -36,6 +37,8 @@ const KORT = "mt-4 rounded-xl border-2 border-line bg-surface p-5 @bred:rounded-
 const STANDARD_MODELL = "claude-haiku-5-5";
 
 const RESULTAT_STI = "/resultat";
+
+const VENT_PA_FORSLAG = "Du kan lagre når forslagene er ferdige.";
 
 const DEMOLAS_TEKST =
   "I demomodus finnes forslag bare for testparenes opprinnelige CV. Analyser den opprinnelige CV-en for å prøve Forbedre.";
@@ -77,6 +80,8 @@ export default function Forbedre() {
   const varLast = useRef(!tilgjengelig);
   // `undefined` til `GET /api/status` har svart; `null` når kallet feilet (normal modus-tekst).
   const [status, setStatus] = useState<Status | null | undefined>(undefined);
+  // Om trinn 2 lager forslag nå; «Lagre» venter til svaret er i økten.
+  const [genererer, setGenererer] = useState(false);
 
   useEffect(() => {
     if (!resultat) router.replace("/");
@@ -112,7 +117,7 @@ export default function Forbedre() {
       </p>
 
       {tilgjengelig ? (
-        <Trinn2 resultat={resultat} status={status} />
+        <Trinn2 resultat={resultat} status={status} vedKjoring={setGenererer} />
       ) : feilUtenforDemo ? (
         <div className="mt-5">
           <FeilKort
@@ -126,14 +131,18 @@ export default function Forbedre() {
       ) : null}
 
       {!feilUtenforDemo && (
-        <p className="m-0 mt-7">
+        <LagreKnapp
+          className="mt-7"
+          opptatt={genererer ? VENT_PA_FORSLAG : null}
+        >
+          {/* Lagre (FR-19): analysen og trinn 2-svaret i økten, om det finnes. */}
           <Link
             href={RESULTAT_STI}
             className="inline-flex min-h-knapp items-center justify-center rounded-full border-2 border-accent bg-surface px-[22px] text-center text-button text-accent no-underline"
           >
             Tilbake til resultatet
           </Link>
-        </p>
+        </LagreKnapp>
       )}
     </>
   );
@@ -253,9 +262,12 @@ function DemoLas({ resultat }: { resultat: AnalyseResultat }) {
 function Trinn2({
   resultat,
   status,
+  vedKjoring,
 }: {
   resultat: AnalyseResultat;
   status: Status | null | undefined;
+  /** Sier fra når en generering starter og slutter (for «Lagre»). */
+  vedKjoring: (kjorer: boolean) => void;
 }) {
   const { tilstand, send } = useAnalyse();
   const [skrivemodus, setSkrivemodus] = useState<Skrivemodus>("foresla");
@@ -269,6 +281,13 @@ function Trinn2({
   const grense = tilstand.trinn2_grense || grenseFeil !== null;
 
   const varGrense = useRef(grense);
+
+  useEffect(() => {
+    vedKjoring(kjorer);
+  }, [kjorer, vedKjoring]);
+
+  // Forlates trinn 2 (f.eks. demolåsen), går ingen generering lenger.
+  useEffect(() => () => vedKjoring(false), [vedKjoring]);
 
   useEffect(() => {
     if (grenseFeil) send({ type: "trinn2_grense_nadd" });

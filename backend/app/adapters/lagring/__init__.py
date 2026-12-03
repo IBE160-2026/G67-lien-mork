@@ -17,12 +17,14 @@ from sqlalchemy.exc import DatabaseError, OperationalError
 from sqlalchemy.pool import StaticPool
 
 from app.adapters.lagring.kryptering import Kryptering
-from app.adapters.lagring.repo import KontoRad, Lagring
+from app.adapters.lagring.repo import AnalyseRad, KontoRad, LagretCvRad, Lagring
 
 __all__ = [
     "DatabaseLaast",
     "DatabaseUtilgjengelig",
+    "AnalyseRad",
     "KontoRad",
+    "LagretCvRad",
     "Kryptering",
     "Lagring",
     "apne_lagring",

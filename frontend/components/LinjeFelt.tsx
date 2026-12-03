@@ -3,7 +3,7 @@
 import { forwardRef } from "react";
 
 /**
- * Enlinjes felt (e-post, passord) med samme utseende og regler som tekstområdet
+ * Enlinjes felt (e-post, passord, navn ved «Lagre») med samme utseende og regler som tekstområdet
  * (DESIGN.md, text-area; EXPERIENCE.md, Component Patterns): synlig etikett over feltet,
  * valgfri hjelpetekst, feil under feltet med ✕ og tekst koblet med `aria-describedby`.
  */
@@ -12,7 +12,7 @@ export const LinjeFelt = forwardRef<
   {
     id: string;
     etikett: string;
-    type: "email" | "password";
+    type: "email" | "password" | "text";
     autoComplete: string;
     verdi: string;
     vedEndring: (verdi: string) => void;
@@ -24,9 +24,11 @@ export const LinjeFelt = forwardRef<
      */
     feilAndreSteder?: string | null;
     skrivebeskyttet?: boolean;
+    /** Største antall tegn i feltet (`maxLength`). */
+    maksLengde?: number;
   }
 >(function LinjeFelt(
-  { id, etikett, type, autoComplete, verdi, vedEndring, hjelp, feil, feilAndreSteder, skrivebeskyttet },
+  { id, etikett, type, autoComplete, verdi, vedEndring, hjelp, feil, feilAndreSteder, skrivebeskyttet, maksLengde },
   ref,
 ) {
   const hjelpId = `${id}-hjelp`;
@@ -56,6 +58,7 @@ export const LinjeFelt = forwardRef<
         spellCheck={false}
         autoCapitalize="none"
         readOnly={skrivebeskyttet}
+        maxLength={maksLengde}
         aria-invalid={ugyldig ? true : undefined}
         aria-describedby={beskrevet || undefined}
         onChange={(e) => vedEndring(e.target.value)}

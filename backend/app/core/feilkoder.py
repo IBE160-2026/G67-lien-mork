@@ -64,7 +64,7 @@ STATUS: dict[Feilkode, int] = {
 }
 
 # Gyldige verdier for `felt` i feilkontrakten (None betyr `null`).
-FELT: frozenset[str] = frozenset({"annonse", "cv", "pdf", "epost", "passord"})
+FELT: frozenset[str] = frozenset({"annonse", "cv", "pdf", "epost", "passord", "navn"})
 
 
 class AppFeil(Exception):

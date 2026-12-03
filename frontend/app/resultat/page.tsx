@@ -8,6 +8,7 @@ import { GapKort } from "@/components/GapKort";
 import { KiPille } from "@/components/KiPille";
 import { KlassifiseringsGruppe } from "@/components/KlassifiseringsGruppe";
 import { KodePille } from "@/components/KodePille";
+import { LagreKnapp } from "@/components/LagreKnapp";
 import { RingScore } from "@/components/RingScore";
 import { StatFliser } from "@/components/StatFliser";
 import { useAnalyse } from "@/lib/AnalyseKontekst";
@@ -108,14 +109,15 @@ export default function Resultat() {
           Forbedre CV og brev
         </Link>
       </div>
-      <p className="m-0 mt-3">
+      {/* Lagre (FR-19): utlogget går den til Logg inn og tilbake hit. */}
+      <LagreKnapp className="mt-3">
         <Link
           href={SCOREREGEL_STI}
           className="inline-flex min-h-tap items-center font-extrabold text-accent no-underline hover:underline focus-visible:underline"
         >
           Slik regnes scoren
         </Link>
-      </p>
+      </LagreKnapp>
     </>
   );
 }

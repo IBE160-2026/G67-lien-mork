@@ -155,6 +155,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/analyser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lagre Analyse */
+        post: operations["lagre_analyse_api_analyser_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analyser/{analyse_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Oppdater Analyse */
+        put: operations["oppdater_analyse_api_analyser__analyse_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -397,6 +431,47 @@ export interface components {
             id: string;
             /** Epost */
             epost: string;
+        };
+        /**
+         * LagreAnalyseForesporsel
+         * @description `POST /api/analyser` og `PUT /api/analyser/{id}` (AD-19).
+         *
+         *     Aldri score eller klassifisering fra klienten: tjeneren regner analysen på nytt med
+         *     nøkkelordene fra et gyldig token (ellers `NOKKELORD_UGYLDIG`). `trinn2` er svaret fra
+         *     `POST /api/forbedre` slik klienten fikk det; sitatene kontrolleres på nytt mot CV-en
+         *     (`SITATKONTROLL_FEILET`). `navn` må ha 1–120 tegn etter at mellomrom først og sist er
+         *     fjernet; det sjekkes i servicen. Ukjente felter (f.eks. `score`) avvises.
+         *
+         *     Lengdene her er bare ytre vern mot store kropper (`UGYLDIG_FORESPORSEL`); de egentlige
+         *     innholdsgrensene (15 000 tegn i annonsen, 120 i navnet) sjekkes i services (AD-15).
+         */
+        LagreAnalyseForesporsel: {
+            /** Navn */
+            navn: string;
+            /** Cv */
+            cv: string;
+            /** Annonse */
+            annonse: string;
+            /** Nokkelord */
+            nokkelord: string[];
+            /** Nokkelord Token */
+            nokkelord_token: string;
+            /** Lagret Cv Id */
+            lagret_cv_id?: string | null;
+            trinn2?: components["schemas"]["ForbedreSvar"] | null;
+        };
+        /**
+         * LagretAnalyseSvar
+         * @description Den lagrede analysen og CV-en den peker på. Klienten sender `lagret_cv_id` med neste
+         *     lagring i samme økt, så samme CV ikke lagres to ganger (AD-19).
+         */
+        LagretAnalyseSvar: {
+            /** Id */
+            id: string;
+            /** Navn */
+            navn: string;
+            /** Lagret Cv Id */
+            lagret_cv_id: string;
         };
         /** NokkelordResultat */
         NokkelordResultat: {
@@ -938,6 +1013,164 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+        };
+    };
+    lagre_analyse_api_analyser_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LagreAnalyseForesporsel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LagretAnalyseSvar"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+        };
+    };
+    oppdater_analyse_api_analyser__analyse_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analyse_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LagreAnalyseForesporsel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LagretAnalyseSvar"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

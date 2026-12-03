@@ -230,3 +230,73 @@ export function postKonto(body: KontoForesporsel, signal?: AbortSignal): Promise
     erKontoSvar,
   );
 }
+
+export type LagreAnalyseForesporsel = components["schemas"]["LagreAnalyseForesporsel"];
+export type LagretAnalyseSvar = components["schemas"]["LagretAnalyseSvar"];
+
+function erLagretAnalyseSvar(kropp: unknown): kropp is LagretAnalyseSvar {
+  return (
+    erObjekt(kropp) &&
+    typeof kropp.id === "string" &&
+    typeof kropp.navn === "string" &&
+    typeof kropp.lagret_cv_id === "string"
+  );
+}
+
+/**
+ * Forespørselen for «Lagre» (FR-19, AD-19), bygd bare av økten: navnet, tekstene,
+ * nøkkelordene med tokenet, eventuelt trinn 2-svaret og id-en til CV-en fra forrige lagring
+ * i økten (så samme CV ikke lagres to ganger). Aldri score eller klassifisering; tjeneren
+ * regner analysen på nytt.
+ */
+export function lagreForesporsel(
+  navn: string,
+  resultat: AnalyseResultat,
+  trinn2: ForbedreSvar | null,
+  lagretCvId: string | null = null,
+): LagreAnalyseForesporsel {
+  return {
+    navn,
+    cv: resultat.cv,
+    annonse: resultat.annonse,
+    nokkelord: resultat.nokkelord.map((ord) => ord.tekst),
+    nokkelord_token: resultat.nokkelord_token,
+    ...(trinn2 ? { trinn2 } : {}),
+    ...(lagretCvId ? { lagret_cv_id: lagretCvId } : {}),
+  };
+}
+
+function sendLagring(
+  sti: string,
+  metode: "POST" | "PUT",
+  body: LagreAnalyseForesporsel,
+  signal?: AbortSignal,
+): Promise<ApiSvar<LagretAnalyseSvar>> {
+  return kall(
+    sti,
+    {
+      method: metode,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    },
+    erLagretAnalyseSvar,
+  );
+}
+
+/** `POST /api/analyser`: lagrer analysen som en ny rad. Krever innlogging (cookien). */
+export function lagreAnalyse(
+  body: LagreAnalyseForesporsel,
+  signal?: AbortSignal,
+): Promise<ApiSvar<LagretAnalyseSvar>> {
+  return sendLagring("/api/analyser", "POST", body, signal);
+}
+
+/** `PUT /api/analyser/{id}`: lagrer analysen i økten på nytt over samme rad (AD-19). */
+export function oppdaterAnalyse(
+  id: string,
+  body: LagreAnalyseForesporsel,
+  signal?: AbortSignal,
+): Promise<ApiSvar<LagretAnalyseSvar>> {
+  return sendLagring(`/api/analyser/${encodeURIComponent(id)}`, "PUT", body, signal);
+}

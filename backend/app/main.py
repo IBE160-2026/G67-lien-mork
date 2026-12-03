@@ -24,13 +24,14 @@ from app.adapters.sprakmodell.demo_klient import DemoKlient
 from app.adapters.sprakmodell.port import Sprakmodell
 from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
 from app.adapters.testsett import Testsett
-from app.api import analyse, cv, demo, forbedre, konto, status
+from app.api import analyse, analyser, cv, demo, forbedre, konto, status
 from app.config import Innstillinger, OppstartFeil, les_innstillinger
 from app.core.feilkoder import FELT, AppFeil, Feilkode, feilsvar
 from app.core.sprak import varm_opp_detektor
 from app.logg import LoggMiddleware, merk_feilkode, sett_opp_logging
 from app.services.analyse import AnalyseService
 from app.services.forbedre import ForbedreService
+from app.services.historikk import HistorikkService
 from app.services.grenser import Grenser, IngenGrenser, MinneGrenser
 from app.services.konto import KontoService
 from app.services.pdf import PdfService
@@ -171,6 +172,8 @@ def lag_app(innstillinger: Innstillinger | None = None, lagring: Lagring | None 
     # Lagring (AD-12) og konto (AD-13). Tabellene opprettes her, ved oppstart.
     app.state.lagring = _bygg_lagring(innstillinger) if lagring is None else lagring
     app.state.konto = KontoService(app.state.lagring, innstillinger.jwt_secret)
+    # Lagrede analyser (AD-19): regnes på nytt med analyseservicen og lagres kryptert.
+    app.state.historikk = HistorikkService(app.state.analyse, app.state.lagring)
 
     # Språkdetektoren bygges og varmes opp én gang før appen tar imot forespørsler (AD-5).
     varm_opp_detektor()
@@ -187,6 +190,7 @@ def lag_app(innstillinger: Innstillinger | None = None, lagring: Lagring | None 
     app.include_router(forbedre.router)
     app.include_router(cv.router)
     app.include_router(konto.router)
+    app.include_router(analyser.router)
     return app
 
 

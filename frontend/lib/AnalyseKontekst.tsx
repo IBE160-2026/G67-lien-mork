@@ -28,6 +28,10 @@ export interface AnalyseTilstand {
   ki_info_vist: boolean;
   /** Id-en til den lagrede analysen etter «Lagre» (Epic 4). */
   analyse_id: string | null;
+  /** Id-en til den lagrede CV-en etter «Lagre»; sendes med neste lagring (AD-19). */
+  lagret_cv_id: string | null;
+  /** E-posten til kontoen id-ene over tilhører; for en annen konto gjelder de ikke. */
+  lagret_for: string | null;
   /** Resultatet før det siste, når det finnes. */
   forrige: AnalyseResultat | null;
   /** Om siste resultat kom fra «Endre CV og analyser på nytt» (FR-10). */
@@ -41,7 +45,8 @@ export type AnalyseHandling =
   | { type: "trinn2_fullfort"; trinn2: ForbedreSvar }
   | { type: "trinn2_grense_nadd" }
   | { type: "ki_info_bekreftet" }
-  | { type: "lagret"; analyse_id: string }
+  | { type: "lagret"; analyse_id: string; lagret_cv_id: string; konto: string }
+  | { type: "lagring_glemt" }
   | { type: "nullstill" };
 
 export const STARTTILSTAND: AnalyseTilstand = {
@@ -53,6 +58,8 @@ export const STARTTILSTAND: AnalyseTilstand = {
   trinn2_grense: false,
   ki_info_vist: false,
   analyse_id: null,
+  lagret_cv_id: null,
+  lagret_for: null,
   forrige: null,
   ny_analyse: false,
 };
@@ -77,7 +84,15 @@ export function analyseReducer(tilstand: AnalyseTilstand, handling: AnalyseHandl
         analyse_id: null,
       };
     case "cv_endret":
-      return { ...tilstand, cv: handling.cv, trinn2: null, trinn2_grense: false, analyse_id: null };
+      return {
+        ...tilstand,
+        cv: handling.cv,
+        trinn2: null,
+        trinn2_grense: false,
+        analyse_id: null,
+        lagret_cv_id: null,
+        lagret_for: null,
+      };
     case "annonse_endret":
       return {
         ...tilstand,
@@ -94,7 +109,15 @@ export function analyseReducer(tilstand: AnalyseTilstand, handling: AnalyseHandl
     case "ki_info_bekreftet":
       return { ...tilstand, ki_info_vist: true };
     case "lagret":
-      return { ...tilstand, analyse_id: handling.analyse_id };
+      return {
+        ...tilstand,
+        analyse_id: handling.analyse_id,
+        lagret_cv_id: handling.lagret_cv_id,
+        lagret_for: handling.konto,
+      };
+    case "lagring_glemt":
+      // Den lagrede analysen finnes ikke lenger (f.eks. slettet); neste lagring blir ny.
+      return { ...tilstand, analyse_id: null };
     case "nullstill":
       return STARTTILSTAND;
     default: {
@@ -102,6 +125,19 @@ export function analyseReducer(tilstand: AnalyseTilstand, handling: AnalyseHandl
       return ukjent;
     }
   }
+}
+
+/**
+ * Id-ene fra forrige lagring i økten, men bare for kontoen som lagret dem. Er en annen
+ * konto innlogget nå (utlogging og ny innlogging i samme økt), gjelder de ikke, og neste
+ * lagring blir en ny `POST` uten `lagret_cv_id`.
+ */
+export function lagringForKonto(
+  tilstand: AnalyseTilstand,
+  epost: string | null | undefined,
+): { analyse_id: string | null; lagret_cv_id: string | null } {
+  if (!epost || tilstand.lagret_for !== epost) return { analyse_id: null, lagret_cv_id: null };
+  return { analyse_id: tilstand.analyse_id, lagret_cv_id: tilstand.lagret_cv_id };
 }
 
 interface AnalyseKontekstVerdi {
