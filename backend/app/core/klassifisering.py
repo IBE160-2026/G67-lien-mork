@@ -62,7 +62,7 @@ _MELLOM_ORD = re.compile(r"[ \t]*-?[ \t]*")
 _LISTELINJE = re.compile(r"^\s*(?:[-*•|]|\d{1,2}[.)])\s")
 # Listemerket (eller tabellens første `|`) med mellomrommet etter; sitatet starter etter det.
 _LISTEMERKE = re.compile(r"\s*(?:[-*•|]|\d{1,2}[.)])\s+")
-_SETNINGSGRENSE = re.compile(r"[.!?]\s+")
+SETNINGSGRENSE = re.compile(r"[.!?]\s+")
 _SETNINGSSLUTT = re.compile(r"[.!?](?=\s|$)")
 
 
@@ -152,7 +152,7 @@ def _sitat(tekst: str, start: int, slutt: int) -> Sitat:
         til = linje_slutt
     else:
         fra = linje_start
-        for m in _SETNINGSGRENSE.finditer(tekst, linje_start, linje_slutt):
+        for m in SETNINGSGRENSE.finditer(tekst, linje_start, linje_slutt):
             if m.end() <= start:
                 fra = m.end()
             else:
@@ -183,6 +183,30 @@ def finn_sitat(uttrykk: str, tekst: str, sprak: str) -> Sitat | None:
     return _sitat(tekst, *omrade) if omrade else None
 
 
+def uthev(tekst: str, uttrykk: list[str], sprak: str) -> Sitat:
+    """Hele teksten som segmenter, med første forekomst av hvert uttrykk uthevet.
+
+    Samme Treff-regel som `finn_sitat`. Overlappende forekomster slås ikke sammen; den som
+    starter først (ved lik start den lengste), beholdes. Uten forekomster er hele teksten
+    ett segment uten utheving."""
+    _sjekk_sprak(sprak)
+    tekst_ord = _ordliste(tekst)
+    omrader = sorted(
+        {o for u in uttrykk if (o := _finn_forste(u, tekst, tekst_ord, sprak)) is not None},
+        key=lambda o: (o[0], -o[1]),
+    )
+    deler: list[Del] = []
+    pos = 0
+    for start, slutt in omrader:
+        if start < pos:
+            continue
+        deler.append(Del(tekst[pos:start], False))
+        deler.append(Del(tekst[start:slutt], True))
+        pos = slutt
+    deler.append(Del(tekst[pos:], False))
+    return Sitat(deler=[d for d in deler if d.tekst])
+
+
 def _samme_uten_synonymer(a: str, b: str, sprak: str) -> bool:
     ta, tb = _tokener(a), _tokener(b)
     if not ta or not tb or len(ta) != len(tb):
@@ -199,6 +223,12 @@ def _synonymer_for(nokkelord: str, sprak: str) -> list[str]:
         elif _samme_uten_synonymer(nokkelord, b, sprak):
             funnet.append(a)
     return funnet
+
+
+def synonymer_for(nokkelord: str, sprak: str) -> list[str]:
+    """Synonymene til nøkkelordet fra synonymlisten for samme språk, i listens rekkefølge."""
+    _sjekk_sprak(sprak)
+    return _synonymer_for(nokkelord, sprak)
 
 
 def samme_nokkelord(a: str, b: str, sprak: str, med_synonymer: bool) -> bool:

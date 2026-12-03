@@ -6,8 +6,14 @@ from app.adapters.sprakmodell.anthropic_klient import (
     MAKS_ORD_PER_NOKKELORD,
     MAKS_TEGN_PER_NOKKELORD,
 )
-from app.adapters.sprakmodell.demo_klient import DemoKlient, nokkelord_nokkel
-from app.adapters.sprakmodell.port import MAKS_NOKKELORD, NokkelordSvar, Sprakmodell
+from app.adapters.sprakmodell.demo_klient import DemoKlient, generer_nokkel, nokkelord_nokkel
+from app.adapters.sprakmodell.port import (
+    MAKS_NOKKELORD,
+    ForeslaSvar,
+    NokkelordSvar,
+    SkrivOmSvar,
+    Sprakmodell,
+)
 from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
 from app.adapters.testsett import Testsett
 from app.core.feilkoder import AppFeil, Feilkode
@@ -93,3 +99,47 @@ def test_ingen_trinn2_svar_enna(demo: DemoKlient, testsett: Testsett, skrivemodu
     with pytest.raises(AppFeil) as feil:
         demo.generer(skrivemodus, par.cv, par.annonse, [])
     assert feil.value.kode == Feilkode.BARE_TESTPAR
+
+
+_FORESLA = {
+    "forslag": [{"nokkelord_indeks": 0, "sitat": "Excel", "rad": "Skriv Microsoft Excel."}],
+    "brevdisposisjon": {
+        "innledning": ["Jeg søker."],
+        "motivasjon": [],
+        "relevant_erfaring": [{"tekst": "Excel", "sitater": ["Excel"]}],
+        "avslutning": [],
+    },
+}
+_SKRIV_OM = {
+    "omskrivinger": [{"nokkelord_indeks": 0, "sitat": "Excel", "omskrevet": "Microsoft Excel"}],
+    "brevutkast": {"avsnitt": [{"setninger": ["Jeg kan Excel."], "sitater": ["Excel"]}]},
+}
+
+
+@pytest.mark.parametrize(
+    ("skrivemodus", "data", "modell"),
+    [("foresla", _FORESLA, ForeslaSvar), ("skriv_om", _SKRIV_OM, SkrivOmSvar)],
+)
+def test_trinn2_svar_tolkes_etter_skrivemodus(tmp_path, skrivemodus, data, modell):
+    testsett = Testsett(tmp_path)
+    testsett.skriv_ferdiginnspilt("t", generer_nokkel(skrivemodus, "annonse", "cv", "t"), data)
+    demo = DemoKlient(testsett, "t")
+    svar = demo.generer(skrivemodus, "cv", "annonse", [])
+    assert isinstance(svar, modell)
+    assert svar.model_dump() == data
+
+
+def test_trinn2_svar_med_feil_form_gir_ugyldig_svar(tmp_path):
+    testsett = Testsett(tmp_path)
+    # Et Foreslå-svar lagret under Skriv om har feil form.
+    testsett.skriv_ferdiginnspilt("t", generer_nokkel("skriv_om", "annonse", "cv", "t"), _FORESLA)
+    with pytest.raises(AppFeil) as feil:
+        DemoKlient(testsett, "t").generer("skriv_om", "cv", "annonse", [])
+    assert feil.value.kode == Feilkode.UGYLDIG_SVAR
+
+
+def test_ukjent_skrivemodus_gir_ugyldig_foresporsel(demo: DemoKlient, testsett: Testsett):
+    par = testsett.alle_testpar()[0]
+    with pytest.raises(AppFeil) as feil:
+        demo.generer("tone", par.cv, par.annonse, [])  # type: ignore[arg-type]
+    assert feil.value.kode == Feilkode.UGYLDIG_FORESPORSEL

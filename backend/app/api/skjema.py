@@ -2,7 +2,7 @@
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class StatusSvar(BaseModel):
@@ -125,3 +125,99 @@ class AnalyseResultat(BaseModel):
     nokkelord_gjenbrukt: bool
     trinn2_tilgjengelig: bool
     endring: Endring | None
+
+
+# --- Trinn 2 (AD-11, AD-20) ---------------------------------------------------------------
+# Svaret etter sitatkontrollen. Minst ett sitat per forbedringsforslag, omskrevet tekst,
+# erfaringspunkt og avsnitt. Sitater er segmenter med nøkkelordet uthevet der det står.
+
+Skrivemodus = Literal["foresla", "skriv_om"]
+
+
+class ForslagUt(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    nokkelord_indeks: int
+    sitat: Sitat
+    rad: str
+
+
+class OmskrivingUt(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    nokkelord_indeks: int
+    sitat: Sitat
+    omskrevet: str
+
+
+class Setning(BaseModel):
+    """En setning i brevet eller brevdisposisjonen.
+
+    `markert_nokkelord` er det første nøkkelordet som er Ikke funnet som setningen nevner
+    (etter Treff-regelen, også via synonym), i nøkkelordenes rekkefølge; ellers `None`."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    tekst: str
+    markert_nokkelord: str | None
+
+
+class ErfaringspunktUt(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    setninger: list[Setning] = Field(min_length=1)
+    sitater: list[Sitat] = Field(min_length=1)
+
+
+class BrevdisposisjonUt(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    innledning: list[Setning]
+    motivasjon: list[Setning]
+    relevant_erfaring: list[ErfaringspunktUt] = Field(min_length=1)
+    avslutning: list[Setning]
+
+
+class AvsnittUt(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    setninger: list[Setning] = Field(min_length=1)
+    sitater: list[Sitat] = Field(min_length=1)
+
+
+class BrevutkastUt(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    avsnitt: list[AvsnittUt] = Field(min_length=1)
+
+
+class Sporsmal(BaseModel):
+    """Spørsmål for et nøkkelord som er Ikke funnet. Teksten står i `meldinger.ts`."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    type: Literal["sporsmal"]
+    nokkelord_indeks: int
+
+
+class ForbedreSvar(BaseModel):
+    """Svaret fra `POST /api/forbedre` (AD-20). Felter som ikke hører til modusen er tomme."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    skrivemodus: Skrivemodus
+    sprak: Sprak
+    forslag: list[ForslagUt]
+    sporsmal: list[Sporsmal]
+    brevdisposisjon: BrevdisposisjonUt | None
+    omskrivinger: list[OmskrivingUt]
+    brevutkast: BrevutkastUt | None
+
+    @model_validator(mode="after")
+    def _bare_felter_for_modusen(self) -> "ForbedreSvar":
+        if self.skrivemodus == "foresla":
+            if self.omskrivinger or self.brevutkast is not None:
+                raise ValueError("Foreslå har ikke omskrivinger eller brevutkast")
+        elif self.forslag or self.brevdisposisjon is not None:
+            raise ValueError("Skriv om har ikke forslag eller brevdisposisjon")
+        return self

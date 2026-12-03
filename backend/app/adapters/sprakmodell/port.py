@@ -7,9 +7,9 @@ Ferdiginnspilte svar lagres i formen til modellene her (`model_dump`).
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Literal, Protocol, runtime_checkable
+from typing import Annotated, Literal, Protocol, runtime_checkable
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from app.core.klassifisering import Klassifisert
 
@@ -26,8 +26,71 @@ class NokkelordSvar(BaseModel):
     nokkelord: list[str] = Field(max_length=MAKS_NOKKELORD)
 
 
-class Trinn2Svar(BaseModel):
-    """Plassholder for svaret fra `generer`. Fylles ut i Epic 3 (AD-11, AD-20)."""
+# --- Trinn 2 (AD-11) --------------------------------------------------------------------
+# Hvert forbedringsforslag, hver omskrevne tekst, hvert erfaringspunkt og hvert avsnitt har
+# minst ett sitat fra CV-en. Språkmodellen lager aldri spørsmål; de lages i `core/sporsmal.py`.
+
+MAKS_FORSLAG = 8
+
+# Tekst fra modellen kan ikke være blank; mellomrom først og sist fjernes.
+Tekst = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+# Nøkkelordets indeks: et ekte heltall (ikke bool eller streng), aldri negativt.
+Indeks = Annotated[int, Field(ge=0, strict=True)]
+
+
+class Forslag(BaseModel):
+    nokkelord_indeks: Indeks
+    sitat: str = Field(min_length=1)
+    rad: Tekst
+
+
+class Erfaringspunkt(BaseModel):
+    tekst: Tekst
+    sitater: list[str] = Field(min_length=1)
+
+
+class Brevdisposisjon(BaseModel):
+    innledning: list[Tekst]
+    motivasjon: list[Tekst]
+    relevant_erfaring: list[Erfaringspunkt] = Field(min_length=1)
+    avslutning: list[Tekst]
+
+
+class ForeslaSvar(BaseModel):
+    """Svaret fra `generer` i skrivemodusen Foreslå."""
+
+    forslag: list[Forslag] = Field(max_length=MAKS_FORSLAG)
+    brevdisposisjon: Brevdisposisjon
+
+
+class Omskriving(BaseModel):
+    nokkelord_indeks: Indeks
+    sitat: str = Field(min_length=1)
+    omskrevet: Tekst
+
+
+class Avsnitt(BaseModel):
+    setninger: list[Tekst] = Field(min_length=1)
+    sitater: list[str] = Field(min_length=1)
+
+
+class Brevutkast(BaseModel):
+    avsnitt: list[Avsnitt] = Field(min_length=1)
+
+
+class SkrivOmSvar(BaseModel):
+    """Svaret fra `generer` i skrivemodusen Skriv om."""
+
+    omskrivinger: list[Omskriving] = Field(max_length=MAKS_FORSLAG)
+    brevutkast: Brevutkast
+
+
+Trinn2Svar = ForeslaSvar | SkrivOmSvar
+
+SVARMODELL: dict[Skrivemodus, type[ForeslaSvar] | type[SkrivOmSvar]] = {
+    "foresla": ForeslaSvar,
+    "skriv_om": SkrivOmSvar,
+}
 
 
 @runtime_checkable

@@ -9,7 +9,7 @@ from collections.abc import Sequence
 
 from pydantic import ValidationError
 
-from app.adapters.sprakmodell.port import NokkelordSvar, Skrivemodus, Trinn2Svar
+from app.adapters.sprakmodell.port import SVARMODELL, NokkelordSvar, Skrivemodus, Trinn2Svar
 from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
 from app.adapters.testsett import Testsett
 from app.core.feilkoder import AppFeil, Feilkode
@@ -57,10 +57,16 @@ class DemoKlient:
         annonse: str,
         klassifiserte_nokkelord: Sequence[Klassifisert],
     ) -> Trinn2Svar:
+        modell = SVARMODELL.get(skrivemodus)
+        if modell is None:
+            raise AppFeil(Feilkode.UGYLDIG_FORESPORSEL)
         data = self._trinn2(skrivemodus, annonse, cv)
         if data is None:
             raise AppFeil(Feilkode.BARE_TESTPAR)
-        return Trinn2Svar.model_validate(data)
+        try:
+            return modell.model_validate(data)
+        except ValidationError:
+            raise AppFeil(Feilkode.UGYLDIG_SVAR) from None
 
     def har_svar(self, skrivemodus: Skrivemodus, annonse: str, cv: str) -> bool:
         return self._trinn2(skrivemodus, annonse, cv) is not None
