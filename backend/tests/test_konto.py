@@ -22,6 +22,7 @@ from tests.conftest import BYGG_LAGRING_PA_FIL
 EPOST = "Ingrid.Hansen@Eksempel.no"
 PASSORD = "hemmelig-passord-42"
 FAST_TID = datetime(2026, 12, 3, 9, 30, tzinfo=UTC)
+JWT = "j" * 40
 
 
 @pytest.fixture
@@ -32,7 +33,7 @@ def lagring():
 @pytest.fixture
 def service(lagring) -> KontoService:
     # Få bcrypt-runder holder testene raske; hashen er like gyldig.
-    return KontoService(lagring, klokke=lambda: FAST_TID, bcrypt_runder=4)
+    return KontoService(lagring, JWT, klokke=lambda: FAST_TID, bcrypt_runder=4)
 
 
 def _feil(funksjon) -> AppFeil:
@@ -61,7 +62,7 @@ def test_registrer_lagrer_bcrypt_hash_og_samtykketid(service, lagring):
 
 def test_samtykketiden_er_utc_selv_om_klokken_har_annen_sone(lagring):
     oslo = datetime(2026, 12, 3, 10, 30, tzinfo=timezone(timedelta(hours=1)))
-    KontoService(lagring, klokke=lambda: oslo, bcrypt_runder=4).registrer(EPOST, PASSORD, True)
+    KontoService(lagring, JWT, klokke=lambda: oslo, bcrypt_runder=4).registrer(EPOST, PASSORD, True)
     rad = lagring.finn_konto_med_epost("ingrid.hansen@eksempel.no")
     assert rad.samtykke_tid == "2026-12-03T09:30:00+00:00"
 
@@ -165,7 +166,7 @@ def test_annet_integritetsbrudd_blir_ikke_epost_i_bruk(lagring):
 def test_kryptering_tur_retur_og_feil_nokkel():
     kryptering = Kryptering(Fernet.generate_key().decode("ascii"))
     token = kryptering.krypter("CV med æøå")
-    assert "CV" not in token
+    assert "CV med" not in token  # "CV" alene kan dukke opp tilfeldig i base64
     assert kryptering.krypter("CV med æøå") != token
     assert kryptering.dekrypter(token) == "CV med æøå"
     with pytest.raises(InvalidToken):
@@ -178,7 +179,7 @@ def test_kryptering_tur_retur_og_feil_nokkel():
 @pytest.fixture
 def app(demo_innstillinger: Innstillinger):
     app = lag_app(demo_innstillinger)
-    app.state.konto = KontoService(app.state.lagring, bcrypt_runder=4)
+    app.state.konto = KontoService(app.state.lagring, JWT, bcrypt_runder=4)
     return app
 
 
@@ -279,7 +280,7 @@ def test_databasefeil_gir_intern_feil_uten_adresse_i_loggen(demo_innstillinger, 
         tilkobling.execute("DROP TABLE konto")
         tilkobling.commit()
     app = lag_app(demo_innstillinger, lagring=lagring)
-    app.state.konto = KontoService(lagring, bcrypt_runder=4)
+    app.state.konto = KontoService(lagring, JWT, bcrypt_runder=4)
     with caplog.at_level(logging.DEBUG):
         svar = TestClient(app, raise_server_exceptions=False).post(
             "/api/konto", json={"epost": EPOST, "passord": PASSORD, "samtykke": True}
@@ -365,7 +366,7 @@ def test_demomodus_lager_databasefila_paa_nytt(demo_innstillinger, tmp_path):
     innstillinger = _innstillinger_med_fil(demo_innstillinger, fil)
 
     forste = BYGG_LAGRING_PA_FIL(innstillinger)
-    KontoService(forste, bcrypt_runder=4).registrer(EPOST, PASSORD, True)
+    KontoService(forste, JWT, bcrypt_runder=4).registrer(EPOST, PASSORD, True)
     forste.lukk()
     kontoer = _kontoer_i_fil(fil)
     assert [e for e, _ in kontoer] == ["ingrid.hansen@eksempel.no"]
@@ -382,7 +383,7 @@ def test_normal_modus_beholder_databasefila(gyldig_miljo, tom_env_fil, tmp_path)
     fil = tmp_path / "app.db"
     innstillinger = _innstillinger_med_fil(les_innstillinger(miljo=gyldig_miljo, env_fil=tom_env_fil), fil)
     forste = BYGG_LAGRING_PA_FIL(innstillinger)
-    KontoService(forste, bcrypt_runder=4).registrer(EPOST, PASSORD, True)
+    KontoService(forste, JWT, bcrypt_runder=4).registrer(EPOST, PASSORD, True)
     forste.lukk()
 
     andre = BYGG_LAGRING_PA_FIL(innstillinger)

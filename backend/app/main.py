@@ -170,7 +170,7 @@ def lag_app(innstillinger: Innstillinger | None = None, lagring: Lagring | None 
     app.state.pdf = PdfService(PypdfLeser())
     # Lagring (AD-12) og konto (AD-13). Tabellene opprettes her, ved oppstart.
     app.state.lagring = _bygg_lagring(innstillinger) if lagring is None else lagring
-    app.state.konto = KontoService(app.state.lagring)
+    app.state.konto = KontoService(app.state.lagring, innstillinger.jwt_secret)
 
     # Språkdetektoren bygges og varmes opp én gang før appen tar imot forespørsler (AD-5).
     varm_opp_detektor()

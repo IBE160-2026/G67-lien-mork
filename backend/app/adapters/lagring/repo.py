@@ -95,6 +95,12 @@ class Lagring:
             konto = okt.scalars(select(Konto).where(Konto.epost == epost)).one_or_none()
             return None if konto is None else _rad(konto)
 
+    def finn_konto_med_id(self, konto_id: str) -> KontoRad | None:
+        """Kontoen med denne id-en, eller `None` (f.eks. etter at kontoen er slettet)."""
+        with self._okt() as okt:
+            konto = okt.get(Konto, konto_id)
+            return None if konto is None else _rad(konto)
+
     def antall_kontoer(self) -> int:
         with self._okt() as okt:
             return okt.scalar(select(func.count()).select_from(Konto)) or 0

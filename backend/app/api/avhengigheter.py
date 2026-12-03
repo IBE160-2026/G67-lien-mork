@@ -1,6 +1,8 @@
 """Avhengigheter for rutene. Rutene får tilstand fra `app.state` bare herfra (AD-3)."""
 
-from fastapi import Request
+from typing import Annotated
+
+from fastapi import Depends, Request
 
 from app.config import Innstillinger
 from app.core.feilkoder import AppFeil, Feilkode
@@ -12,6 +14,9 @@ from app.services.pdf import PdfService
 
 # Brukes når forespørselen ikke har klientadresse (f.eks. i enkelte testklienter).
 UKJENT_KLIENT = "ukjent"
+
+# Cookien med økt-tokenet (AD-13). Settes og slettes i `api/konto.py`, leses bare her.
+OKT_COOKIE = "seksti_sju_okt"
 
 
 def hent_innstillinger(request: Request) -> Innstillinger:
@@ -59,3 +64,17 @@ def hent_konto_service(request: Request) -> KontoService:
     if service is None:
         raise AppFeil(Feilkode.INTERN_FEIL)
     return service
+
+
+def hent_konto_id(
+    request: Request,
+    service: Annotated[KontoService, Depends(hent_konto_service)],
+) -> str:
+    """Den innloggede kontoens id (AD-13). Eneste sted som leser økt-cookien.
+
+    Tokenet må være gyldig (signatur med `JWT_SECRET`, ikke utløpt) og kontoen må
+    fortsatt finnes i lagringen; ellers `IKKE_INNLOGGET`."""
+    token = request.cookies.get(OKT_COOKIE)
+    if not token:
+        raise AppFeil(Feilkode.IKKE_INNLOGGET)
+    return service.konto_fra_token(token).id

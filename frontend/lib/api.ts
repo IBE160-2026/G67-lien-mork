@@ -39,7 +39,11 @@ async function lesJson(svar: Response): Promise<unknown> {
   }
 }
 
-async function kall<T>(
+/**
+ * Ett kall mot API-et med relativ sti. Gyldig svar gir `data`; feil etter feilkontrakten
+ * gir de tolkede feilene; alt annet (også nettverksfeil) gir `INTERN_FEIL`.
+ */
+export async function kall<T>(
   sti: string,
   init: RequestInit,
   gyldig: (kropp: unknown) => kropp is T,
@@ -201,7 +205,7 @@ export function postPdf(fil: File, signal?: AbortSignal): Promise<ApiSvar<CvSvar
 export type KontoForesporsel = components["schemas"]["KontoForesporsel"];
 export type KontoSvar = components["schemas"]["KontoSvar"];
 
-function erKontoSvar(kropp: unknown): kropp is KontoSvar {
+export function erKontoSvar(kropp: unknown): kropp is KontoSvar {
   return (
     erObjekt(kropp) &&
     erObjekt(kropp.konto) &&

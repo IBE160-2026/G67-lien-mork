@@ -1,16 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { FeilKort } from "@/components/FeilKort";
 import { LinjeFelt } from "@/components/LinjeFelt";
 import { postKonto } from "@/lib/api";
-import { ETTER_REGISTRERING, SAMTYKKE_AVKRYSNING, SAMTYKKE_OVERSKRIFT, SAMTYKKE_TEKST } from "@/lib/konto";
+import {
+  NESTE_PARAMETER,
+  SAMTYKKE_AVKRYSNING,
+  SAMTYKKE_OVERSKRIFT,
+  SAMTYKKE_TEKST,
+  etterRegistrering,
+  loggInnSti,
+} from "@/lib/konto";
 import { meldingFor, type Feil } from "@/lib/meldinger";
 import { LOGG_INN_STI } from "@/lib/stier";
 
 type Skjemafelt = "epost" | "passord" | "samtykke";
+const LENKE_KLASSER = "font-extrabold text-accent no-underline hover:underline focus-visible:underline";
 const REKKEFOLGE: readonly Skjemafelt[] = ["epost", "passord", "samtykke"];
 
 /** Feltet en feil hører til; `null` betyr feilkortet over knappen. */
@@ -93,7 +101,8 @@ export default function Registrer() {
     const svar = await postKonto({ epost, passord, samtykke }, kontroll.signal);
     if (kontroll.signal.aborted) return;
     if (svar.ok) {
-      router.push(ETTER_REGISTRERING);
+      // `?neste=` følger med til Logg inn; leses her, så skjemaet kan tegnes på tjeneren.
+      router.push(etterRegistrering(new URLSearchParams(window.location.search).get(NESTE_PARAMETER)));
       return;
     }
     senderRef.current = false;
@@ -224,15 +233,28 @@ export default function Registrer() {
           </button>
           <p className="m-0">
             Har du konto?{" "}
-            <Link
-              href={LOGG_INN_STI}
-              className="font-extrabold text-accent no-underline hover:underline focus-visible:underline"
+            <Suspense
+              fallback={
+                <Link href={LOGG_INN_STI} className={LENKE_KLASSER}>
+                  Logg inn
+                </Link>
+              }
             >
-              Logg inn
-            </Link>
+              <LoggInnLenke />
+            </Suspense>
           </p>
         </div>
       </form>
     </>
+  );
+}
+
+/** «Logg inn», som tar `?neste=` med seg tilbake. */
+function LoggInnLenke() {
+  const neste = useSearchParams().get(NESTE_PARAMETER);
+  return (
+    <Link href={loggInnSti(neste)} className={LENKE_KLASSER}>
+      Logg inn
+    </Link>
   );
 }

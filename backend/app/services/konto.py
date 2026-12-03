@@ -1,4 +1,4 @@
-"""Konto (FR-17, AD-13): registrering med samtykke.
+"""Konto (FR-17, FR-18, AD-13): registrering med samtykke, innlogging og økt-token.
 
 `registrer` sjekker i denne rekkefølgen: samtykke (`SAMTYKKE_MANGLER`), e-postens form
 (`UGYLDIG_FORESPORSEL`, felt `epost`), passordets lengde (`UGYLDIG_FORESPORSEL`, felt
@@ -7,8 +7,20 @@ adressen er i bruk (`EPOST_I_BRUK`, uten forskjell på store og små bokstaver).
 
 Passordet normaliseres til Unicode NFC før sjekk og hashing (og ingenting annet: mellomrom
 beholdes), slik at «å» skrevet som ett eller to kodepunkter gir samme hash. Innloggingen
-(story 4.2) må bruke `normaliser_passord` på samme måte før `bcrypt.checkpw`. Passordet hashes med bcrypt og lagres aldri
+bruker `normaliser_passord` på samme måte før `bcrypt.checkpw`. Passordet hashes med bcrypt og lagres aldri
 selv; samtykketidspunktet settes fra klokken (UTC). Verken e-post eller passord logges.
+
+Innlogging (FR-18): feil adresse, feil passord og ukjent adresse gir alle `FEIL_INNLOGGING`
+med samme svar. Ukjent adresse sjekkes mot en stedfortreder-hash med samme kostnad, slik at
+svartiden ikke røper om adressen finnes. Økten er en JWT (HS256, `JWT_SECRET`) med
+`sub` = konto-id, `iat` og `exp` = `iat` + 7 dager. Utløpet sjekkes mot servicens klokke.
+`konto_fra_token` gir kontoen bare når tokenet er gyldig **og** kontoen fortsatt finnes;
+ellers `IKKE_INNLOGGET`.
+
+Utlogging sletter bare cookien i nettleseren; tokenet trekkes ikke tilbake på tjeneren.
+Et kopiert token gjelder derfor til det utløper (7 dager), eller til kontoen slettes (da
+gir `konto_fra_token` `IKKE_INNLOGGET`). Innloggingsforsøk har bevisst ingen grense i v1
+(appen er lokal; arkitektur-spinen, Deferred: «Grense på innloggingsruter»).
 """
 
 from __future__ import annotations
@@ -18,10 +30,11 @@ import unicodedata
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
 import bcrypt
+import jwt
 
 from app.core.feilkoder import AppFeil, Feilkode
 
@@ -33,15 +46,34 @@ MAKS_PASSORD_BYTE = 72
 MAKS_EPOST = 254
 BCRYPT_RUNDER = 12
 
+# Økten (AD-13): JWT med HS256, gyldig i 7 dager.
+JWT_ALGORITME = "HS256"
+OKT_VARIGHET = timedelta(days=7)
+
 # Én @, noe før den, og et domene med punktum; ingen mellomrom. Mer sjekkes ikke
 # (det finnes ingen e-postbekreftelse, FR-17).
 _EPOST = re.compile(r"[^@\s]+@[^@\s.]+(\.[^@\s.]+)+")
 
 
+class KontoOppslag(Protocol):
+    """Det servicen leser fra en kontorad."""
+
+    @property
+    def id(self) -> str: ...
+
+    @property
+    def epost(self) -> str: ...
+
+    @property
+    def passord_hash(self) -> str: ...
+
+
 class KontoLager(Protocol):
     """Porten mot lagringsadapteren for kontoer."""
 
-    def finn_konto_med_epost(self, epost: str) -> object | None: ...
+    def finn_konto_med_epost(self, epost: str) -> KontoOppslag | None: ...
+
+    def finn_konto_med_id(self, konto_id: str) -> KontoOppslag | None: ...
 
     def opprett_konto(
         self,
@@ -78,12 +110,19 @@ class KontoService:
     def __init__(
         self,
         lager: KontoLager,
+        jwt_secret: str,
         klokke: Callable[[], datetime] = _na_utc,
         bcrypt_runder: int = BCRYPT_RUNDER,
     ) -> None:
+        if not jwt_secret:
+            raise ValueError("jwt_secret mangler")
         self._lager = lager
+        self._jwt_secret = jwt_secret
         self._klokke = klokke
         self._runder = bcrypt_runder
+        # Ukjente adresser sjekkes mot denne, med samme kostnad som ekte hasher. Lages her,
+        # så første forsøk med ukjent adresse ikke tar lengre tid enn de neste.
+        self._stedfortreder = bcrypt.hashpw(b"seksti-sju-stedfortreder", bcrypt.gensalt(rounds=bcrypt_runder))
 
     def registrer(self, epost: str, passord: str, samtykke: object) -> Konto:
         if samtykke is not True:
@@ -125,3 +164,78 @@ class KontoService:
             opprettet=na,
         )
         return Konto(id=konto_id, epost=epost)
+
+    # --- Innlogging (FR-18) -------------------------------------------------------------
+
+    def logg_inn(self, epost: str, passord: str) -> Konto:
+        """Kontoen når adresse og passord stemmer, ellers `FEIL_INNLOGGING` (alltid likt).
+
+        Det gjøres alltid nøyaktig én bcrypt-sjekk, også når adressen er ukjent eller
+        passordet ikke kan brukes (for langt eller ugyldige tegn)."""
+        rad = self._lager.finn_konto_med_epost(normaliser_epost(epost))
+        hash_ = rad.passord_hash.encode("ascii") if rad is not None else self._stedfortreder
+
+        try:
+            passord_byte = normaliser_passord(passord).encode("utf-8")
+        except UnicodeEncodeError:
+            passord_byte = None
+        brukbart = passord_byte is not None and 0 < len(passord_byte) <= MAKS_PASSORD_BYTE
+        # bcrypt 5 avviser passord over 72 byte; et slikt passord sjekkes som et tomt.
+        try:
+            stemmer = bcrypt.checkpw(passord_byte if brukbart else b"", hash_)  # type: ignore[arg-type]
+        except ValueError:
+            # Ødelagt hash i lagringen: ingen treff, samme svar som feil passord.
+            stemmer = False
+
+        if rad is None or not brukbart or not stemmer:
+            raise AppFeil(Feilkode.FEIL_INNLOGGING)
+        return Konto(id=rad.id, epost=rad.epost)
+
+    def lag_token(self, konto_id: str) -> str:
+        """JWT for økten: `sub` = konto-id, `iat` nå, `exp` om 7 dager (AD-13)."""
+        na = self._klokke().astimezone(UTC)
+        return jwt.encode(
+            {"sub": konto_id, "iat": na, "exp": na + OKT_VARIGHET},
+            self._jwt_secret,
+            algorithm=JWT_ALGORITME,
+        )
+
+    def _konto_id_fra_token(self, token: str) -> str:
+        try:
+            # Tidene sjekkes under, mot servicens klokke.
+            innhold = jwt.decode(
+                token,
+                self._jwt_secret,
+                algorithms=[JWT_ALGORITME],
+                options={
+                    "require": ["sub", "iat", "exp"],
+                    "verify_exp": False,
+                    "verify_iat": False,
+                },
+            )
+        except jwt.PyJWTError:
+            raise AppFeil(Feilkode.IKKE_INNLOGGET) from None
+        sub, iat, exp = innhold.get("sub"), innhold.get("iat"), innhold.get("exp")
+        if not isinstance(sub, str) or not sub:
+            raise AppFeil(Feilkode.IKKE_INNLOGGET)
+        if not all(isinstance(t, int | float) and not isinstance(t, bool) for t in (iat, exp)):
+            raise AppFeil(Feilkode.IKKE_INNLOGGET)
+        na = self._klokke().timestamp()
+        if exp <= na or iat > na + 60:  # type: ignore[operator]
+            raise AppFeil(Feilkode.IKKE_INNLOGGET)
+        return sub
+
+    def konto_fra_token(self, token: str) -> Konto:
+        """Kontoen tokenet gjelder, hvis tokenet er gyldig og kontoen finnes; ellers
+        `IKKE_INNLOGGET`. En slettet konto har dermed ingen gyldige tokener."""
+        rad = self._lager.finn_konto_med_id(self._konto_id_fra_token(token))
+        if rad is None:
+            raise AppFeil(Feilkode.IKKE_INNLOGGET)
+        return Konto(id=rad.id, epost=rad.epost)
+
+    def hent_konto(self, konto_id: str) -> Konto:
+        """Kontoen med denne id-en, eller `IKKE_INNLOGGET` hvis den ikke finnes lenger."""
+        rad = self._lager.finn_konto_med_id(konto_id)
+        if rad is None:
+            raise AppFeil(Feilkode.IKKE_INNLOGGET)
+        return Konto(id=rad.id, epost=rad.epost)

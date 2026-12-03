@@ -258,6 +258,16 @@ class KontoForesporsel(BaseModel):
         return verdi is True
 
 
+class InnloggingForesporsel(BaseModel):
+    """`POST /api/konto/logg-inn`. Feil adresse og feil passord gir samme svar
+    (`FEIL_INNLOGGING`); grensene her er bare ytre vern mot store kropper."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    epost: str = Field(max_length=320)
+    passord: str = Field(max_length=1024)
+
+
 class KontoUt(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

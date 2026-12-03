@@ -346,6 +346,133 @@
           }
         }
       }
+    },
+    "/api/konto/logg-inn": {
+      "post": {
+        "summary": "Logg Inn",
+        "operationId": "logg_inn_api_konto_logg_inn_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InnloggingForesporsel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KontoSvar"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/konto/logg-ut": {
+      "post": {
+        "summary": "Logg Ut",
+        "operationId": "logg_ut_api_konto_logg_ut_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/konto/meg": {
+      "get": {
+        "summary": "Meg",
+        "operationId": "meg_api_konto_meg_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KontoSvar"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -932,6 +1059,28 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "InnloggingForesporsel": {
+        "properties": {
+          "epost": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Epost"
+          },
+          "passord": {
+            "type": "string",
+            "maxLength": 1024,
+            "title": "Passord"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epost",
+          "passord"
+        ],
+        "title": "InnloggingForesporsel",
+        "description": "`POST /api/konto/logg-inn`. Feil adresse og feil passord gir samme svar\n(`FEIL_INNLOGGING`); grensene her er bare ytre vern mot store kropper."
       },
       "KontoForesporsel": {
         "properties": {

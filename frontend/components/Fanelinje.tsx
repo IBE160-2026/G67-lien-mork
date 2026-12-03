@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
+import { useKonto } from "@/lib/KontoKontekst";
+import { loggInnSti, naavaerendeSti, vanligKlikk } from "@/lib/konto";
 import { FORBEDRE_STI, LOGG_INN_STI, REGISTRER_STI, SCOREREGEL_STI } from "@/lib/stier";
 
 /** Ikonene fra mockupen key-mobil-navigasjon (24 × 24, strek i tekstfargen). */
@@ -24,15 +26,25 @@ interface Fane {
   aktivPa: readonly string[];
 }
 
+const ANALYSE: Fane = {
+  href: "/",
+  etikett: "Analyse",
+  ikon: "analyse",
+  aktivPa: ["/", "/resultat", FORBEDRE_STI, SCOREREGEL_STI],
+};
+
 /**
  * Utlogget: «Analyse» og «Logg inn» (EXPERIENCE.md, Navigasjon). Resultat, Forbedre og
  * «Slik regnes scoren» hører til Analyse (scoreregelen har ingen egen fane); Registrer nås
  * fra «Logg inn» og holder den fanen aktiv.
  */
 const FANER_UTLOGGET: readonly Fane[] = [
-  { href: "/", etikett: "Analyse", ikon: "analyse", aktivPa: ["/", "/resultat", FORBEDRE_STI, SCOREREGEL_STI] },
+  ANALYSE,
   { href: LOGG_INN_STI, etikett: "Logg inn", ikon: "logg-inn", aktivPa: [LOGG_INN_STI, REGISTRER_STI] },
 ];
+
+/** Innlogget: «Analyse». «Historikk» og «Mine data» kommer i story 4.4 og 4.6. */
+const FANER_INNLOGGET: readonly Fane[] = [ANALYSE];
 
 /**
  * Fanelinjen (DESIGN.md, bottom-tab-bar): bare under 700 px containerbredde, fast nederst,
@@ -43,6 +55,10 @@ const FANER_UTLOGGET: readonly Fane[] = [
 export function Fanelinje() {
   // Uten skråstrek på slutten, så «/resultat/» treffer som «/resultat».
   const sti = usePathname().replace(/\/+$/, "") || "/";
+  const router = useRouter();
+  // Før vi vet hvem som er innlogget, vises bare «Analyse» (ingen «Logg inn» som blinker).
+  const { konto, lastet } = useKonto();
+  const faner = !lastet || konto ? FANER_INNLOGGET : FANER_UTLOGGET;
 
   return (
     <nav
@@ -51,13 +67,20 @@ export function Fanelinje() {
     >
       {/* 64 px med den øvre kanten. */}
       <ul className="m-0 flex h-[calc(4rem-2px)] list-none p-0">
-        {FANER_UTLOGGET.map((fane) => {
+        {faner.map((fane) => {
           const aktiv = fane.aktivPa.includes(sti);
           return (
             <li key={fane.href} className="flex flex-1">
               <Link
-                href={fane.href}
+                // «Logg inn» tar med siden studenten står på, så innloggingen fører tilbake dit.
+                href={fane.href === LOGG_INN_STI ? loggInnSti(sti) : fane.href}
                 aria-current={aktiv ? "page" : undefined}
+                onClick={(e) => {
+                  // Målet tar med søk og anker, som `href` (tegnet på tjeneren) ikke kjenner.
+                  if (fane.href !== LOGG_INN_STI || aktiv || !vanligKlikk(e)) return;
+                  e.preventDefault();
+                  router.push(loggInnSti(naavaerendeSti()));
+                }}
                 className="group flex min-h-tap flex-1 flex-col items-center justify-center gap-[2px] py-[6px] text-status-label text-ink-muted no-underline aria-[current=page]:font-black aria-[current=page]:text-accent"
               >
                 <span className="grid h-[30px] w-14 place-items-center rounded-full group-aria-[current=page]:bg-canvas">

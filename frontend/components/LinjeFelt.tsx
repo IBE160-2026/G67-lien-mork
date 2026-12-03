@@ -18,12 +18,23 @@ export const LinjeFelt = forwardRef<
     vedEndring: (verdi: string) => void;
     hjelp?: string;
     feil?: string | null;
+    /**
+     * Feil som vises et annet sted (f.eks. «Feil e-post eller passord.» under begge feltene):
+     * id-en til feilteksten. Feltet merkes ugyldig og beskrives av den, uten egen feiltekst.
+     */
+    feilAndreSteder?: string | null;
     skrivebeskyttet?: boolean;
   }
->(function LinjeFelt({ id, etikett, type, autoComplete, verdi, vedEndring, hjelp, feil, skrivebeskyttet }, ref) {
+>(function LinjeFelt(
+  { id, etikett, type, autoComplete, verdi, vedEndring, hjelp, feil, feilAndreSteder, skrivebeskyttet },
+  ref,
+) {
   const hjelpId = `${id}-hjelp`;
   const feilId = `${id}-feil`;
-  const beskrevet = [hjelp ? hjelpId : null, feil ? feilId : null].filter(Boolean).join(" ");
+  const beskrevet = [hjelp ? hjelpId : null, feil ? feilId : null, feilAndreSteder || null]
+    .filter(Boolean)
+    .join(" ");
+  const ugyldig = Boolean(feil || feilAndreSteder);
 
   return (
     <div>
@@ -45,12 +56,12 @@ export const LinjeFelt = forwardRef<
         spellCheck={false}
         autoCapitalize="none"
         readOnly={skrivebeskyttet}
-        aria-invalid={feil ? true : undefined}
+        aria-invalid={ugyldig ? true : undefined}
         aria-describedby={beskrevet || undefined}
         onChange={(e) => vedEndring(e.target.value)}
         className={
           "mt-1 block min-h-knapp w-full rounded-md border-2 bg-surface px-4 py-2 font-sans text-body text-ink " +
-          (feil ? "border-gap" : "border-line-strong focus:border-accent")
+          (ugyldig ? "border-gap" : "border-line-strong focus:border-accent")
         }
       />
       {feil && (

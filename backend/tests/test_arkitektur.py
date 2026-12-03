@@ -246,3 +246,21 @@ def test_testdata_sjekken_fanger_brudd(tmp_path: Path):
     assert any(_TESTDATA in s for s in _strenger_uten_docstringer(fil))
     fil.write_text(docstring, encoding="utf-8")
     assert not any(_TESTDATA in s for s in _strenger_uten_docstringer(fil))
+
+
+def test_bare_avhengigheten_leser_okt_cookien():
+    """AD-13: ingen rute leser cookien selv; bare `api/avhengigheter.py` gjør det."""
+    tillatt = APP / "api" / "avhengigheter.py"
+    brudd = []
+    for fil in APP.rglob("*.py"):
+        if fil == tillatt:
+            continue
+        tre = ast.parse(fil.read_text(encoding="utf-8"))
+        for node in ast.walk(tre):
+            if isinstance(node, ast.Attribute) and node.attr == "cookies":
+                brudd.append(str(fil.relative_to(APP)))
+            if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith("fastapi"):
+                if any(a.name in {"Cookie", "APIKeyCookie"} for a in node.names):
+                    brudd.append(str(fil.relative_to(APP)))
+    assert brudd == []
+    assert "cookies" in tillatt.read_text(encoding="utf-8")
