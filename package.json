@@ -4,7 +4,7 @@
   "private": true,
   "description": "Seksti-sju: lokal app som viser hvor godt en CV treffer en stillingsannonse.",
   "engines": {
-    "node": ">=20.9"
+    "node": ">=22"
   },
   "scripts": {
     "dev": "concurrently -k -n backend,frontend -c blue,magenta \"uv run --directory backend uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log\" \"npm --prefix frontend run dev\"",

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { hentStatus } from "./status";
 
+const UTEN_PAUSE = { pauseMs: 0 };
+
 function svar(kropp: unknown, status = 200) {
   return new Response(JSON.stringify(kropp), {
     status,
@@ -29,14 +31,14 @@ describe("hentStatus", () => {
 
   it("gir null ved feilstatus", async () => {
     vi.stubGlobal("fetch", async () => svar({ feil: [] }, 500));
-    expect(await hentStatus()).toBeNull();
+    expect(await hentStatus(undefined, UTEN_PAUSE)).toBeNull();
   });
 
   it("gir null når nettverket feiler", async () => {
     vi.stubGlobal("fetch", async () => {
       throw new TypeError("Failed to fetch");
     });
-    expect(await hentStatus()).toBeNull();
+    expect(await hentStatus(undefined, UTEN_PAUSE)).toBeNull();
   });
 
   it("gir null ved uventet svar", async () => {

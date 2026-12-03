@@ -176,7 +176,8 @@ test("feilet statuskall gir feilkort, og «Prøv igjen» henter modusen på nytt
   await page.route("**/api/status", (rute) => (feiler ? rute.abort() : rute.continue()));
   await page.goto("/");
   const feilkort = page.getByRole("main").getByRole("alert").filter({ hasText: INTERN_FEIL });
-  await expect(feilkort).toBeVisible();
+  // Kallet prøves 10 ganger med 1 s mellom før feilkortet vises.
+  await expect(feilkort).toBeVisible({ timeout: 20_000 });
   feiler = false;
   await feilkort.getByRole("button", { name: "Prøv igjen" }).click();
   await expect(page.getByRole("list", { name: "Testpar" }).getByRole("button")).toHaveCount(5);
@@ -198,7 +199,8 @@ test("feilet testparliste gir feilkort, og «Prøv igjen» viser kortene", async
   await page.route("**/api/demo/testpar", (rute) => (feiler ? rute.abort() : rute.continue()));
   await page.goto("/");
   const feilkort = page.getByRole("main").getByRole("alert").filter({ hasText: INTERN_FEIL });
-  await expect(feilkort).toBeVisible();
+  // Kallet prøves 10 ganger med 1 s mellom før feilkortet vises.
+  await expect(feilkort).toBeVisible({ timeout: 20_000 });
   feiler = false;
   await feilkort.getByRole("button", { name: "Prøv igjen" }).click();
   await expect(page.getByRole("list", { name: "Testpar" }).getByRole("button")).toHaveCount(5);

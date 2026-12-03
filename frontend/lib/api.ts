@@ -3,6 +3,7 @@
 // gyldig svar eller en feil etter feilkontrakten, blir INTERN_FEIL (tolkFeilsvar).
 import type { components } from "./api-typer";
 import { tolkFeilsvar, type Feil } from "./meldinger";
+import { fetchMedNyeForsok, type ForsokValg } from "./nyeForsok";
 
 export type AnalyseForesporsel = components["schemas"]["AnalyseForesporsel"];
 export type AnalyseResultat = components["schemas"]["AnalyseResultat"];
@@ -33,13 +34,13 @@ async function kall<T>(
   sti: string,
   init: RequestInit,
   gyldig: (kropp: unknown) => kropp is T,
+  nyeForsok?: ForsokValg,
 ): Promise<ApiSvar<T>> {
   let svar: Response;
+  const fullInit = { ...init, headers: { Accept: "application/json", ...init.headers } };
   try {
-    svar = await fetch(sti, {
-      ...init,
-      headers: { Accept: "application/json", ...init.headers },
-    });
+    // Nye forsøk bare for lesekall som ber om det (aldri for analysen).
+    svar = nyeForsok ? await fetchMedNyeForsok(sti, fullInit, nyeForsok) : await fetch(sti, fullInit);
   } catch {
     // Nettverksfeil (eller avbrutt kall): utenfor feilkontrakten.
     return intern();
@@ -102,7 +103,13 @@ export function postAnalyse(
   );
 }
 
-/** `GET /api/demo/testpar`: de fem testparene i demomodus. */
-export function hentTestpar(signal?: AbortSignal): Promise<ApiSvar<TestparSvar[]>> {
-  return kall("/api/demo/testpar", { signal }, erTestparListe);
+/**
+ * `GET /api/demo/testpar`: de fem testparene i demomodus. Nettverksfeil og 5xx prøves
+ * på nytt (backend kan starte etter frontend).
+ */
+export function hentTestpar(
+  signal?: AbortSignal,
+  nyeForsok: ForsokValg = {},
+): Promise<ApiSvar<TestparSvar[]>> {
+  return kall("/api/demo/testpar", { signal }, erTestparListe, nyeForsok);
 }
