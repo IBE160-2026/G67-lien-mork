@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   FEILKODER,
+  KONTOTEKSTER,
   MELDINGER,
   MERKNADER,
   markertSetningTekst,
@@ -141,5 +142,33 @@ describe("trinn 2-tekster", () => {
     expect(markertSetningTekst("SQL")).toBe(
       "Denne setningen nevner «SQL», som ikke står i CV-en. Behold den bare hvis det stemmer.",
     );
+  });
+});
+
+describe("registrering (FR-17)", () => {
+  const ugyldig = (felt: string | null, grunn?: string) =>
+    meldingFor({ kode: "UGYLDIG_FORESPORSEL", felt, detaljer: grunn ? { grunn } : null });
+
+  it("gir egne tekster for e-post og passord", () => {
+    expect(ugyldig("passord", "for_kort")).toBe("Passordet må være minst 8 tegn.");
+    expect(ugyldig("passord", "for_langt")).toBe(
+      "Passordet er for langt. Bruk høyst 72 byte; æ, ø og å teller som to, og enkelte tegn som fire.",
+    );
+    // Uten grunn: skjemaets ytre lengdegrense.
+    expect(ugyldig("passord")).toBe(KONTOTEKSTER.passordForLangt);
+    expect(ugyldig("passord", "ugyldig")).toBe("Passordet inneholder tegn som ikke kan brukes.");
+    expect(ugyldig("epost", "ugyldig")).toBe(KONTOTEKSTER.epostUgyldig);
+    expect(ugyldig("epost")).toBe(KONTOTEKSTER.epostUgyldig);
+    expect(ugyldig("epost", "tom")).toBe(KONTOTEKSTER.epostTom);
+  });
+
+  it("beholder den generelle teksten uten felt", () => {
+    expect(ugyldig(null)).toBe("Noe ved forespørselen var ikke slik vi ventet. Prøv igjen.");
+    expect(ugyldig("cv")).toBe("Noe ved forespørselen var ikke slik vi ventet. Prøv igjen.");
+  });
+
+  it("har tekster for konto-kodene", () => {
+    expect(meldingFor({ kode: "EPOST_I_BRUK", felt: "epost", detaljer: null })).toContain("Logg inn i stedet");
+    expect(meldingFor({ kode: "SAMTYKKE_MANGLER", felt: null, detaljer: null })).toContain("Kryss av");
   });
 });

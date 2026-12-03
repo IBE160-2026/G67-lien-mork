@@ -49,13 +49,15 @@ test("Meny åpnes med tastatur, Esc lukker og gir fokus tilbake", async ({ page 
   await page.getByRole("heading", { level: 1 }).click();
   await expect(panel).toBeHidden();
 
-  // Tab forbi siste valg: fokus går ut av menyen, og panelet lukkes.
+  // Tab forbi siste valg («Logg inn»): fokus går ut av menyen, og panelet lukkes.
   await meny.focus();
   await page.keyboard.press("Enter");
   await expect(panel).toBeVisible();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await expect(utseende.getByRole("radio", { name: "Følg enheten" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(panel.getByRole("link", { name: "Logg inn" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(panel).toBeHidden();
   await expect(meny).toHaveAttribute("aria-expanded", "false");
@@ -173,10 +175,12 @@ test.describe("lenken Analyse", () => {
     await expect(lenke).toHaveAttribute("aria-current", "page");
   });
 
-  test("skjules ved 390 px", async ({ page }) => {
+  test("skjules i toppfeltet ved 390 px", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     await expect(page.getByRole("button", { name: "Meny" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Analyse", exact: true })).toBeHidden();
+    // Under 700 px ligger «Analyse» i fanelinjen i stedet (story 4.1).
+    const toppfelt = page.getByRole("navigation", { name: "Hovednavigasjon" });
+    await expect(toppfelt.getByRole("link", { name: "Analyse", exact: true })).toBeHidden();
   });
 });

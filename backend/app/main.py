@@ -8,7 +8,8 @@ melding til stderr og prosessen avslutter med kode 1.
 from __future__ import annotations
 
 import sys
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -16,13 +17,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.adapters.lagring import DatabaseLaast, DatabaseUtilgjengelig, Lagring, apne_lagring
 from app.adapters.pdf import PypdfLeser
 from app.adapters.sprakmodell.anthropic_klient import AnthropicKlient
 from app.adapters.sprakmodell.demo_klient import DemoKlient
 from app.adapters.sprakmodell.port import Sprakmodell
 from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
 from app.adapters.testsett import Testsett
-from app.api import analyse, cv, demo, forbedre, status
+from app.api import analyse, cv, demo, forbedre, konto, status
 from app.config import Innstillinger, OppstartFeil, les_innstillinger
 from app.core.feilkoder import FELT, AppFeil, Feilkode, feilsvar
 from app.core.sprak import varm_opp_detektor
@@ -30,6 +32,7 @@ from app.logg import LoggMiddleware, merk_feilkode, sett_opp_logging
 from app.services.analyse import AnalyseService
 from app.services.forbedre import ForbedreService
 from app.services.grenser import Grenser, IngenGrenser, MinneGrenser
+from app.services.konto import KontoService
 from app.services.pdf import PdfService
 
 
@@ -116,12 +119,41 @@ def _bygg_grenser(innstillinger: Innstillinger) -> Grenser:
     return IngenGrenser() if innstillinger.demomodus else MinneGrenser()
 
 
-def lag_app(innstillinger: Innstillinger | None = None) -> FastAPI:
+def _bygg_lagring(innstillinger: Innstillinger) -> Lagring:
+    """Databasefila for modusen (AD-7, AD-14). I demomodus slettes `demo.db` og lages på nytt."""
+    try:
+        return apne_lagring(
+            innstillinger.database_fil,
+            innstillinger.encryption_key,
+            ny_fil=innstillinger.demomodus,
+        )
+    except DatabaseLaast:
+        raise OppstartFeil(
+            f"Seksti-sju kan ikke starte: {innstillinger.database_fil.name} kunne ikke slettes. "
+            "Kjører appen allerede i et annet vindu? Stopp den og prøv igjen."
+        ) from None
+    except DatabaseUtilgjengelig:
+        raise OppstartFeil(
+            f"Seksti-sju kan ikke starte: databasen {innstillinger.database_fil.name} kunne ikke "
+            "åpnes. Fila kan være ødelagt. Slett den (lagrede kontoer og analyser forsvinner) "
+            "og start appen på nytt."
+        ) from None
+
+
+def lag_app(innstillinger: Innstillinger | None = None, lagring: Lagring | None = None) -> FastAPI:
+    """Bygger appen. Uten `lagring` åpnes databasefila fra innstillingene."""
     if innstillinger is None:
         innstillinger = les_innstillinger()
 
     sett_opp_logging()
-    app = FastAPI(title="Seksti-sju", version="0.1.0")
+
+    @asynccontextmanager
+    async def levetid(app: FastAPI) -> AsyncIterator[None]:
+        yield
+        # Ved avslutning: lukk databasetilkoblingene.
+        app.state.lagring.lukk()
+
+    app = FastAPI(title="Seksti-sju", version="0.1.0", lifespan=levetid)
 
     # Tilstand bygges én gang; rutene henter den via api/avhengigheter.py.
     app.state.innstillinger = innstillinger
@@ -136,6 +168,9 @@ def lag_app(innstillinger: Innstillinger | None = None) -> FastAPI:
     )
     # PDF-utlesing (AD-22) er lik i begge moduser.
     app.state.pdf = PdfService(PypdfLeser())
+    # Lagring (AD-12) og konto (AD-13). Tabellene opprettes her, ved oppstart.
+    app.state.lagring = _bygg_lagring(innstillinger) if lagring is None else lagring
+    app.state.konto = KontoService(app.state.lagring)
 
     # Språkdetektoren bygges og varmes opp én gang før appen tar imot forespørsler (AD-5).
     varm_opp_detektor()
@@ -151,6 +186,7 @@ def lag_app(innstillinger: Innstillinger | None = None) -> FastAPI:
     app.include_router(analyse.router)
     app.include_router(forbedre.router)
     app.include_router(cv.router)
+    app.include_router(konto.router)
     return app
 
 

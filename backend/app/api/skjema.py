@@ -2,7 +2,7 @@
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class StatusSvar(BaseModel):
@@ -235,3 +235,35 @@ class ForbedreSvar(BaseModel):
         elif self.forslag or self.brevdisposisjon is not None:
             raise ValueError("Skriv om har ikke forslag eller brevdisposisjon")
         return self
+
+
+# --- Konto (AD-13, FR-17) ------------------------------------------------------------------
+
+
+class KontoForesporsel(BaseModel):
+    """`POST /api/konto`. Alt annet enn `samtykke: true` regnes som manglende samtykke
+    (`SAMTYKKE_MANGLER`); e-post og passord sjekkes i `services/konto.py`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Ytre grenser mot store kropper; over dem gir `UGYLDIG_FORESPORSEL` med feltet.
+    # Servicen har de egentlige reglene (e-post høyst 254 tegn, passord høyst 72 byte).
+    epost: str = Field(max_length=320)
+    passord: str = Field(max_length=1024)
+    samtykke: bool = False
+
+    @field_validator("samtykke", mode="before")
+    @classmethod
+    def _bare_true(cls, verdi: Any) -> bool:
+        return verdi is True
+
+
+class KontoUt(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    epost: str
+
+
+class KontoSvar(BaseModel):
+    konto: KontoUt

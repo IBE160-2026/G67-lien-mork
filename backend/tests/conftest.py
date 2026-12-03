@@ -4,8 +4,23 @@ import pytest
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 
+from app import main
+from app.adapters.lagring import Lagring, apne_lagring
 from app.config import Innstillinger, les_innstillinger
 from app.main import lag_app
+
+# Den ekte byggeren, før `lagring_i_minnet` bytter den ut (brukes av tester av databasefila).
+BYGG_LAGRING_PA_FIL = main._bygg_lagring
+
+
+@pytest.fixture(autouse=True)
+def lagring_i_minnet(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Alle apper i testene bruker SQLite i minnet, aldri `demo.db` eller `app.db` i backend/."""
+
+    def i_minnet(innstillinger: Innstillinger) -> Lagring:
+        return apne_lagring(None, innstillinger.encryption_key, ny_fil=False)
+
+    monkeypatch.setattr(main, "_bygg_lagring", i_minnet)
 
 
 @pytest.fixture

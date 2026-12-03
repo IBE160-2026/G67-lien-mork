@@ -87,6 +87,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/konto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registrer */
+        post: operations["registrer_api_konto_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -287,6 +304,38 @@ export interface components {
             /** Rad */
             rad: string;
         };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * KontoForesporsel
+         * @description `POST /api/konto`. Alt annet enn `samtykke: true` regnes som manglende samtykke
+         *     (`SAMTYKKE_MANGLER`); e-post og passord sjekkes i `services/konto.py`.
+         */
+        KontoForesporsel: {
+            /** Epost */
+            epost: string;
+            /** Passord */
+            passord: string;
+            /**
+             * Samtykke
+             * @default false
+             */
+            samtykke: boolean;
+        };
+        /** KontoSvar */
+        KontoSvar: {
+            konto: components["schemas"]["KontoUt"];
+        };
+        /** KontoUt */
+        KontoUt: {
+            /** Id */
+            id: string;
+            /** Epost */
+            epost: string;
+        };
         /** NokkelordResultat */
         NokkelordResultat: {
             /** Indeks */
@@ -381,6 +430,19 @@ export interface components {
             cv: string;
             /** Annonse */
             annonse: string;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
     };
     responses: never;
@@ -625,6 +687,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+        };
+    };
+    registrer_api_konto_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KontoForesporsel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KontoSvar"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Internal Server Error */

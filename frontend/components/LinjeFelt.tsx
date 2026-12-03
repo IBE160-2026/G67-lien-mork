@@ -1,0 +1,64 @@
+"use client";
+
+import { forwardRef } from "react";
+
+/**
+ * Enlinjes felt (e-post, passord) med samme utseende og regler som tekstområdet
+ * (DESIGN.md, text-area; EXPERIENCE.md, Component Patterns): synlig etikett over feltet,
+ * valgfri hjelpetekst, feil under feltet med ✕ og tekst koblet med `aria-describedby`.
+ */
+export const LinjeFelt = forwardRef<
+  HTMLInputElement,
+  {
+    id: string;
+    etikett: string;
+    type: "email" | "password";
+    autoComplete: string;
+    verdi: string;
+    vedEndring: (verdi: string) => void;
+    hjelp?: string;
+    feil?: string | null;
+    skrivebeskyttet?: boolean;
+  }
+>(function LinjeFelt({ id, etikett, type, autoComplete, verdi, vedEndring, hjelp, feil, skrivebeskyttet }, ref) {
+  const hjelpId = `${id}-hjelp`;
+  const feilId = `${id}-feil`;
+  const beskrevet = [hjelp ? hjelpId : null, feil ? feilId : null].filter(Boolean).join(" ");
+
+  return (
+    <div>
+      <label htmlFor={id} className="m-0 mb-[2px] block text-item-title text-ink">
+        {etikett}
+      </label>
+      {hjelp && (
+        <p id={hjelpId} className="m-0 mb-2 text-[0.875rem] font-semibold text-ink-muted">
+          {hjelp}
+        </p>
+      )}
+      <input
+        ref={ref}
+        id={id}
+        name={id}
+        type={type}
+        value={verdi}
+        autoComplete={autoComplete}
+        spellCheck={false}
+        autoCapitalize="none"
+        readOnly={skrivebeskyttet}
+        aria-invalid={feil ? true : undefined}
+        aria-describedby={beskrevet || undefined}
+        onChange={(e) => vedEndring(e.target.value)}
+        className={
+          "mt-1 block min-h-knapp w-full rounded-md border-2 bg-surface px-4 py-2 font-sans text-body text-ink " +
+          (feil ? "border-gap" : "border-line-strong focus:border-accent")
+        }
+      />
+      {feil && (
+        <p id={feilId} className="m-0 mt-2 flex items-start gap-2 text-[0.875rem] font-extrabold text-gap">
+          <span aria-hidden="true">✕</span>
+          <span>{feil}</span>
+        </p>
+      )}
+    </div>
+  );
+});

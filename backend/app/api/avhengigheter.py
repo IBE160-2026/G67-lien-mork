@@ -7,6 +7,7 @@ from app.core.feilkoder import AppFeil, Feilkode
 from app.services.analyse import AnalyseService
 from app.services.demo import TestsettKilde
 from app.services.forbedre import ForbedreService
+from app.services.konto import KontoService
 from app.services.pdf import PdfService
 
 # Brukes når forespørselen ikke har klientadresse (f.eks. i enkelte testklienter).
@@ -48,6 +49,13 @@ def hent_forbedre_service(request: Request) -> ForbedreService:
 
 def hent_pdf_service(request: Request) -> PdfService:
     service = request.app.state.pdf
+    if service is None:
+        raise AppFeil(Feilkode.INTERN_FEIL)
+    return service
+
+
+def hent_konto_service(request: Request) -> KontoService:
+    service = request.app.state.konto
     if service is None:
         raise AppFeil(Feilkode.INTERN_FEIL)
     return service

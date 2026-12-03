@@ -3,3 +3,9 @@ export const SCOREREGEL_STI = "/slik-regnes-scoren";
 
 /** Stien til Forbedre (trinn 2). Lenkes fra Resultat. */
 export const FORBEDRE_STI = "/forbedre";
+
+/** Innlogging (FR-18). Nås fra menyen og fanen «Logg inn». */
+export const LOGG_INN_STI = "/logg-inn";
+
+/** Registrering med samtykke (FR-17). Nås fra «Logg inn» → «Opprett konto». */
+export const REGISTRER_STI = "/registrer";

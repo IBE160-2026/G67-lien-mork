@@ -197,3 +197,32 @@ export function postPdf(fil: File, signal?: AbortSignal): Promise<ApiSvar<CvSvar
   // Ingen Content-Type her: nettleseren setter den med multipart-grensen.
   return kall("/api/cv/pdf", { method: "POST", body: skjema, signal }, erCvSvar);
 }
+
+export type KontoForesporsel = components["schemas"]["KontoForesporsel"];
+export type KontoSvar = components["schemas"]["KontoSvar"];
+
+function erKontoSvar(kropp: unknown): kropp is KontoSvar {
+  return (
+    erObjekt(kropp) &&
+    erObjekt(kropp.konto) &&
+    typeof kropp.konto.id === "string" &&
+    typeof kropp.konto.epost === "string"
+  );
+}
+
+/**
+ * `POST /api/konto` (FR-17, AD-13): oppretter en konto med samtykke. Svaret har bare
+ * kontoens id og e-post; innlogging er et eget kall. Passordet logges eller lagres aldri her.
+ */
+export function postKonto(body: KontoForesporsel, signal?: AbortSignal): Promise<ApiSvar<KontoSvar>> {
+  return kall(
+    "/api/konto",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    },
+    erKontoSvar,
+  );
+}

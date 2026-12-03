@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FORBEDRE_STI, SCOREREGEL_STI } from "@/lib/stier";
+import { FORBEDRE_STI, LOGG_INN_STI, REGISTRER_STI, SCOREREGEL_STI } from "@/lib/stier";
 import { Meny } from "./Meny";
 
 /** Konteksttekst i pillen for hver skjerm. Nye skjermer legges til her. */
@@ -11,6 +11,8 @@ const KONTEKST: Record<string, string> = {
   "/resultat": "Resultat",
   [SCOREREGEL_STI]: "Scoren",
   [FORBEDRE_STI]: "Trinn 2 · Forbedre",
+  [LOGG_INN_STI]: "Konto",
+  [REGISTRER_STI]: "Konto",
 };
 
 /** Navigasjonslenke i toppfeltet; vises fra 700 px containerbredde. */
@@ -20,7 +22,7 @@ const NAVLENKE =
 /**
  * Toppfeltet (DESIGN.md, top-bar): ordmerket «Seksti-sju», konteksttekst som pille,
  * lenkene «Analyse» og «Slik regnes scoren» fra 700 px containerbredde og «Meny».
- * Ingen fanelinje i Epic 1.
+ * Under 700 px navigerer fanelinjen nederst (`Fanelinje`); «Logg inn» ligger i menyen.
  */
 export function TopBar() {
   const sti = usePathname();

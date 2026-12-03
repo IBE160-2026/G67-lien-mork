@@ -130,13 +130,18 @@ def test_pypdf_bare_i_pdf_adapteren():
 
 
 def test_sqlalchemy_bare_i_lagringsadapteren():
+    """AD-12: bare `adapters/lagring/` importerer `sqlalchemy` (også i skript og tester)."""
     tillatt = APP / "adapters" / "lagring"
+    filer = [*APP.rglob("*.py"), *(APP.parent / "scripts").rglob("*.py")]
+    filer += (APP.parent / "tests").rglob("*.py")
     brudd = [
-        str(fil.relative_to(APP))
-        for fil in APP.rglob("*.py")
-        if tillatt not in fil.parents and any(_treffer(m, "sqlalchemy") for m in _importer(fil))
+        str(fil.relative_to(APP.parent))
+        for fil in filer
+        if tillatt not in fil.parents and any(_treffer(m, "sqlalchemy") for m in _importer(fil, APP))
     ]
     assert brudd == []
+    i_adapteren = set().union(*(_importer(fil) for fil in tillatt.rglob("*.py")))
+    assert any(_treffer(m, "sqlalchemy") for m in i_adapteren)
 
 
 def test_bare_config_leser_miljovariabler():

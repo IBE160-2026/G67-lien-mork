@@ -278,6 +278,74 @@
           }
         }
       }
+    },
+    "/api/konto": {
+      "post": {
+        "summary": "Registrer",
+        "operationId": "registrer_api_konto_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KontoForesporsel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KontoSvar"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -852,6 +920,76 @@
         ],
         "title": "ForslagUt"
       },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "KontoForesporsel": {
+        "properties": {
+          "epost": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Epost"
+          },
+          "passord": {
+            "type": "string",
+            "maxLength": 1024,
+            "title": "Passord"
+          },
+          "samtykke": {
+            "type": "boolean",
+            "title": "Samtykke",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epost",
+          "passord"
+        ],
+        "title": "KontoForesporsel",
+        "description": "`POST /api/konto`. Alt annet enn `samtykke: true` regnes som manglende samtykke\n(`SAMTYKKE_MANGLER`); e-post og passord sjekkes i `services/konto.py`."
+      },
+      "KontoSvar": {
+        "properties": {
+          "konto": {
+            "$ref": "#/components/schemas/KontoUt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "konto"
+        ],
+        "title": "KontoSvar"
+      },
+      "KontoUt": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "epost": {
+            "type": "string",
+            "title": "Epost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "epost"
+        ],
+        "title": "KontoUt"
+      },
       "NokkelordResultat": {
         "properties": {
           "indeks": {
@@ -1082,6 +1220,46 @@
         ],
         "title": "TestparSvar",
         "description": "Et testpar for demoskjermen. Fasiten er aldri med (AD-8)."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
       }
     }
   }

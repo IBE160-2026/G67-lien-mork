@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DemoBanner } from "@/components/DemoBanner";
+import { Fanelinje } from "@/components/Fanelinje";
 import { FokusVedSidebytte } from "@/components/FokusVedSidebytte";
 import { TopBar } from "@/components/TopBar";
 import { AnalyseKontekst } from "@/lib/AnalyseKontekst";
@@ -29,10 +30,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <main
               id="innhold"
               tabIndex={-1}
-              className="mx-auto w-full max-w-side flex-1 px-side-pad-mobil pt-2 pb-8 @bred:px-side-pad"
+              // Under 700 px får innholdet bunnmarg for den faste fanelinjen (64 px), så ingenting skjules.
+              className="mx-auto w-full max-w-side flex-1 px-side-pad-mobil pt-2 pb-[calc(4rem+2rem+env(safe-area-inset-bottom))] @bred:px-side-pad @bred:pb-8"
             >
               {children}
             </main>
+            <Fanelinje />
           </div>
           <FokusVedSidebytte />
         </AnalyseKontekst>

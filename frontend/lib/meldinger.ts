@@ -78,6 +78,16 @@ export function sprakUliktTekst(sprak: { cv: unknown; annonse: unknown }): strin
   );
 }
 
+/** Tekstene for feil i registreringsskjemaet (FR-17). */
+export const KONTOTEKSTER = {
+  epostTom: "Skriv inn e-postadressen din.",
+  epostUgyldig: "Skriv en gyldig e-postadresse, for eksempel navn@eksempel.no.",
+  passordForKort: "Passordet må være minst 8 tegn.",
+  passordForLangt:
+    "Passordet er for langt. Bruk høyst 72 byte; æ, ø og å teller som to, og enkelte tegn som fire.",
+  passordUgyldig: "Passordet inneholder tegn som ikke kan brukes.",
+} as const;
+
 export const MELDINGER: Record<Feilkode, Melding> = {
   TOM_TEKST: (feil) => {
     if (feil.felt === "annonse") return "Lim inn stillingsannonsen først.";
@@ -112,7 +122,20 @@ export const MELDINGER: Record<Feilkode, Melding> = {
   EPOST_I_BRUK: "Det finnes allerede en konto med denne e-postadressen. Logg inn i stedet.",
   SAMTYKKE_MANGLER: "Kryss av for at du har lest hva vi lagrer, så kan du lage kontoen.",
   IKKE_FUNNET: "Fant ikke dette.",
-  UGYLDIG_FORESPORSEL: "Noe ved forespørselen var ikke slik vi ventet. Prøv igjen.",
+  UGYLDIG_FORESPORSEL: (feil) => {
+    // Feltfeil ved registrering (FR-17); `detaljer.grunn` sier hva som var galt.
+    if (feil.felt === "epost") {
+      return feil.detaljer?.grunn === "tom" ? KONTOTEKSTER.epostTom : KONTOTEKSTER.epostUgyldig;
+    }
+    if (feil.felt === "passord") {
+      const grunn = feil.detaljer?.grunn;
+      if (grunn === "for_kort") return KONTOTEKSTER.passordForKort;
+      if (grunn === "ugyldig") return KONTOTEKSTER.passordUgyldig;
+      // `for_langt`, og uten grunn: skjemaets ytre lengdegrense (1024 tegn).
+      return KONTOTEKSTER.passordForLangt;
+    }
+    return "Noe ved forespørselen var ikke slik vi ventet. Prøv igjen.";
+  },
   INTERN_FEIL: "Noe gikk galt hos oss. Ingenting er lagret. Prøv igjen om litt.",
 };
 

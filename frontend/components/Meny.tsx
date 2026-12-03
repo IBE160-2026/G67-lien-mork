@@ -3,22 +3,25 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { SCOREREGEL_STI } from "@/lib/stier";
+import { LOGG_INN_STI, REGISTRER_STI, SCOREREGEL_STI } from "@/lib/stier";
 import { TemaVelger } from "./TemaVelger";
 
 /**
  * «Meny» i toppfeltet (EXPERIENCE.md, Meny-panel): panel under toppfeltet med
- * lenken «Slik regnes scoren» øverst og gruppen «Utseende». Enter/Mellomrom åpner
+ * lenken «Slik regnes scoren» øverst, gruppen «Utseende» og «Logg inn» nederst. Enter/Mellomrom åpner
  * og lukker (vanlig knapp), Esc lukker og gir fokus tilbake til knappen, klikk
- * utenfor og fokus ut av menyen lukker. Fanger ikke fokus. Lenken lukker panelet.
- * «Logg inn» kommer i en senere story.
+ * utenfor og fokus ut av menyen lukker. Fanger ikke fokus. Lenkene lukker panelet.
  */
+const MENYLENKE =
+  "-mx-2 flex min-h-tap items-center rounded-sm px-2 font-extrabold text-accent no-underline hover:underline focus-visible:underline aria-[current=page]:bg-canvas aria-[current=page]:text-ink aria-[current=page]:no-underline";
+
 export function Meny() {
   const [apen, setApen] = useState(false);
   const panelId = useId();
   const knapp = useRef<HTMLButtonElement>(null);
   const omrade = useRef<HTMLDivElement>(null);
   const sti = usePathname();
+  const paKonto = sti === LOGG_INN_STI || sti === REGISTRER_STI;
 
   useEffect(() => {
     if (!apen) return;
@@ -77,11 +80,25 @@ export function Meny() {
             // Allerede på siden: ingen sidebytte flytter fokus, så det går tilbake til «Meny».
             if (sti === SCOREREGEL_STI) knapp.current?.focus();
           }}
-          className="-mx-2 mb-2 flex min-h-tap items-center rounded-sm px-2 font-extrabold text-accent no-underline hover:underline focus-visible:underline aria-[current=page]:bg-canvas aria-[current=page]:text-ink aria-[current=page]:no-underline"
+          className={MENYLENKE + " mb-2"}
         >
           Slik regnes scoren
         </Link>
         <TemaVelger />
+        <div className="mt-2 border-t-2 border-line pt-2">
+          <Link
+            href={LOGG_INN_STI}
+            aria-current={paKonto ? "page" : undefined}
+            onClick={() => {
+              setApen(false);
+              // Allerede på siden: ingen sidebytte flytter fokus, så det går tilbake til «Meny».
+              if (sti === LOGG_INN_STI) knapp.current?.focus();
+            }}
+            className={MENYLENKE}
+          >
+            Logg inn
+          </Link>
+        </div>
       </div>
     </div>
   );

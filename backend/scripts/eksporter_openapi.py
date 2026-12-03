@@ -16,6 +16,7 @@ import os
 import sys
 from pathlib import Path
 
+from app.adapters.lagring import apne_lagring
 from app.config import les_innstillinger
 from app.main import lag_app
 
@@ -24,7 +25,9 @@ _INGEN_ENV = Path(__file__).resolve().parent / "finnes-ikke.env"
 
 
 def openapi_json() -> str:
-    app = lag_app(les_innstillinger(miljo={"DEMO_MODE": "true"}, env_fil=_INGEN_ENV))
+    innstillinger = les_innstillinger(miljo={"DEMO_MODE": "true"}, env_fil=_INGEN_ENV)
+    # Database i minnet: eksporten skal ikke slette `demo.db` for en app som kjører.
+    app = lag_app(innstillinger, lagring=apne_lagring(None, innstillinger.encryption_key, ny_fil=False))
     return json.dumps(app.openapi(), ensure_ascii=False, indent=2) + "\n"
 
 
