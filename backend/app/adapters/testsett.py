@@ -161,6 +161,13 @@ class Testsett:
             raise ValueError("Ugyldig fingeravtrykk")
         return self.rot / FERDIGINNSPILT / prompt_versjon / f"{fingeravtrykk}.json"
 
+    def innspilte_versjoner(self) -> list[str]:
+        """Promptversjonene som har en mappe med ferdiginnspilte svar, sortert."""
+        mappe = self.rot / FERDIGINNSPILT
+        if not mappe.is_dir():
+            return []
+        return sorted(m.name for m in mappe.iterdir() if m.is_dir())
+
     def les_ferdiginnspilt(self, prompt_versjon: str, fingeravtrykk: str) -> dict[str, Any] | None:
         """Det ferdiginnspilte svaret for fingeravtrykket, eller `None` om det ikke finnes."""
         sti = self._svarfil(prompt_versjon, fingeravtrykk)

@@ -3,6 +3,7 @@
 import base64
 import json
 import re
+from dataclasses import asdict
 
 import pytest
 
@@ -13,6 +14,7 @@ from app.adapters.testsett import Testpar, Testsett
 from app.config import Innstillinger, les_innstillinger
 from app.core.feilkoder import AppFeil, Feilkode
 from app.services.analyse import MAKS_ANNONSE, AnalyseService
+from tests.innspilt import innspilte_nokkelord, sjekk_analyse
 from tests.spion import SpionPort, TellendeGrenser
 
 KLIENT = "127.0.0.1"
@@ -53,31 +55,18 @@ def demo_spion(testsett: Testsett) -> SpionPort:
 # --- Testpar 01 og rekkefølgen ----------------------------------------------------------
 
 
-def test_testpar_01_gir_fasiten(demo_innstillinger, demo_spion, okonomi):
+def test_testpar_01_med_innspilt_svar(demo_innstillinger, demo_spion, okonomi, testsett):
     analyse = _service(demo_innstillinger, demo_spion).analyser(
         cv=okonomi.cv, annonse=okonomi.annonse, klient_id=KLIENT
     )
-    assert analyse.score == 58
     assert analyse.sprak == "nb"
-    assert len(analyse.nokkelord) == 13
-    assert [n.indeks for n in analyse.nokkelord] == list(range(13))
-    excel = analyse.nokkelord[0]
-    assert (excel.tekst, excel.klassifisering, excel.synonym) == (
-        "Microsoft Excel",
-        "delvis_treff",
-        "Excel",
-    )
+    sjekk_analyse(asdict(analyse), testsett, okonomi)
+    excel = next(n for n in analyse.nokkelord if n.tekst == "Microsoft Excel")
+    assert (excel.klassifisering, excel.synonym) == ("delvis_treff", "Excel")
     assert excel.annonse_sitat is not None
-    assert [analyse.nokkelord[i].tekst for i in analyse.gap] == [
-        "budsjettering",
-        "økonomistyring",
-        "fakturering",
-        "Power BI",
-        "SQL",
-    ]
-    assert (analyse.fordeling.treff, analyse.fordeling.delvis_treff) == (7, 1)
-    assert analyse.fordeling.ikke_funnet == 5
-    assert analyse.merknader == []
+    assert {"budsjettering", "økonomistyring", "fakturering", "power bi", "sql"} <= {
+        analyse.nokkelord[i].tekst.lower() for i in analyse.gap
+    }
     assert analyse.nokkelord_gjenbrukt is False
     assert analyse.trinn2_tilgjengelig is False
     assert analyse.endring is None
@@ -212,7 +201,7 @@ def test_nytt_forsok_etter_ugyldig_svar(demo_innstillinger, okonomi, testsett):
     analyse = _service(demo_innstillinger, spion, grenser).analyser(
         cv=okonomi.cv, annonse=okonomi.annonse, klient_id="10.0.0.7"
     )
-    assert analyse.score == 58
+    sjekk_analyse(asdict(analyse), testsett, okonomi)
     assert len(spion.kall) == 2
     assert grenser.kall == ["10.0.0.7", "10.0.0.7"]
 
@@ -375,12 +364,12 @@ def test_token_fra_annen_hemmelighet_er_ugyldig(demo_innstillinger, okonomi, tom
     assert andre.nokkelord_gjenbrukt is False
 
 
-def test_liste_uten_token_hentes_pa_nytt(demo_innstillinger, demo_spion, okonomi):
+def test_liste_uten_token_hentes_pa_nytt(demo_innstillinger, demo_spion, okonomi, testsett):
     analyse = _service(demo_innstillinger, demo_spion).analyser(
         cv=okonomi.cv, annonse=okonomi.annonse, klient_id=KLIENT, nokkelord=["juks"]
     )
     assert analyse.nokkelord_gjenbrukt is False
-    assert len(analyse.nokkelord) == 13
+    assert [n.tekst for n in analyse.nokkelord] == innspilte_nokkelord(testsett, okonomi)
 
 
 # --- Endring (FR-10) -------------------------------------------------------------------
@@ -400,8 +389,8 @@ def test_endring_med_forrige_cv(demo_innstillinger, demo_spion, okonomi):
     )
     assert andre.nokkelord_gjenbrukt is True
     assert andre.endring is not None
-    assert andre.endring.forrige_score == forste.score == 58
-    assert andre.endring.ny_score == andre.score > 58
+    assert andre.endring.forrige_score == forste.score
+    assert andre.endring.ny_score == andre.score > forste.score
     assert [(e.indeks, e.fra, e.til) for e in andre.endring.endrede] == [
         (sql, "ikke_funnet", "treff")
     ]

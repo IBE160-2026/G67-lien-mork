@@ -9,16 +9,21 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Literal, Protocol, runtime_checkable
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.core.klassifisering import Klassifisert
 
 Skrivemodus = Literal["foresla", "skriv_om"]
 
 
+# Høyst 15 nøkkelord (FR-4). SDK-et legger grensen i skjemaets beskrivelse som et hint til
+# modellen og sjekker den selv når svaret tolkes; JSON-formen på svarene er den samme.
+MAKS_NOKKELORD = 15
+
+
 class NokkelordSvar(BaseModel):
     stillingstittel: str
-    nokkelord: list[str]
+    nokkelord: list[str] = Field(max_length=MAKS_NOKKELORD)
 
 
 class Trinn2Svar(BaseModel):

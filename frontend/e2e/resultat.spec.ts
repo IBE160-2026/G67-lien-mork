@@ -114,19 +114,26 @@ test("alle fem par: score, fliser og grupper følger API-svaret, uten sideveis r
   }
 });
 
-test("Økonomi: ring, fliser 7/1/5, grupper og gapanalyse", async ({ page }) => {
+test("Økonomi: ring, fliser, grupper og gapanalyse følger API-svaret", async ({ page }) => {
+  // Tallene kommer fra de ekte, ferdiginnspilte svarene (story 2.2), ikke fra fasiten.
   const resultat = await analyser(page, "Økonomi");
-  await expect(page.getByRole("img", { name: "Score 58 av 100" })).toBeVisible();
+  const { treff, delvis_treff, ikke_funnet } = resultat.fordeling;
+  await expect(page.getByRole("img", { name: `Score ${resultat.score} av 100` })).toBeVisible();
   await expect(page.getByText(resultat.stillingstittel)).toBeVisible();
 
   const fliser = page.getByRole("list", { name: "Fordeling" }).getByRole("listitem");
-  await expect(fliser.nth(0)).toHaveText(/^7\s*✓ Treff$/);
-  await expect(fliser.nth(1)).toHaveText(/^1\s*◐ Delvis treff$/);
-  await expect(fliser.nth(2)).toHaveText(/^5\s*✕ Ikke funnet$/);
+  await expect(fliser.nth(0)).toHaveText(new RegExp(`^${treff}\\s*✓ Treff$`));
+  await expect(fliser.nth(1)).toHaveText(new RegExp(`^${delvis_treff}\\s*◐ Delvis treff$`));
+  await expect(fliser.nth(2)).toHaveText(new RegExp(`^${ikke_funnet}\\s*✕ Ikke funnet$`));
 
-  await expect(gruppe(page, "treff").locator("summary")).toHaveText(/Treff · 7/);
-  await expect(gruppe(page, "delvis_treff").locator("summary")).toHaveText(/Delvis treff · 1/);
-  await expect(gruppe(page, "ikke_funnet").locator("summary")).toHaveText(/Ikke funnet · 5/);
+  // Forankret i begge ender, så «Treff · 1» ikke godtas når det står «Treff · 15».
+  await expect(gruppe(page, "treff").locator("summary h3")).toHaveText(new RegExp(`^Treff · ${treff}$`));
+  await expect(gruppe(page, "delvis_treff").locator("summary h3")).toHaveText(
+    new RegExp(`^Delvis treff · ${delvis_treff}$`),
+  );
+  await expect(gruppe(page, "ikke_funnet").locator("summary h3")).toHaveText(
+    new RegExp(`^Ikke funnet · ${ikke_funnet}$`),
+  );
   for (const status of ["treff", "delvis_treff", "ikke_funnet"] as const) {
     await expect(gruppe(page, status)).toHaveAttribute("open", "");
   }
@@ -138,7 +145,7 @@ test("Økonomi: ring, fliser 7/1/5, grupper og gapanalyse", async ({ page }) => 
   await expect(page.getByText(FA_NOKKELORD)).toHaveCount(0);
 
   // Ikke funnet-kort har den faste teksten og intet sitat.
-  const budsjettering = gruppe(page, "ikke_funnet").getByRole("listitem").filter({ hasText: "budsjettering" });
+  const budsjettering = gruppe(page, "ikke_funnet").getByRole("listitem").filter({ hasText: /budsjettering/i });
   await expect(budsjettering).toContainText(IKKE_FUNNET_TEKST);
   await expect(budsjettering.locator("mark")).toHaveCount(0);
 
@@ -150,10 +157,16 @@ test("Økonomi: ring, fliser 7/1/5, grupper og gapanalyse", async ({ page }) => 
   const gap = page.locator("section[aria-labelledby=gapanalyse-tittel]");
   await expect(gap.getByRole("heading", { level: 2, name: "Gapanalyse: dette mangler i CV-en" })).toBeVisible();
   const linjer = gap.locator("ol > li");
-  await expect(linjer).toHaveCount(5);
-  await expect(linjer.nth(0)).toContainText("budsjettering");
-  await expect(linjer.nth(0)).toContainText("Annonsen: «");
-  await expect(linjer.nth(4)).toContainText("SQL");
+  const gapTekster = resultat.gap.map((i) => resultat.nokkelord[i].tekst);
+  await expect(linjer).toHaveCount(gapTekster.length);
+  for (const [i, tekst] of gapTekster.entries()) {
+    await expect(linjer.nth(i)).toContainText(tekst);
+    await expect(linjer.nth(i)).toContainText("Annonsen: «");
+  }
+  // Gap som fasiten krever, er med (SM-1 sjekkes fullt ut i backend-testene).
+  expect(gapTekster.map((tekst) => tekst.toLowerCase())).toEqual(
+    expect.arrayContaining(["budsjettering", "sql"]),
+  );
   await expect(page.getByText(INGEN_GAP)).toHaveCount(0);
 });
 
@@ -256,8 +269,11 @@ test("«Kopier gapanalysen» gir ren nummerert tekst og «Kopiert» i to sekunde
   // Utklippstavlen i Windows gir linjeskift tilbake som \r\n.
   const linjer = tekst.split(/\r?\n/);
   expect(linjer).toHaveLength(resultat.gap.length);
-  expect(linjer[0]).toMatch(/^1\. budsjettering – Annonsen: «.+»$/);
-  expect(linjer[4]).toMatch(/^5\. SQL – Annonsen: «.+»$/);
+  const gapTekster = resultat.gap.map((i) => resultat.nokkelord[i].tekst);
+  for (const [i, tekst] of gapTekster.entries()) {
+    expect(linjer[i].startsWith(`${i + 1}. ${tekst} – Annonsen: «`)).toBe(true);
+    expect(linjer[i]).toMatch(/»$/);
+  }
   expect(tekst).not.toMatch(/[<>]/);
 
   await expect(page.getByRole("button", { name: "Kopier gapanalysen" })).toBeVisible({ timeout: 3500 });
@@ -312,18 +328,26 @@ test("nøkkelordkortene ligger i to kolonner på 1280 px og i én på 390 px", a
 });
 
 test("overskriftene: h2 for nøkkelord, h3 for gruppene i summary, h4 for nøkkelordene", async ({ page }) => {
-  await analyser(page, "Økonomi");
-  await expect(gruppe(page, "treff").locator("summary h3")).toHaveText("Treff · 7");
+  const resultat = await analyser(page, "Økonomi");
+  const treff = resultat.fordeling.treff;
+  await expect(gruppe(page, "treff").locator("summary h3")).toHaveText(`Treff · ${treff}`);
   await expect(page.getByRole("heading", { level: 3 })).toHaveCount(3);
-  await expect(gruppe(page, "treff").getByRole("heading", { level: 4 })).toHaveCount(7);
+  await expect(gruppe(page, "treff").getByRole("heading", { level: 4 })).toHaveCount(treff);
 });
 
 test("sitater og annonseutdrag starter etter listemerket", async ({ page }) => {
-  await analyser(page, "Økonomi");
+  const resultat = await analyser(page, "Økonomi");
+  // Innspillingen må ha minst ett gap, og det første må ha et annonseutdrag.
+  expect(resultat.gap.length).toBeGreaterThan(0);
+  const forsteGap = resultat.nokkelord[resultat.gap[0]];
+  expect(forsteGap.annonse_sitat).not.toBeNull();
+  const utdrag = forsteGap.annonse_sitat!.deler.map((del) => del.tekst).join("");
+  // Annonselinjen er et listepunkt («- …»); utdraget tar ikke med listemerket.
+  expect(utdrag).not.toMatch(/^[-•*]\s/);
   const regnskap = gruppe(page, "treff").getByRole("listitem").filter({ has: page.getByRole("heading", { name: "regnskap" }) });
   await expect(regnskap.locator("p").first()).toHaveText(/^«Relevante emner: /);
   await expect(page.locator("section[aria-labelledby=gapanalyse-tittel] ol > li").first()).toContainText(
-    "Annonsen: «Hjelpe til med budsjettering",
+    `Annonsen: «${utdrag}»`,
   );
 });
 

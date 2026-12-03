@@ -2,11 +2,17 @@
 
 import pytest
 
-from app.adapters.sprakmodell.demo_klient import DemoKlient
-from app.adapters.sprakmodell.port import NokkelordSvar, Sprakmodell
+from app.adapters.sprakmodell.anthropic_klient import (
+    MAKS_ORD_PER_NOKKELORD,
+    MAKS_TEGN_PER_NOKKELORD,
+)
+from app.adapters.sprakmodell.demo_klient import DemoKlient, nokkelord_nokkel
+from app.adapters.sprakmodell.port import MAKS_NOKKELORD, NokkelordSvar, Sprakmodell
+from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
 from app.adapters.testsett import Testsett
 from app.core.feilkoder import AppFeil, Feilkode
 from app.core.tekst import kanoniser
+from app.services.analyse import MIN_NOKKELORD
 
 
 @pytest.fixture(scope="module")
@@ -23,21 +29,38 @@ def test_demoklient_oppfyller_porten(demo: DemoKlient):
     assert isinstance(demo, Sprakmodell)
 
 
-def test_kjent_annonse_gir_fasitens_nokkelord(demo: DemoKlient, testsett: Testsett):
+def test_kjent_annonse_gir_innspilt_svar(demo: DemoKlient, testsett: Testsett):
     par = testsett.alle_testpar()[0]
     assert par.id == "01-okonomi"
     svar = demo.hent_nokkelord(par.annonse)
-    assert len(svar.nokkelord) == 13
-    assert svar.nokkelord[:2] == ["Microsoft Excel", "regnskap"]
+    assert svar.stillingstittel
+    assert "Microsoft Excel" in svar.nokkelord
 
 
-def test_alle_testpar_gir_nokkelord_i_tabellrekkefolge(demo: DemoKlient, testsett: Testsett):
+def test_alle_innspilte_svar_har_forventet_form(demo: DemoKlient, testsett: Testsett):
+    """De ekte svarene (story 2.2) har formen i FR-4: 10–15 nøkkelord på 1–3 ord."""
     for par in testsett.alle_testpar():
-        fasit = testsett.les_fasit(par.id)
-        assert demo.hent_nokkelord(par.annonse) == NokkelordSvar(
-            stillingstittel=par.stillingstittel,
-            nokkelord=[nokkelord for nokkelord, _ in fasit.forventet],
-        )
+        data = testsett.les_ferdiginnspilt(PROMPT_VERSJON, nokkelord_nokkel(par.annonse))
+        svar = NokkelordSvar.model_validate(data)
+        assert demo.hent_nokkelord(par.annonse) == svar
+        assert svar.stillingstittel.strip(), par.id
+        assert MIN_NOKKELORD <= len(svar.nokkelord) <= MAKS_NOKKELORD, par.id
+        for nokkelord in svar.nokkelord:
+            assert nokkelord == nokkelord.strip() and nokkelord, par.id
+            assert 1 <= len(nokkelord.split()) <= MAKS_ORD_PER_NOKKELORD, (par.id, nokkelord)
+            assert len(nokkelord) <= MAKS_TEGN_PER_NOKKELORD, (par.id, nokkelord)
+
+
+def test_innspilt_svar_med_feil_form_gir_ugyldig_svar(testsett: Testsett, tmp_path):
+    """Et ødelagt innspilt svar gir `UGYLDIG_SVAR`, ikke en rå pydantic-feil."""
+    par = testsett.alle_testpar()[0]
+    kopi = Testsett(tmp_path)
+    kopi.skriv_ferdiginnspilt(
+        PROMPT_VERSJON, nokkelord_nokkel(par.annonse), {"stillingstittel": "T"}
+    )
+    with pytest.raises(AppFeil) as feil:
+        DemoKlient(kopi).hent_nokkelord(par.annonse)
+    assert feil.value.kode == Feilkode.UGYLDIG_SVAR
 
 
 def test_crlf_annonse_finner_samme_svar(demo: DemoKlient, testsett: Testsett):

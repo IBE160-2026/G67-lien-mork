@@ -12,6 +12,7 @@ from app.logg import LOGGER_NAVN, UKJENT_RUTE
 from app.main import lag_app
 from app.services.analyse import MAKS_ANNONSE, AnalyseService
 from app.services.grenser import IngenGrenser
+from tests.innspilt import innspilte_nokkelord
 from tests.spion import SpionPort
 
 CV_SETNING = "Jeg ledet budsjettarbeidet i Molde kommune fra 2021 til 2024"
@@ -134,8 +135,11 @@ def test_analyse_logger_ingen_tekst(demo_innstillinger: Innstillinger, caplog, c
     assert len(setninger) > 10
     for setning in setninger:
         assert setning not in alt
-    for nokkelord in ("budsjettering", "økonomistyring", "Microsoft Excel"):
-        assert nokkelord not in alt
+    nokkelord = innspilte_nokkelord(Testsett(), par)
+    assert nokkelord
+    alt_smatt = alt.lower()
+    for ord_ in nokkelord:
+        assert ord_.lower() not in alt_smatt, ord_
 
     linjer = [r.getMessage() for r in caplog.records if r.name == LOGGER_NAVN]
     assert any("rute=/api/analyse status=200" in linje for linje in linjer)

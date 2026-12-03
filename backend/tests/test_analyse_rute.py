@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.adapters.sprakmodell.anthropic_klient import AnthropicKlient
-from app.adapters.sprakmodell.demo_klient import DemoKlient
+from app.adapters.sprakmodell.demo_klient import DemoKlient, nokkelord_nokkel
 from app.adapters.sprakmodell.port import NokkelordSvar
 from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
 from app.adapters.testsett import Testpar, Testsett
@@ -15,6 +15,7 @@ from app.core.feilkoder import AppFeil, Feilkode
 from app.main import lag_app
 from app.services.analyse import MAKS_ANNONSE, AnalyseService
 from app.services.grenser import IngenGrenser
+from tests.innspilt import sjekk_analyse
 from tests.spion import SpionPort, TellendeGrenser
 
 NOKLER = {
@@ -72,33 +73,24 @@ def _feil(svar, status: int, kode: str, felt: str | None = None, detaljer=None) 
     assert svar.json() == {"feil": [{"kode": kode, "felt": felt, "detaljer": detaljer}]}
 
 
-def test_testpar_01(klient: TestClient, okonomi: Testpar):
+def test_testpar_01(klient: TestClient, okonomi: Testpar, testsett: Testsett):
     svar = klient.post("/api/analyse", json={"cv": okonomi.cv, "annonse": okonomi.annonse})
     assert svar.status_code == 200
     data = svar.json()
     assert set(data) == NOKLER
-    assert data["score"] == 58
     assert data["sprak"] == "nb"
-    assert data["stillingstittel"] == okonomi.stillingstittel
-    assert len(data["nokkelord"]) == 13
-    assert data["fordeling"] == {"treff": 7, "delvis_treff": 1, "ikke_funnet": 5}
-    assert [data["nokkelord"][i]["tekst"] for i in data["gap"]] == [
-        "budsjettering",
-        "økonomistyring",
-        "fakturering",
-        "Power BI",
-        "SQL",
-    ]
-    excel = data["nokkelord"][0]
+    innspilt = testsett.les_ferdiginnspilt(PROMPT_VERSJON, nokkelord_nokkel(okonomi.annonse))
+    assert innspilt is not None
+    assert data["stillingstittel"] == innspilt["stillingstittel"]
+    sjekk_analyse(data, testsett, okonomi)
+    excel = next(n for n in data["nokkelord"] if n["tekst"] == "Microsoft Excel")
     assert set(excel) == {"indeks", "tekst", "klassifisering", "sitat", "synonym", "annonse_sitat"}
-    assert excel["indeks"] == 0
     assert excel["klassifisering"] == "delvis_treff"
     assert excel["synonym"] == "Excel"
     assert {"tekst": "Excel", "uthevet": True} in excel["sitat"]["deler"]
     assert {"tekst": "Microsoft Excel", "uthevet": True} in excel["annonse_sitat"]["deler"]
-    sql = data["nokkelord"][12]
+    sql = next(n for n in data["nokkelord"] if n["tekst"] == "SQL")
     assert (sql["klassifisering"], sql["sitat"], sql["synonym"]) == ("ikke_funnet", None, None)
-    assert data["merknader"] == []
     assert data["nokkelord_gjenbrukt"] is False
     assert data["trinn2_tilgjengelig"] is False
     assert data["endring"] is None
@@ -128,7 +120,8 @@ def test_tekstene_kanoniseres_og_gis_tilbake(klient: TestClient, okonomi: Testpa
     assert svar.status_code == 200
     data = svar.json()
     assert (data["cv"], data["annonse"]) == (okonomi.cv, okonomi.annonse)
-    assert data["score"] == 58
+    vanlig = klient.post("/api/analyse", json={"cv": okonomi.cv, "annonse": okonomi.annonse})
+    assert data["score"] == vanlig.json()["score"]
 
 
 def test_ulike_sprak(demo_innstillinger, spion, okonomi, informatikk):
@@ -206,7 +199,7 @@ def test_gjenbruk_forfalsket_liste_og_soppeltoken(spion_klient, spion, okonomi):
         },
     ).json()
     assert svar["nokkelord_gjenbrukt"] is False
-    assert svar["nokkelord"][0]["tekst"] == "Microsoft Excel"
+    assert svar["nokkelord"][0]["tekst"] == liste[0] != "Microsoft Word"
     assert len(spion.kall) == 2
 
     soppel = spion_klient.post(
@@ -241,7 +234,7 @@ def test_forrige_cv_gir_endring(klient: TestClient, okonomi: Testpar):
     data = svar.json()
     assert data["nokkelord_gjenbrukt"] is True
     endring = data["endring"]
-    assert endring["forrige_score"] == 58 < endring["ny_score"] == data["score"]
+    assert endring["forrige_score"] == forste["score"] < endring["ny_score"] == data["score"]
     assert endring["endrede"] == [{"indeks": sql, "fra": "ikke_funnet", "til": "treff"}]
 
 
@@ -302,7 +295,7 @@ def test_porten_far_bare_annonsen_gjennom_ruten(spion_klient, spion, okonomi):
 
 
 def test_normal_modus_bruker_anthropic_klient(
-    gyldig_miljo, tom_env_fil, okonomi, testsett, monkeypatch
+    gyldig_miljo, tom_env_fil, okonomi, testsett, monkeypatch, klient
 ):
     """Normal modus bygger `AnthropicKlient`; her med en stubb, så ingen nettverkskall gjøres."""
     import app.main as main_modul
@@ -330,11 +323,12 @@ def test_normal_modus_bruker_anthropic_klient(
 
     status = k.get("/api/status").json()
     assert status["demomodus"] is False
-    assert status["prompt_versjon"] == PROMPT_VERSJON == "2"
+    assert status["prompt_versjon"] == PROMPT_VERSJON == "6"
 
     svar = k.post("/api/analyse", json={"cv": okonomi.cv, "annonse": okonomi.annonse})
     assert svar.status_code == 200
-    assert svar.json()["score"] == 58
+    demo = klient.post("/api/analyse", json={"cv": okonomi.cv, "annonse": okonomi.annonse})
+    assert svar.json()["score"] == demo.json()["score"]
     assert svar.json()["trinn2_tilgjengelig"] is True
     assert app.state.sprakmodell.kall == [okonomi.annonse]
 

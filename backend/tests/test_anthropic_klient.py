@@ -21,11 +21,14 @@ import app.main as main_modul
 from app.adapters.sprakmodell.anthropic_klient import (
     BASE_URL,
     INNSATS_NOKKELORD,
+    MAKS_TEGN_PER_NOKKELORD,
     MAKS_TOKENS_NOKKELORD,
     AnthropicKlient,
 )
-from app.adapters.sprakmodell.port import NokkelordSvar
-from app.adapters.sprakmodell.prompter import PROMPT_VERSJON, nokkelord as prompt
+from app.adapters.sprakmodell.port import MAKS_NOKKELORD, NokkelordSvar
+from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
+from app.adapters.sprakmodell.prompter import nokkelord as prompt
+from app.adapters.testsett import Testsett
 from app.config import MODELL, les_innstillinger
 from app.core.feilkoder import AppFeil, Feilkode
 from app.main import lag_app
@@ -85,7 +88,11 @@ def _svar(parsed: NokkelordSvar | None, stop_reason: str = "end_turn") -> Simple
 
 
 def _ok(nokkelord: list[str] | None = None, tittel: str = "X") -> NokkelordSvar:
-    return NokkelordSvar(stillingstittel=tittel, nokkelord=TOLV if nokkelord is None else nokkelord)
+    # `model_construct` hopper over valideringen, så også svar SDK-et ellers ville stoppet
+    # (f.eks. 16 nøkkelord) kan gis til adapterens egen formkontroll.
+    return NokkelordSvar.model_construct(
+        stillingstittel=tittel, nokkelord=TOLV if nokkelord is None else nokkelord
+    )
 
 
 def _klient(*utfall: Any) -> tuple[AnthropicKlient, FalskKlient]:
@@ -314,6 +321,62 @@ def test_ekte_sdk_mot_falsk_transport():
     assert not kropp.get("stream")
 
 
+def test_skjemaet_har_grensen_pa_15_nokkelord():
+    """`max_length=15` endrer ikke JSON-formen; SDK-et sender grensen som et hint i skjemaet."""
+    foresporsler: list[dict[str, Any]] = []
+    innhold = {"stillingstittel": "T", "nokkelord": ["Excel"]}
+    sdk = _sdk_mot(json.dumps(innhold), foresporsler)
+    AnthropicKlient(api_key=NOKKEL, modell=MODELL, klient=sdk).hent_nokkelord(ANNONSE)
+    skjema = foresporsler[0]["output_config"]["format"]["schema"]
+    assert set(skjema["properties"]) == {"stillingstittel", "nokkelord"}
+    nokkelord = skjema["properties"]["nokkelord"]
+    assert nokkelord["type"] == "array"
+    # Pydantic-skjemaet har grensen; SDK-et flytter den til beskrivelsen før sending.
+    assert NokkelordSvar.model_json_schema()["properties"]["nokkelord"]["maxItems"] == 15
+    assert MAKS_NOKKELORD == 15
+    assert nokkelord["description"] == "{maxItems: 15}"
+    assert NokkelordSvar(**innhold).model_dump() == innhold
+
+
+def test_ekte_sdk_16_nokkelord_gir_ugyldig_svar_og_melding_om_avvist_svar():
+    foresporsler: list[dict[str, Any]] = []
+    seksten = [f"ord{i}" for i in range(16)]
+    sdk = _sdk_mot(json.dumps({"stillingstittel": "T", "nokkelord": seksten}), foresporsler)
+    avvist: list[tuple[str, list[str]]] = []
+    port = AnthropicKlient(
+        api_key=NOKKEL,
+        modell=MODELL,
+        klient=sdk,
+        ved_avvist_svar=lambda arsak, liste: avvist.append((arsak, liste)),
+    )
+    assert _feilkode(port) == Feilkode.UGYLDIG_SVAR
+    assert avvist == [("for_mange", seksten)]
+
+
+@pytest.mark.parametrize(
+    ("utfall", "arsak"),
+    [
+        (_svar(_ok([*TOLV[:11], "god erfaring med prosjektledelse i team"])), "for_lang"),
+        (_svar(_ok([*TOLV[:11], "x" * (MAKS_TEGN_PER_NOKKELORD + 1)])), "for_lang"),
+        (_svar(_ok([*TOLV, "a", "b", "c", "d"])), "for_mange"),
+        (_svar(_ok(tittel="  ")), "tom_tittel"),
+        (_svar(_ok([*TOLV[:11], "  "])), "tomt_nokkelord"),
+        (json.JSONDecodeError("feil", "doc", 0), "tolkefeil"),
+    ],
+    ids=["for-mange-ord", "for-mange-tegn", "16-nokkelord", "tom-tittel", "tomt", "tolkefeil"],
+)
+def test_avvist_svar_meldes_med_arsak(utfall, arsak):
+    avvist: list[tuple[str, list[str]]] = []
+    port = AnthropicKlient(
+        api_key=NOKKEL,
+        modell=MODELL,
+        klient=FalskKlient(utfall),
+        ved_avvist_svar=lambda a, liste: avvist.append((a, liste)),
+    )
+    assert _feilkode(port) == Feilkode.UGYLDIG_SVAR
+    assert [a for a, _ in avvist] == [arsak]
+
+
 @pytest.mark.parametrize("tekst", TOLKEFEIL)
 def test_ekte_sdk_tolkefeil_gir_ugyldig_svar(tekst: str):
     foresporsler: list[dict[str, Any]] = []
@@ -326,7 +389,7 @@ def test_ekte_sdk_tolkefeil_gir_ugyldig_svar(tekst: str):
 
 
 def test_promptmalen():
-    assert PROMPT_VERSJON == "2"
+    assert PROMPT_VERSJON == "6"
     melding = prompt.lag_brukermelding(ANNONSE)
     assert ANNONSE in melding
     system = prompt.SYSTEM.lower()
@@ -339,8 +402,50 @@ def test_promptmalen():
         "duplikat",
         "høyst 15 nøkkelord",
         "høyst 60 tegn",
+        "gi aldri flere enn 15 nøkkelord",
+        "de 15 viktigste",
+        "oversett aldri",
+        "annonsens eget språk",
+        "høyst tre ord",
     ):
         assert del_ in system
+
+
+@pytest.mark.parametrize("sprak", [None, "de", ""])
+def test_ukjent_sprakkode_gir_ingen_spraklinje(sprak):
+    melding = prompt.lag_brukermelding(ANNONSE, sprak)
+    assert melding == prompt.lag_brukermelding(ANNONSE)
+    assert not any(linje in melding for linje in prompt.SPRAKLINJE.values())
+
+
+@pytest.mark.parametrize(
+    ("testpar_id", "sprak", "linje"),
+    [
+        ("01-okonomi", "nb", "Annonsen er på norsk."),
+        ("04-ingenior", "en", "Annonsen er på engelsk."),
+    ],
+)
+def test_brukermeldingen_sier_annonsens_sprak(testpar_id, sprak, linje):
+    """FR-4: språket avgjøres i kode (`core.sprak`) og står i brukermeldingen, så
+    nøkkelordene ikke oversettes."""
+    par = next(p for p in Testsett().alle_testpar() if p.id == testpar_id)
+    port, falsk = _klient(_svar(_ok()))
+    port.hent_nokkelord(par.annonse)
+    innhold = falsk.kall[0]["messages"][0]["content"]
+    assert innhold == prompt.lag_brukermelding(par.annonse, sprak)
+    assert linje in innhold
+    assert prompt.SPRAKLINJE[sprak] in innhold
+    assert innhold.index(linje) < innhold.index("<stillingsannonse>")
+    # Andre språks linje står ikke der.
+    annet = "en" if sprak == "nb" else "nb"
+    assert prompt.SPRAKLINJE[annet] not in innhold
+
+
+def test_kort_annonse_gir_ingen_spraklinje():
+    port, falsk = _klient(_svar(_ok()))
+    port.hent_nokkelord(ANNONSE)
+    innhold = falsk.kall[0]["messages"][0]["content"]
+    assert not any(linje in innhold for linje in prompt.SPRAKLINJE.values())
 
 
 def test_annonsen_kan_ikke_lukke_taggen():
@@ -379,7 +484,7 @@ def test_ruten_nytt_forsok_etter_ugyldig_svar(demo_innstillinger, okonomi):
     # Bare annonsen gikk ut, aldri CV-en (NFR-11).
     for kall in falsk.kall:
         assert kall["messages"] == [
-            {"role": "user", "content": prompt.lag_brukermelding(okonomi.annonse)}
+            {"role": "user", "content": prompt.lag_brukermelding(okonomi.annonse, "nb")}
         ]
     sendt = json.dumps(falsk.kall, default=str, ensure_ascii=False)
     cv_linjer = [

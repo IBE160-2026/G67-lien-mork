@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from pydantic import ValidationError
+
 from app.adapters.sprakmodell.port import NokkelordSvar, Skrivemodus, Trinn2Svar
 from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
 from app.adapters.testsett import Testsett
@@ -37,7 +39,11 @@ class DemoKlient:
         )
         if data is None:
             raise AppFeil(Feilkode.BARE_TESTPAR, felt="annonse")
-        return NokkelordSvar.model_validate(data)
+        try:
+            return NokkelordSvar.model_validate(data)
+        except ValidationError:
+            # Et innspilt svar med feil form regnes som et svar uten forventet form.
+            raise AppFeil(Feilkode.UGYLDIG_SVAR) from None
 
     def _trinn2(self, skrivemodus: str, annonse: str, cv: str) -> dict | None:
         return self._testsett.les_ferdiginnspilt(

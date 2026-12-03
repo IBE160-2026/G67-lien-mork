@@ -46,7 +46,12 @@ test("et testpar analyseres gjennom Next.js", async ({ request }) => {
   expect(svar.status()).toBe(200);
   const analyse = await svar.json();
   expect(typeof analyse.score).toBe("number");
-  expect(analyse.score).toBe(58);
+  // Svarene er spilt inn fra Claude (story 2.2), så scoren er ikke et fast tall her.
+  expect(Number.isInteger(analyse.score)).toBe(true);
+  expect(analyse.score).toBeGreaterThanOrEqual(0);
+  expect(analyse.score).toBeLessThanOrEqual(100);
+  const { treff, delvis_treff, ikke_funnet } = analyse.fordeling;
+  expect(treff + delvis_treff + ikke_funnet).toBe(analyse.nokkelord.length);
 });
 
 test("ukjent API-rute følger feilkontrakten gjennom Next.js", async ({ request }) => {

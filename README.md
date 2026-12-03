@@ -113,6 +113,8 @@ I normal modus henter appen nøkkelord fra Claude. Da trenger du egne nøkler i 
   uv run --directory backend python -c "import secrets; print(secrets.token_urlsafe(48))"
   ```
 
+Med `DEMO_MODE=false` og en nøkkel i `.env` bruker `npm run dev` Claude til å hente nøkkelordene.
+
 Mangler en av verdiene, eller er en av dem ugyldig, nekter appen å starte og sier hva som mangler. Del aldri `.env`; den står i `.gitignore` og skal ikke inn i Git.
 
 ## Demokonto

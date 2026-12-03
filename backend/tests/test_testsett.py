@@ -101,11 +101,15 @@ def test_ferdiginnspilt_nokkelordsvar_finnes(testsett: Testsett, testpar_id: str
 
 
 def test_ingen_foreldrelose_svarfiler(testsett: Testsett):
-    """Svarmappa har nøyaktig ett nøkkelordsvar per testpar og ingen andre filer."""
-    mappe = TESTDATA / FERDIGINNSPILT / PROMPT_VERSJON
+    """Svarmappa har nøyaktig ett nøkkelordsvar per testpar, `KONTROLL.md` og ingen andre filer.
+
+    Bare den gjeldende promptversjonen har svar; eldre mapper slettes ved ny innspilling."""
+    rot = TESTDATA / FERDIGINNSPILT
+    assert [m.name for m in rot.iterdir()] == [PROMPT_VERSJON]
+    mappe = rot / PROMPT_VERSJON
     filer = {fil.name for fil in mappe.iterdir()}
     forventet = {f"{nokkelord_nokkel(p.annonse)}.json" for p in testsett.alle_testpar()}
-    assert filer == forventet
+    assert filer == forventet | {"KONTROLL.md"}
 
 
 def test_skriv_og_les_ferdiginnspilt(tmp_path: Path):
