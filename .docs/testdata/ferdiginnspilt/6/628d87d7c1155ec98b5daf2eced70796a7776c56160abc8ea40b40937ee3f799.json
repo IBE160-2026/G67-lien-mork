@@ -1,0 +1,80 @@
+{
+  "forslag": [
+    {
+      "nokkelord_indeks": 0,
+      "sitat": "Ledet timer med klasseledelse som tema i veiledning",
+      "rad": "Skriv konkret hva du gjorde med klasseledelse i praksis, for eksempel rutiner eller hvordan du håndterte en klasse på 24 elever. Det viser at annonsens første arbeidsoppgave er kjent for deg."
+    },
+    {
+      "nokkelord_indeks": 1,
+      "sitat": "Planla undervisning etter læreplanen og skrev ukeplaner",
+      "rad": "Bruk annonsens ord «læreplan» og nevn gjerne fagfornyelsen hvis du har jobbet med den i praksis. Det knytter planleggingen din direkte til stillingens krav."
+    },
+    {
+      "nokkelord_indeks": 3,
+      "sitat": "Fag: norsk, samfunnsfag og matematikkdidaktikk",
+      "rad": "Nevn hvilke matematikkemner eller -metoder du har arbeidet med, og om du har undervist i matematikk i praksis. Annonsen søker en lærer som underviser i matematikk."
+    },
+    {
+      "nokkelord_indeks": 5,
+      "sitat": "Tilpasset opplæring for to elever som trengte ekstra utfordringer",
+      "rad": "Bruk annonsens begrep «tilpasset opplæring» og beskriv kort hva du gjorde for å tilpasse. Det gjør erfaringen lettere å kjenne igjen for arbeidsgiveren."
+    },
+    {
+      "nokkelord_indeks": 9,
+      "sitat": "Gjennomførte elevsamtaler og ga vurderinger underveis",
+      "rad": "Legg til hva vurderingene dine handlet om og hvordan de ble brukt videre, gjerne med ordet «vurdering». Annonsen nevner vurdering og utviklingssamtaler."
+    },
+    {
+      "nokkelord_indeks": 10,
+      "sitat": "Hadde foreldresamarbeid gjennom foreldremøte og meldinger",
+      "rad": "Beskriv hva foreldresamarbeidet besto av, for eksempel hvordan du holdt kontakt med foreldre. Annonsen legger vekt på foreldremøter og daglig dialog."
+    },
+    {
+      "nokkelord_indeks": 11,
+      "sitat": "Brukte digitale verktøy som Showbie og Kahoot i undervisningen",
+      "rad": "Nevn hvordan verktøyene ble brukt til læring i klassen, ikke bare hvilke de er. Det viser at du kan bruke digitale verktøy i undervisningen slik annonsen ber om."
+    },
+    {
+      "nokkelord_indeks": 13,
+      "sitat": "Daglig oppfølging av barn og samarbeid med lærerne",
+      "rad": "Konkretiser samarbeidet, for eksempel med hvilke lærere eller i hvilke situasjoner, og bruk ordet «samarbeid». Annonsen vektlegger samarbeid i et trinnteam."
+    }
+  ],
+  "brevdisposisjon": {
+    "innledning": [
+      "Brevet kan åpne med at du søker vikariatet som lærer på 1.–7. trinn og hvilken utdanning du har.",
+      "Du kan nevne at du er lærerstudent på siste år ved grunnskolelærerutdanningen og at du søker oppstart i august."
+    ],
+    "motivasjon": [
+      "Du kan forklare hvorfor du vil jobbe på mellomtrinnet på Lysbakken skole og i et trinnteam som planlegger og vurderer sammen.",
+      "Du kan vise at et stabilt og trygt lærermiljø er viktig for deg og at du ønsker å bidra i det."
+    ],
+    "relevant_erfaring": [
+      {
+        "tekst": "Ta med erfaring fra praksis på 5. trinn, der du jobbet med klasseledelse, planlegging etter læreplanen og tilpasset opplæring.",
+        "sitater": [
+          "Ledet timer med klasseledelse som tema i veiledning",
+          "Tilpasset opplæring for to elever som trengte ekstra utfordringer"
+        ]
+      },
+      {
+        "tekst": "Vis hvordan du arbeidet med vurdering og foreldresamarbeid i praksis.",
+        "sitater": [
+          "Gjennomførte elevsamtaler og ga vurderinger underveis",
+          "Hadde foreldresamarbeid gjennom foreldremøte og meldinger"
+        ]
+      },
+      {
+        "tekst": "Fortell om arbeidet som assistent i skolefritidsordningen, med oppfølging av barn og samarbeid med lærere og pedagogisk-psykologisk tjeneste.",
+        "sitater": [
+          "Daglig oppfølging av barn og samarbeid med lærerne",
+          "Samarbeid med pedagogisk-psykologisk tjeneste i et enkelttilfelle sammen med inspektør"
+        ]
+      }
+    ],
+    "avslutning": [
+      "Avslutt med at du gjerne vil bli kjent på en samtale og bidra i trinnteamet på Lysbakken skole."
+    ]
+  }
+}

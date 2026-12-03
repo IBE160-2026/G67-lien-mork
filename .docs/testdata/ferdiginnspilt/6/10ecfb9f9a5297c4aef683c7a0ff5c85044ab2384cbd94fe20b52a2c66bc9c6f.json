@@ -1,0 +1,84 @@
+{
+  "forslag": [
+    {
+      "nokkelord_indeks": 0,
+      "sitat": "Python, JS, HTML, CSS",
+      "rad": "Write out JavaScript in full in your skills list, since the advert uses that term. Keep JS in brackets if you like, for example \"JavaScript (JS)\", so both an automated screen and a reader will match it."
+    },
+    {
+      "nokkelord_indeks": 2,
+      "sitat": "Built the front end with React and a small Node.js backend",
+      "rad": "React is already visible, so state the outcome too. For example, say which features you built with React and how many users or screens they covered. This shows the hands-on front-end work the role asks for."
+    },
+    {
+      "nokkelord_indeks": 3,
+      "sitat": "Designed and documented REST APIs for events and registrations",
+      "rad": "Name one or two endpoints you designed and what they returned. This makes the REST API experience concrete and close to the Python API work in the advert."
+    },
+    {
+      "nokkelord_indeks": 4,
+      "sitat": "Helped first-year students with Python exercises in weekly lab sessions",
+      "rad": "If you wrote any Python code beyond teaching exercises, such as scripts or API handlers, add a bullet for it. The advert asks for Python API development, and teaching alone does not show that."
+    },
+    {
+      "nokkelord_indeks": 9,
+      "sitat": "Worked in two-week sprints following Agile practices",
+      "rad": "Name the Agile practices you used, such as sprint planning, stand-ups or retrospectives. The advert lists these, so naming them shows you already know the workflow."
+    },
+    {
+      "nokkelord_indeks": 10,
+      "sitat": "Used Git and pull requests in a team of five",
+      "rad": "Add what you did with Git, such as reviewing pull requests or resolving merge conflicts. This shows practical use beyond basic familiarity."
+    },
+    {
+      "nokkelord_indeks": 12,
+      "sitat": "Good teamwork and communication",
+      "rad": "Back up teamwork with a concrete example from the Campus Events project, such as how you split tasks or handled feedback. A specific example is more convincing than a general claim."
+    },
+    {
+      "nokkelord_indeks": 14,
+      "sitat": "Norwegian (native), English (fluent)",
+      "rad": "Since the advert asks you to write fluently in English, consider adding a short line about English writing, such as documentation or the thesis, to show it is used in practice."
+    }
+  ],
+  "brevdisposisjon": {
+    "innledning": [
+      "Open by stating that you are a third-year Informatics student at NTNU applying for the summer internship in Trondheim.",
+      "Mention the Campus Events project in one sentence to show you have already built web features."
+    ],
+    "motivasjon": [
+      "Explain that Fjordtech's work on web tools for the shipping industry and the chance to see your code used by customers interests you.",
+      "Say you want to learn from experienced developers in a product team over ten weeks."
+    ],
+    "relevant_erfaring": [
+      {
+        "tekst": "Describe the front-end work on the Campus Events app, built with React and a Node.js backend, and what you contributed to it.",
+        "sitater": [
+          "Built the front end with React and a small Node.js backend"
+        ]
+      },
+      {
+        "tekst": "Describe the REST APIs you designed and documented for events and registrations, and link this to the API work in the internship.",
+        "sitater": [
+          "Designed and documented REST APIs for events and registrations"
+        ]
+      },
+      {
+        "tekst": "Describe your Python experience from teaching first-year students, and mention any Python code you have written.",
+        "sitater": [
+          "Helped first-year students with Python exercises in weekly lab sessions"
+        ]
+      },
+      {
+        "tekst": "Describe working in a team of five with Git, pull requests and two-week Agile sprints.",
+        "sitater": [
+          "Used Git and pull requests in a team of five",
+          "Worked in two-week sprints following Agile practices"
+        ]
+      }
+    ],
+    "avslutning": [
+      "Close by thanking the reader for considering your application and say you look forward to discussing the role further."
+    ]
+  }
+}

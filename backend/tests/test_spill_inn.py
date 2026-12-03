@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from app.adapters.sprakmodell.demo_klient import nokkelord_nokkel
-from app.adapters.sprakmodell.port import MAKS_NOKKELORD, NokkelordSvar
+from app.adapters.sprakmodell.demo_klient import DemoKlient, generer_nokkel, nokkelord_nokkel
+from app.adapters.sprakmodell.port import MAKS_NOKKELORD, ForeslaSvar, NokkelordSvar
 from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
 from app.adapters.testsett import FERDIGINNSPILT, TESTDATA, Testsett
 from app.core.feilkoder import AppFeil, Feilkode
@@ -210,3 +210,120 @@ def test_ekte_klient_far_meldingen_om_avviste_svar(miljo, tom_env_fil):
 
     port = spill_inn._lag_anthropic_klient(les_innstillinger(miljo=miljo, env_fil=tom_env_fil))
     assert port._ved_avvist_svar is spill_inn.meld_avvist_svar
+
+
+# --- --trinn2 foresla ----------------------------------------------------------------------
+
+
+class FalskGenerer:
+    """Svarer med det innspilte Foreslå-svaret for testparet; kaster først `feil` / falske svar."""
+
+    def __init__(self, feil: list[AppFeil | str] | None = None) -> None:
+        self.feil = list(feil or [])
+        self.kall: list[tuple[str, str, str, int]] = []
+        self.ekte = DemoKlient(Testsett())
+
+    def generer(self, skrivemodus, cv, annonse, klassifiserte):
+        self.kall.append((skrivemodus, cv, annonse, len(klassifiserte)))
+        svar = self.ekte.generer(skrivemodus, cv, annonse, klassifiserte)
+        if self.feil:
+            neste = self.feil.pop(0)
+            if isinstance(neste, AppFeil):
+                raise neste
+            data = svar.model_dump()
+            data["forslag"][0]["sitat"] = neste
+            return ForeslaSvar.model_validate(data)
+        return svar
+
+
+@pytest.fixture
+def kopi_med_nokkelord(kopi: Testsett) -> Testsett:
+    """Testparene med de innspilte nøkkelordsvarene, men uten Foreslå-svar."""
+    ekte = Testsett()
+    for par in ekte.alle_testpar():
+        nokkel = nokkelord_nokkel(par.annonse)
+        data = ekte.les_ferdiginnspilt(PROMPT_VERSJON, nokkel)
+        assert data is not None
+        kopi.skriv_ferdiginnspilt(PROMPT_VERSJON, nokkel, data)
+    return kopi
+
+
+def test_trinn2_spiller_inn_foresla_for_alle_testpar(kopi_med_nokkelord, miljo, tom_env_fil, capsys):
+    klient = FalskGenerer()
+    assert _kjor(["--trinn2", "foresla"], miljo, tom_env_fil, kopi_med_nokkelord, klient) == 0
+    alle = kopi_med_nokkelord.alle_testpar()
+    assert [k[0] for k in klient.kall] == ["foresla"] * 5
+    assert all(antall >= 10 for *_, antall in klient.kall)  # klassifiserte nøkkelord
+    for par in alle:
+        data = kopi_med_nokkelord.les_ferdiginnspilt(
+            PROMPT_VERSJON, generer_nokkel("foresla", par.annonse, par.cv)
+        )
+        assert data is not None
+        assert ForeslaSvar.model_validate(data) == klient.ekte.generer(
+            "foresla", par.cv, par.annonse, []
+        )
+    ut = capsys.readouterr()
+    assert "01-okonomi: " in ut.out and "etter kontrollen" in ut.out and "sitater ordrett" in ut.out
+    # Ingen CV-tekst i utskriften.
+    for par in alle:
+        for linje in (x for x in par.cv.split("\n") if len(x) > 25):
+            assert linje not in ut.out + ut.err
+
+
+def test_trinn2_nytt_forsok_ved_feilet_sitatkontroll(kopi_med_nokkelord, miljo, tom_env_fil, capsys):
+    klient = FalskGenerer(feil=["Dette står ikke i CV-en."])
+    argv = ["--trinn2", "foresla", "--bare", "01-okonomi"]
+    assert _kjor(argv, miljo, tom_env_fil, kopi_med_nokkelord, klient) == 0
+    assert len(klient.kall) == 2
+    assert "2 forsøk: SITATKONTROLL_FEILET" in capsys.readouterr().out
+
+
+def test_trinn2_feilet_sitatkontroll_to_ganger_stopper(kopi_med_nokkelord, miljo, tom_env_fil, capsys):
+    klient = FalskGenerer(feil=["Finnes ikke.", AppFeil(Feilkode.UGYLDIG_SVAR)])
+    assert _kjor(["--trinn2", "foresla"], miljo, tom_env_fil, kopi_med_nokkelord, klient) == 1
+    assert len(klient.kall) == 2
+    par = kopi_med_nokkelord.alle_testpar()[0]
+    assert (
+        kopi_med_nokkelord.les_ferdiginnspilt(
+            PROMPT_VERSJON, generer_nokkel("foresla", par.annonse, par.cv)
+        )
+        is None
+    )
+    err = capsys.readouterr().err
+    assert "UGYLDIG_SVAR (SITATKONTROLL_FEILET, UGYLDIG_SVAR)" in err
+
+
+def test_trinn2_tidsavbrudd_stopper_uten_nytt_forsok(kopi_med_nokkelord, miljo, tom_env_fil, capsys):
+    klient = FalskGenerer(feil=[AppFeil(Feilkode.TIDSAVBRUDD)])
+    assert _kjor(["--trinn2", "foresla"], miljo, tom_env_fil, kopi_med_nokkelord, klient) == 1
+    assert len(klient.kall) == 1
+    assert "TIDSAVBRUDD" in capsys.readouterr().err
+
+
+def test_trinn2_krever_innspilte_nokkelord(kopi, miljo, tom_env_fil, capsys):
+    klient = FalskGenerer()
+    assert _kjor(["--trinn2", "foresla"], miljo, tom_env_fil, kopi, klient) == 1
+    assert klient.kall == []
+    assert "BARE_TESTPAR" in capsys.readouterr().err
+
+
+def test_trinn2_ukjent_skrivemodus_avvises(kopi_med_nokkelord, miljo, tom_env_fil):
+    with pytest.raises(SystemExit):
+        _kjor(["--trinn2", "tone"], miljo, tom_env_fil, kopi_med_nokkelord, FalskGenerer())
+
+
+def test_trinn2_feil_i_klassifiseringen_gir_kontrollert_stopp(
+    kopi_med_nokkelord, miljo, tom_env_fil, capsys, monkeypatch
+):
+    from app.services.analyse import AnalyseService
+
+    def feiler(self, **kwargs):
+        raise AppFeil(Feilkode.NOKKELORD_UGYLDIG)
+
+    monkeypatch.setattr(AnalyseService, "klassifiser_med_token", feiler)
+    klient = FalskGenerer()
+    assert _kjor(["--trinn2", "foresla"], miljo, tom_env_fil, kopi_med_nokkelord, klient) == 1
+    assert klient.kall == []
+    err = capsys.readouterr().err
+    assert "analysen feilet med NOKKELORD_UGYLDIG" in err
+    assert "Innspillingen er stoppet" in err

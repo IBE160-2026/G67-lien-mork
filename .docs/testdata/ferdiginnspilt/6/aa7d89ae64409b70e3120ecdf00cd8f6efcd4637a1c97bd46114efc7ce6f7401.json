@@ -1,0 +1,80 @@
+{
+  "forslag": [
+    {
+      "nokkelord_indeks": 0,
+      "sitat": "Student, Bachelor i økonomi og administrasjon (siste år), Bergen",
+      "rad": "Regnskap er et sentralt ord i annonsen, men CV-en viser det bare indirekte. Legg til en linje under utdanningen som beskriver regnskapsrelevante oppgaver, for eksempel fra emnet grunnleggende regnskap, slik at arbeidsgiveren ser kompetansen tydelig."
+    },
+    {
+      "nokkelord_indeks": 9,
+      "sitat": "Excel (formler, pivottabeller, diagrammer)",
+      "rad": "Annonsen krever god kjennskap til Microsoft Excel. Skriv det fulle navnet «Microsoft Excel» i stedet for bare «Excel», og nevn gjerne et konkret eksempel på bruk, slik at ferdigheten blir lettere å finne og vurdere."
+    },
+    {
+      "nokkelord_indeks": 5,
+      "sitat": "Dataanalyse av utvalgsdata i seminaroppgaver",
+      "rad": "Dataanalyse er et hovedpunkt i stillingen. Bruk annonsens ord og beskriv hva analysen gikk ut på og hvilke verktøy eller metoder du brukte, for eksempel hvordan du analyserte salgstall eller datasett i seminaroppgaver."
+    },
+    {
+      "nokkelord_indeks": 7,
+      "sitat": "Holdt presentasjoner for over hundre studenter og sponsorer",
+      "rad": "Presentasjon er en del av arbeidsoppgavene, og CV-en har konkret erfaring med det. Dra gjerne frem dette i starten av erfaringsseksjonen, og beskriv kort hva presentasjonene handlet om."
+    },
+    {
+      "nokkelord_indeks": 11,
+      "sitat": "God teamfølelse med fast samarbeid i en gruppe på åtte ansatte",
+      "rad": "Samarbeid står sentralt i annonsen. Skriv konkret hva du gjorde i samarbeidet, for eksempel i kassaoppgjør eller varemottak, så det blir tydeligere hvordan du samarbeider."
+    },
+    {
+      "nokkelord_indeks": 12,
+      "sitat": "Daglig kundeservice og oppfølging av reklamasjoner",
+      "rad": "Kundeservice er nevnt i annonsen og CV-en har god dokumentasjon på det. Bruk annonsens begrep «kundeservice» og knytt det til oppfølging og dialog med kunder, som stillingen ber om."
+    },
+    {
+      "nokkelord_indeks": 8,
+      "sitat": "Bachelor i økonomi og administrasjon, Handelshøyskolen i Bergen, 2023–2026",
+      "rad": "Utdanningen samsvarer med kravet i annonsen. Nevn i CV-en at du er på siste studieår, og legg gjerne til en kort linje om hvilke emner som er mest relevante for budsjettering og økonomistyring."
+    },
+    {
+      "nokkelord_indeks": 13,
+      "sitat": "Norsk (morsmål) og engelsk (flytende)",
+      "rad": "Språkkravene i annonsen er oppfylt. Behold denne linjen, og vurder å nevne språkferdighetene også i søknadsbrevet med et kort eksempel på bruk av engelsk i arbeid eller studier."
+    }
+  ],
+  "brevdisposisjon": {
+    "innledning": [
+      "Åpne med hvilken stilling du søker og at du er siste år på bachelor i økonomi og administrasjon ved Handelshøyskolen i Bergen.",
+      "Nevn kort at du søker fordi du ønsker å jobbe med regnskap og dataanalyse i et handelsselskap."
+    ],
+    "motivasjon": [
+      "Forklar at kjeden med femten butikker og rollen i økonomiavdelingen i Bergen passer med erfaringen din fra butikk og studier.",
+      "Vis at du ser verdien av et trygt fagmiljø og tett oppfølging i traineeperioden."
+    ],
+    "relevant_erfaring": [
+      {
+        "tekst": "Beskriv erfaringen fra butikkarbeid med kundeservice, reklamasjoner og kassaoppgjør, og knytt den til kundeoppfølging og betalinger i stillingen.",
+        "sitater": [
+          "Daglig kundeservice og oppfølging av reklamasjoner",
+          "Kassaoppgjør og varemottak"
+        ]
+      },
+      {
+        "tekst": "Beskriv dataanalyse og bruk av Excel i studiene, og hvordan dette kan brukes til salgstall og rapporter.",
+        "sitater": [
+          "Dataanalyse av utvalgsdata i seminaroppgaver",
+          "Excel (formler, pivottabeller, diagrammer)"
+        ]
+      },
+      {
+        "tekst": "Trekk frem presentasjoner og styreverv, og hvordan du har kommunisert med mange mennesker og fått dem engasjert.",
+        "sitater": [
+          "Holdt presentasjoner for over hundre studenter og sponsorer",
+          "Arrangerte ukentlige medlemsmøter og en årlig karrieredag"
+        ]
+      }
+    ],
+    "avslutning": [
+      "Avslutt med å uttrykke interesse for et intervju og at du gjerne vil bidra til butikkenes økonomi og oppfølging."
+    ]
+  }
+}

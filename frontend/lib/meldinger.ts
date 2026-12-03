@@ -121,6 +121,21 @@ export const MERKNADER = {
   FA_NOKKELORD: "Annonsen har få konkrete krav. Her er de vi fant.",
 } as const;
 
+/**
+ * Spørsmålet for et nøkkelord som er Ikke funnet (FR-12, EXPERIENCE.md, Voice and Tone).
+ * Teksten lages her, aldri av språkmodellen, på CV-ens språk.
+ */
+export function sporsmalTekst(nokkelord: string, sprak: "nb" | "en"): string {
+  return sprak === "en"
+    ? `Do you have experience with ${nokkelord}? If so, add it yourself.`
+    : `Har du erfaring med ${nokkelord}? Legg det i så fall til selv.`;
+}
+
+/** Merknaden for en setning som nevner et nøkkelord som er Ikke funnet (FR-14). */
+export function markertSetningTekst(nokkelord: string): string {
+  return `Denne setningen nevner «${nokkelord}», som ikke står i CV-en. Behold den bare hvis det stemmer.`;
+}
+
 const INTERN_FEIL: Feil = { kode: "INTERN_FEIL", felt: null, detaljer: null };
 
 function erFeilkode(verdi: unknown): verdi is Feilkode {

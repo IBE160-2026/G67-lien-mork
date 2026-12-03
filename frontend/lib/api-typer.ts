@@ -53,6 +53,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/forbedre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Forbedre */
+        post: operations["forbedre_api_forbedre_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cv/pdf": {
         parameters: {
             query?: never;
@@ -125,10 +142,33 @@ export interface components {
             trinn2_tilgjengelig: boolean;
             endring: components["schemas"]["Endring"] | null;
         };
+        /** AvsnittUt */
+        AvsnittUt: {
+            /** Setninger */
+            setninger: components["schemas"]["Setning"][];
+            /** Sitater */
+            sitater: components["schemas"]["Sitat"][];
+        };
         /** Body_last_opp_pdf_api_cv_pdf_post */
         Body_last_opp_pdf_api_cv_pdf_post: {
             /** Fil */
             fil: string;
+        };
+        /** BrevdisposisjonUt */
+        BrevdisposisjonUt: {
+            /** Innledning */
+            innledning: components["schemas"]["Setning"][];
+            /** Motivasjon */
+            motivasjon: components["schemas"]["Setning"][];
+            /** Relevant Erfaring */
+            relevant_erfaring: components["schemas"]["ErfaringspunktUt"][];
+            /** Avslutning */
+            avslutning: components["schemas"]["Setning"][];
+        };
+        /** BrevutkastUt */
+        BrevutkastUt: {
+            /** Avsnitt */
+            avsnitt: components["schemas"]["AvsnittUt"][];
         };
         /**
          * CvSvar
@@ -162,6 +202,13 @@ export interface components {
             /** Endrede */
             endrede: components["schemas"]["EndretNokkelord"][];
         };
+        /** ErfaringspunktUt */
+        ErfaringspunktUt: {
+            /** Setninger */
+            setninger: components["schemas"]["Setning"][];
+            /** Sitater */
+            sitater: components["schemas"]["Sitat"][];
+        };
         /** FeilElement */
         FeilElement: {
             /** Kode */
@@ -178,6 +225,51 @@ export interface components {
             /** Feil */
             feil: components["schemas"]["FeilElement"][];
         };
+        /**
+         * ForbedreForesporsel
+         * @description `POST /api/forbedre` (AD-20). Aldri klassifisering, score eller sitater fra klienten.
+         *
+         *     Manglende eller ugyldig `nokkelord_token` gir `NOKKELORD_UGYLDIG` fra servicen.
+         */
+        ForbedreForesporsel: {
+            /** Cv */
+            cv: string;
+            /** Annonse */
+            annonse: string;
+            /** Nokkelord */
+            nokkelord?: string[] | null;
+            /** Nokkelord Token */
+            nokkelord_token?: string | null;
+            /**
+             * Skrivemodus
+             * @enum {string}
+             */
+            skrivemodus: "foresla" | "skriv_om";
+        };
+        /**
+         * ForbedreSvar
+         * @description Svaret fra `POST /api/forbedre` (AD-20). Felter som ikke hører til modusen er tomme.
+         */
+        ForbedreSvar: {
+            /**
+             * Skrivemodus
+             * @enum {string}
+             */
+            skrivemodus: "foresla" | "skriv_om";
+            /**
+             * Sprak
+             * @enum {string}
+             */
+            sprak: "nb" | "en";
+            /** Forslag */
+            forslag: components["schemas"]["ForslagUt"][];
+            /** Sporsmal */
+            sporsmal: components["schemas"]["Sporsmal"][];
+            brevdisposisjon: components["schemas"]["BrevdisposisjonUt"] | null;
+            /** Omskrivinger */
+            omskrivinger: components["schemas"]["OmskrivingUt"][];
+            brevutkast: components["schemas"]["BrevutkastUt"] | null;
+        };
         /** Fordeling */
         Fordeling: {
             /** Treff */
@@ -186,6 +278,14 @@ export interface components {
             delvis_treff: number;
             /** Ikke Funnet */
             ikke_funnet: number;
+        };
+        /** ForslagUt */
+        ForslagUt: {
+            /** Nokkelord Indeks */
+            nokkelord_indeks: number;
+            sitat: components["schemas"]["Sitat"];
+            /** Rad */
+            rad: string;
         };
         /** NokkelordResultat */
         NokkelordResultat: {
@@ -203,6 +303,27 @@ export interface components {
             synonym: string | null;
             annonse_sitat: components["schemas"]["Sitat"] | null;
         };
+        /** OmskrivingUt */
+        OmskrivingUt: {
+            /** Nokkelord Indeks */
+            nokkelord_indeks: number;
+            sitat: components["schemas"]["Sitat"];
+            /** Omskrevet */
+            omskrevet: string;
+        };
+        /**
+         * Setning
+         * @description En setning i brevet eller brevdisposisjonen.
+         *
+         *     `markert_nokkelord` er det første nøkkelordet som er Ikke funnet som setningen nevner
+         *     (etter Treff-regelen, også via synonym), i nøkkelordenes rekkefølge; ellers `None`.
+         */
+        Setning: {
+            /** Tekst */
+            tekst: string;
+            /** Markert Nokkelord */
+            markert_nokkelord: string | null;
+        };
         /**
          * Sitat
          * @description Segmenter av sitatet, aldri tegnposisjoner (AD-21).
@@ -217,6 +338,19 @@ export interface components {
             tekst: string;
             /** Uthevet */
             uthevet: boolean;
+        };
+        /**
+         * Sporsmal
+         * @description Spørsmål for et nøkkelord som er Ikke funnet. Teksten står i `meldinger.ts`.
+         */
+        Sporsmal: {
+            /**
+             * Type
+             * @constant
+             */
+            type: "sporsmal";
+            /** Nokkelord Indeks */
+            nokkelord_indeks: number;
         };
         /** StatusSvar */
         StatusSvar: {
@@ -317,6 +451,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalyseResultat"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+        };
+    };
+    forbedre_api_forbedre_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForbedreForesporsel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForbedreSvar"];
                 };
             };
             /** @description Bad Request */

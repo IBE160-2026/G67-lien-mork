@@ -49,7 +49,7 @@ describe("nye forsøk ved oppstart", () => {
     await vi.advanceTimersByTimeAsync(999);
     expect(fetch).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1001);
-    expect(await status).toEqual({ demomodus: true });
+    expect(await status).toEqual({ demomodus: true, modell: null });
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 

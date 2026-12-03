@@ -108,3 +108,23 @@ Relasjonskompetanse, Samarbeid, Grunnskolelærerutdanning.
 - Mangler fra fasiten: «PPT», «SFO» (Delvis treff) og «elevsamtale» (Treff). Nye med Treff:
   «Norsk», «Samarbeid» og «Grunnskolelærerutdanning».
 - Gapene er nøyaktig de fem i fasiten. Ingen falske gap.
+
+## Foreslå (`generer`, story 3.2)
+
+Spilt inn med `spill_inn.py --trinn2 foresla` 2026-12-03: `claude-haiku-5-5`, innsats `low`,
+`max_tokens` 16 000, promptmal `adapters/sprakmodell/prompter/foresla.py`. Nøkkelordene er
+klassifisert med analyseløpet på de innspilte nøkkelordsvarene over. Svarene er nøklet med
+`fingeravtrykk("generer", "6", "foresla", annonse, cv)`; `PROMPT_VERSJON` er ikke økt, siden
+nøkkelordmalen er uendret og skrivemodusen er en del av fingeravtrykket.
+
+| Testpar | Forslag fra modellen | Etter kontrollen | Sitater, alle ordrett | Forsøk | Svartid |
+|---|---|---|---|---|---|
+| 01-okonomi | 8 | 7 | 14 | 1 | 12,3 s |
+| 02-informatikk | 8 | 8 | 13 | 1 | 9,6 s |
+| 03-sykepleie | 7 | 7 | 13 | 1 | 7,6 s |
+| 04-ingenior | 6 | 5 | 12 | 1 | 10,0 s |
+| 05-laerer | 8 | 7 | 14 | 1 | 9,9 s |
+
+Alle sitater sto ordrett i CV-en i første forsøk. Forslag som ble forkastet av
+`trinn2_kontroll`, nevnte et nøkkelord som er Ikke funnet i rådet (for eksempel «fagfornyelsen»
+i 05, «3D models» i 04 og «budsjettering»/«økonomistyring» i 01). Ingen setning i brevdisposisjonene ble markert.

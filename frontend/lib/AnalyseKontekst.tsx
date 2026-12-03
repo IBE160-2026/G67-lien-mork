@@ -5,7 +5,7 @@
 // herfra skrives til localStorage, sessionStorage, cookies eller IndexedDB; en ny
 // innlasting av siden avslutter økten.
 import { createContext, useContext, useReducer, type Dispatch, type ReactNode } from "react";
-import type { AnalyseResultat } from "./api";
+import type { AnalyseResultat, ForbedreSvar } from "./api";
 
 export interface AnalyseTilstand {
   /** Stillingsannonsen slik den står i økten (kanonisk tekst etter en analyse). */
@@ -16,8 +16,8 @@ export interface AnalyseTilstand {
   resultat: AnalyseResultat | null;
   /** Token for å gjenbruke nøkkelordene så lenge annonsen er uendret. */
   nokkelord_token: string | null;
-  /** Svar fra trinn 2 (Epic 3). Formen kommer med de genererte typene da. */
-  trinn2: unknown;
+  /** Siste svar fra trinn 2 (`POST /api/forbedre`) for dette analyseresultatet. */
+  trinn2: ForbedreSvar | null;
   /** Om KI-informasjonen før første generering (FR-11) er vist og bekreftet. */
   ki_info_vist: boolean;
   /** Id-en til den lagrede analysen etter «Lagre» (Epic 4). */
@@ -32,7 +32,7 @@ export type AnalyseHandling =
   | { type: "analyse_fullfort"; resultat: AnalyseResultat; ny_analyse?: boolean }
   | { type: "cv_endret"; cv: string }
   | { type: "annonse_endret"; annonse: string }
-  | { type: "trinn2_fullfort"; trinn2: unknown }
+  | { type: "trinn2_fullfort"; trinn2: ForbedreSvar }
   | { type: "ki_info_bekreftet" }
   | { type: "lagret"; analyse_id: string }
   | { type: "nullstill" };

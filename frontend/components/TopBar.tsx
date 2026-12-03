@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SCOREREGEL_STI } from "@/lib/stier";
+import { FORBEDRE_STI, SCOREREGEL_STI } from "@/lib/stier";
 import { Meny } from "./Meny";
 
 /** Konteksttekst i pillen for hver skjerm. Nye skjermer legges til her. */
@@ -10,6 +10,7 @@ const KONTEKST: Record<string, string> = {
   "/": "Analyse",
   "/resultat": "Resultat",
   [SCOREREGEL_STI]: "Scoren",
+  [FORBEDRE_STI]: "Trinn 2 · Forbedre",
 };
 
 /** Navigasjonslenke i toppfeltet; vises fra 700 px containerbredde. */
@@ -24,8 +25,8 @@ const NAVLENKE =
 export function TopBar() {
   const sti = usePathname();
   const kontekst = KONTEKST[sti];
-  // Resultat er en underside av Analyse og holder «Analyse» aktiv (EXPERIENCE.md).
-  const paAnalyse = sti === "/" || sti === "/resultat";
+  // Resultat og Forbedre er undersider av Analyse og holder «Analyse» aktiv (EXPERIENCE.md).
+  const paAnalyse = sti === "/" || sti === "/resultat" || sti === FORBEDRE_STI;
 
   return (
     <header className="relative flex items-center justify-between gap-3 px-5 py-4 @bred:px-side-pad @bred:py-5">

@@ -24,10 +24,12 @@ import pydantic
 
 from app.adapters.sprakmodell.port import (
     MAKS_NOKKELORD,
+    ForeslaSvar,
     NokkelordSvar,
     Skrivemodus,
     Trinn2Svar,
 )
+from app.adapters.sprakmodell.prompter import foresla as foresla_prompt
 from app.adapters.sprakmodell.prompter import nokkelord as nokkelord_prompt
 from app.core.feilkoder import AppFeil, Feilkode
 from app.core.klassifisering import Klassifisert
@@ -40,6 +42,8 @@ TIDSAVBRUDD_SEKUNDER = 30
 # Haiku 5.5 tenker som standard, og tenkningen teller mot `max_tokens` (AD-6).
 INNSATS_NOKKELORD = "low"
 MAKS_TOKENS_NOKKELORD = 4000
+INNSATS_GENERER = "low"
+MAKS_TOKENS_GENERER = 16000
 
 # Formen et nøkkelordsvar må ha (FR-4). Brudd gir `UGYLDIG_SVAR`.
 MAKS_ORD_PER_NOKKELORD = 3
@@ -83,6 +87,17 @@ def _avvisning_fra_valideringsfeil(feil: pydantic.ValidationError) -> tuple[Avvi
     return "tolkefeil", []
 
 
+def _tilbakestill_tekst(verdi: Any) -> Any:
+    """Alle strenger i et svar (sitater, råd, disposisjon) med escapingen fra prompten reversert."""
+    if isinstance(verdi, str):
+        return foresla_prompt.tilbakestill(verdi)
+    if isinstance(verdi, list):
+        return [_tilbakestill_tekst(v) for v in verdi]
+    if isinstance(verdi, dict):
+        return {k: _tilbakestill_tekst(v) for k, v in verdi.items()}
+    return verdi
+
+
 class AnthropicKlient:
     """Bygges én gang i `main.py`. `klient` kan gis inn ferdig (testene bruker en falsk)."""
 
@@ -109,27 +124,27 @@ class AnthropicKlient:
             )
         )
 
-    def hent_nokkelord(self, annonse: str) -> NokkelordSvar:
-        # Bare stillingsannonsen går ut; CV-en forlater aldri appen i trinn 1 (NFR-11).
-        # Språket avgjøres i kode og sies rett ut, så nøkkelordene ikke oversettes (FR-4).
-        try:
-            sprak: str | None = avgjor_sprak(annonse, "annonse")
-        except AppFeil:
-            # Servicen har alt sjekket språket (AD-21); her sendes meldingen uten språklinje.
-            sprak = None
+    def _parse(
+        self,
+        *,
+        max_tokens: int,
+        innsats: str,
+        system: str,
+        brukermelding: str,
+        output_format: type[pydantic.BaseModel],
+        ved_valideringsfeil: Callable[[pydantic.ValidationError], None] | None = None,
+    ) -> pydantic.BaseModel:
+        """Ett kall til `messages.parse`, med utfallene oversatt til feilkontrakten.
+
+        Teksten i forespørselen, svaret og SDK-unntakene havner aldri i `AppFeil`."""
         try:
             svar = self._klient.messages.parse(
                 model=self._modell,
-                max_tokens=MAKS_TOKENS_NOKKELORD,
-                output_config={"effort": INNSATS_NOKKELORD},
-                system=nokkelord_prompt.SYSTEM,
-                messages=[
-                    {
-                        "role": "user",
-                        "content": nokkelord_prompt.lag_brukermelding(annonse, sprak),
-                    }
-                ],
-                output_format=NokkelordSvar,
+                max_tokens=max_tokens,
+                output_config={"effort": innsats},
+                system=system,
+                messages=[{"role": "user", "content": brukermelding}],
+                output_format=output_format,
             )
         except anthropic.APITimeoutError:
             raise AppFeil(Feilkode.TIDSAVBRUDD) from None
@@ -152,18 +167,42 @@ class AnthropicKlient:
             # F.eks. manglende eller ugyldig legitimasjon før forespørselen sendes.
             raise AppFeil(Feilkode.INTERN_FEIL) from None
         except pydantic.ValidationError as feil:
-            # Svaret kan ikke tolkes som `NokkelordSvar`, f.eks. over 15 nøkkelord.
-            self._meld_avvist(*_avvisning_fra_valideringsfeil(feil))
+            # Svaret kan ikke tolkes som `output_format`.
+            if ved_valideringsfeil is not None:
+                ved_valideringsfeil(feil)
             raise AppFeil(Feilkode.UGYLDIG_SVAR) from None
         except json.JSONDecodeError:
+            # Bare årsakskoden meldes, aldri teksten i svaret.
             self._meld_avvist("tolkefeil", [])
             raise AppFeil(Feilkode.UGYLDIG_SVAR) from None
 
         if getattr(svar, "stop_reason", None) in UTEN_FORVENTET_FORM:
             raise AppFeil(Feilkode.UGYLDIG_SVAR)
         resultat = getattr(svar, "parsed_output", None)
-        if not isinstance(resultat, NokkelordSvar):
+        if not isinstance(resultat, output_format):
             raise AppFeil(Feilkode.UGYLDIG_SVAR)
+        return resultat
+
+    def hent_nokkelord(self, annonse: str) -> NokkelordSvar:
+        # Bare stillingsannonsen går ut; CV-en forlater aldri appen i trinn 1 (NFR-11).
+        # Språket avgjøres i kode og sies rett ut, så nøkkelordene ikke oversettes (FR-4).
+        try:
+            sprak: str | None = avgjor_sprak(annonse, "annonse")
+        except AppFeil:
+            # Servicen har alt sjekket språket (AD-21); her sendes meldingen uten språklinje.
+            sprak = None
+        resultat = self._parse(
+            max_tokens=MAKS_TOKENS_NOKKELORD,
+            innsats=INNSATS_NOKKELORD,
+            system=nokkelord_prompt.SYSTEM,
+            brukermelding=nokkelord_prompt.lag_brukermelding(annonse, sprak),
+            output_format=NokkelordSvar,
+            # F.eks. over 15 nøkkelord.
+            ved_valideringsfeil=lambda feil: self._meld_avvist(
+                *_avvisning_fra_valideringsfeil(feil)
+            ),
+        )
+        assert isinstance(resultat, NokkelordSvar)
         renset = _med_forventet_form(resultat)
         if isinstance(renset, str):
             self._meld_avvist(renset, list(resultat.nokkelord))
@@ -181,8 +220,30 @@ class AnthropicKlient:
         annonse: str,
         klassifiserte_nokkelord: Sequence[Klassifisert],
     ) -> Trinn2Svar:
-        # Trinn 2 kobles inn i Epic 3.
-        raise AppFeil(Feilkode.INTERN_FEIL)
+        """Alt for skrivemodusen i ett kall. Dette er eneste sted CV-en sendes ut (AD-6).
+
+        Sitatkontrollen gjøres av servicen (`services/trinn2_kontroll.py`), ikke her."""
+        if skrivemodus != "foresla":
+            # Skriv om kobles inn i story 3.3.
+            raise AppFeil(Feilkode.INTERN_FEIL)
+        try:
+            sprak: str | None = avgjor_sprak(cv, "cv")
+        except AppFeil:
+            sprak = None
+        resultat = self._parse(
+            max_tokens=MAKS_TOKENS_GENERER,
+            innsats=INNSATS_GENERER,
+            system=foresla_prompt.SYSTEM,
+            brukermelding=foresla_prompt.lag_brukermelding(
+                cv, annonse, klassifiserte_nokkelord, sprak
+            ),
+            output_format=ForeslaSvar,
+            # Bare årsakskoden meldes (til `spill_inn --trinn2`); aldri CV-tekst.
+            ved_valideringsfeil=lambda _feil: self._meld_avvist("tolkefeil", []),
+        )
+        assert isinstance(resultat, ForeslaSvar)
+        # CV-en, annonsen og nøkkelordene ble sendt med `<`/`>` escapet; svaret får dem tilbake.
+        return ForeslaSvar.model_validate(_tilbakestill_tekst(resultat.model_dump()))
 
     def har_svar(self, skrivemodus: Skrivemodus, annonse: str, cv: str) -> bool:
         return True

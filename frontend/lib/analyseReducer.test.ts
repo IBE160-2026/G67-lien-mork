@@ -1,6 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { analyseReducer, STARTTILSTAND, type AnalyseTilstand } from "./AnalyseKontekst";
-import type { AnalyseResultat } from "./api";
+import type { AnalyseResultat, ForbedreSvar } from "./api";
+
+/** Et minimalt Foreslå-svar fra trinn 2. */
+const TRINN2: ForbedreSvar = {
+  skrivemodus: "foresla",
+  sprak: "nb",
+  forslag: [],
+  sporsmal: [{ type: "sporsmal", nokkelord_indeks: 0 }],
+  brevdisposisjon: {
+    innledning: [],
+    motivasjon: [],
+    relevant_erfaring: [
+      {
+        setninger: [{ tekst: "Excel.", markert_nokkelord: null }],
+        sitater: [{ deler: [{ tekst: "Excel", uthevet: true }] }],
+      },
+    ],
+    avslutning: [],
+  },
+  omskrivinger: [],
+  brevutkast: null,
+};
 
 function resultat(overstyr: Partial<AnalyseResultat> = {}): AnalyseResultat {
   return {
@@ -24,7 +45,7 @@ function resultat(overstyr: Partial<AnalyseResultat> = {}): AnalyseResultat {
 /** Tilstand etter en analyse, med trinn 2-svar og lagring. */
 function etterAnalyse(): AnalyseTilstand {
   let tilstand = analyseReducer(STARTTILSTAND, { type: "analyse_fullfort", resultat: resultat() });
-  tilstand = analyseReducer(tilstand, { type: "trinn2_fullfort", trinn2: { forslag: [] } });
+  tilstand = analyseReducer(tilstand, { type: "trinn2_fullfort", trinn2: TRINN2 });
   tilstand = analyseReducer(tilstand, { type: "lagret", analyse_id: "id-1" });
   return tilstand;
 }
@@ -90,8 +111,8 @@ describe("analyseReducer", () => {
 
   it("trinn2_fullfort, ki_info_bekreftet og lagret setter bare sitt felt", () => {
     const start = analyseReducer(STARTTILSTAND, { type: "analyse_fullfort", resultat: resultat() });
-    const trinn2 = analyseReducer(start, { type: "trinn2_fullfort", trinn2: { utkast: "x" } });
-    expect(trinn2).toStrictEqual({ ...start, trinn2: { utkast: "x" } });
+    const trinn2 = analyseReducer(start, { type: "trinn2_fullfort", trinn2: TRINN2 });
+    expect(trinn2).toStrictEqual({ ...start, trinn2: TRINN2 });
     const ki = analyseReducer(start, { type: "ki_info_bekreftet" });
     expect(ki).toStrictEqual({ ...start, ki_info_vist: true });
     const lagret = analyseReducer(start, { type: "lagret", analyse_id: "id-9" });

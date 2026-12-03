@@ -134,6 +134,20 @@ class AnalyseResultat(BaseModel):
 Skrivemodus = Literal["foresla", "skriv_om"]
 
 
+class ForbedreForesporsel(BaseModel):
+    """`POST /api/forbedre` (AD-20). Aldri klassifisering, score eller sitater fra klienten.
+
+    Manglende eller ugyldig `nokkelord_token` gir `NOKKELORD_UGYLDIG` fra servicen."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    cv: str
+    annonse: str
+    nokkelord: list[str] | None = None
+    nokkelord_token: str | None = None
+    skrivemodus: Skrivemodus
+
+
 class ForslagUt(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

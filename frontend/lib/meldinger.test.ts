@@ -2,7 +2,16 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { FEILKODER, MELDINGER, MERKNADER, meldingFor, sprakUliktTekst, tolkFeilsvar } from "./meldinger";
+import {
+  FEILKODER,
+  MELDINGER,
+  MERKNADER,
+  markertSetningTekst,
+  meldingFor,
+  sporsmalTekst,
+  sprakUliktTekst,
+  tolkFeilsvar,
+} from "./meldinger";
 
 const FEILKODER_PY = fileURLToPath(new URL("../../backend/app/core/feilkoder.py", import.meta.url));
 
@@ -115,5 +124,22 @@ describe("oppslag", () => {
     );
     expect(sprakUliktTekst({ cv: "en", annonse: "nb" })).toContain("CV-en er på engelsk, og annonsen er på norsk.");
     expect(sprakUliktTekst({ cv: undefined, annonse: "nb" })).toContain("ulike språk");
+  });
+});
+
+describe("trinn 2-tekster", () => {
+  it("spørsmålet står på CV-ens språk", () => {
+    expect(sporsmalTekst("Power BI", "nb")).toBe(
+      "Har du erfaring med Power BI? Legg det i så fall til selv.",
+    );
+    expect(sporsmalTekst("Docker", "en")).toBe(
+      "Do you have experience with Docker? If so, add it yourself.",
+    );
+  });
+
+  it("markert setning", () => {
+    expect(markertSetningTekst("SQL")).toBe(
+      "Denne setningen nevner «SQL», som ikke står i CV-en. Behold den bare hvis det stemmer.",
+    );
   });
 });

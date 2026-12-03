@@ -1,0 +1,79 @@
+{
+  "forslag": [
+    {
+      "nokkelord_indeks": 0,
+      "sitat": "Sykepleierstudent, Bachelor i sykepleie (siste semester), Bergen",
+      "rad": "Dette er allerede et sterkt utgangspunkt. Vurder å gjøre sykepleiefaget tydeligere i en egen profiltekst øverst, og nevn at du søker vikariat i medisinsk avdeling, slik at arbeidsgiver ser koblingen raskt."
+    },
+    {
+      "nokkelord_indeks": 1,
+      "sitat": "Daglig pasientobservasjoner og rapportering til sykepleier",
+      "rad": "Skriv ut hva du observerte, for eksempel vitale tegn og endringer i tilstand, og hvordan du rapporterte dem. Det viser at du kan vurdere pasientens tilstand gjennom vakten, slik annonsen etterspør."
+    },
+    {
+      "nokkelord_indeks": 7,
+      "sitat": "Pårørendesamtaler sammen med veileder",
+      "rad": "Beskriv kort hva samtalene handlet om og hva du gjorde for å informere pårørende. Annonsen nevner samtaler og informasjon til pårørende, så dette er en direkte kobling du bør synliggjøre."
+    },
+    {
+      "nokkelord_indeks": 12,
+      "sitat": "Kurs i førstehjelp og hjerte-lungeredning, oppdatert 2025",
+      "rad": "Bruk annonsens begrep HLR i stedet for hjerte-lungeredning, og plasser kurset tydelig under kvalifikasjoner. Det gjør det lett for arbeidsgiver å se at kravet om HLR er oppfylt."
+    },
+    {
+      "nokkelord_indeks": 13,
+      "sitat": "Kurs i førstehjelp og hjerte-lungeredning, oppdatert 2025",
+      "rad": "Nevn førstehjelpskurset eksplisitt i kvalifikasjonsdelen, siden annonsen ber om kurs i HLR og førstehjelp. Dette styrker samsvaret med stillingskravene."
+    },
+    {
+      "nokkelord_indeks": 14,
+      "sitat": "Tett teamarbeid med lege, hjelpepleier og fysioterapeut",
+      "rad": "Forklar hvordan teamarbeidet fungerte i praksis, for eksempel hvordan du delte informasjon i overleveringer. Annonsen legger vekt på tverrfaglig team, og dette gjør erfaringen mer konkret."
+    },
+    {
+      "nokkelord_indeks": 0,
+      "sitat": "Hjelp ved mobilisering og ernæring etter operasjon",
+      "rad": "Knytt punktet til sykepleiefaglige oppgaver i en sykepleieramme, og vis hvordan du jobbet sammen med sykepleier. Det støtter kompetansen annonsen krever for en nyutdannet sykepleier."
+    }
+  ],
+  "brevdisposisjon": {
+    "innledning": [
+      "Åpne med at du er sykepleierstudent på siste semester og søker vikariatet i medisinsk avdeling ved Fjellheim sykehus."
+    ],
+    "motivasjon": [
+      "Fortell at du ønsker å arbeide i et tverrfaglig team og videreutvikle observasjon og pasientnær omsorg.",
+      "Vis at turnus, helg og natt passer med erfaringen din fra sykehjem."
+    ],
+    "relevant_erfaring": [
+      {
+        "tekst": "Beskriv praksis på kirurgisk avdeling, med observasjon av pasienter og rapportering til sykepleier. Trekk frem hvordan dette forbereder deg på vakter i medisinsk avdeling.",
+        "sitater": [
+          "Daglig pasientobservasjoner og rapportering til sykepleier"
+        ]
+      },
+      {
+        "tekst": "Vis erfaring med pårørendesamtaler og informasjon, gjerne sammen med veileder.",
+        "sitater": [
+          "Pårørendesamtaler sammen med veileder"
+        ]
+      },
+      {
+        "tekst": "Beskriv arbeid som helsefagarbeider med faste kveld- og helgevakter i turnus og god kommunikasjon med beboere og familier.",
+        "sitater": [
+          "Faste kveld- og helgevakter i turnus",
+          "God kommunikasjon med beboere og familier"
+        ]
+      },
+      {
+        "tekst": "Nevn kurs i førstehjelp og hjerte-lungeredning, og hvordan teamarbeid med lege, hjelpepleier og fysioterapeut har preget praksisen din.",
+        "sitater": [
+          "Kurs i førstehjelp og hjerte-lungeredning, oppdatert 2025",
+          "Tett teamarbeid med lege, hjelpepleier og fysioterapeut"
+        ]
+      }
+    ],
+    "avslutning": [
+      "Avslutt med å uttrykke interesse for en samtale og for å bidra i teamet på Fjellheim sykehus."
+    ]
+  }
+}

@@ -92,13 +92,23 @@ def test_endret_annonse_gir_bare_testpar(demo: DemoKlient, testsett: Testsett):
     assert feil.value.kode == Feilkode.BARE_TESTPAR
 
 
-@pytest.mark.parametrize("skrivemodus", ["foresla", "skriv_om"])
-def test_ingen_trinn2_svar_enna(demo: DemoKlient, testsett: Testsett, skrivemodus):
+def test_ingen_skriv_om_svar_enna(demo: DemoKlient, testsett: Testsett):
     par = testsett.alle_testpar()[0]
-    assert demo.har_svar(skrivemodus, par.annonse, par.cv) is False
+    assert demo.har_svar("skriv_om", par.annonse, par.cv) is False
     with pytest.raises(AppFeil) as feil:
-        demo.generer(skrivemodus, par.cv, par.annonse, [])
+        demo.generer("skriv_om", par.cv, par.annonse, [])
     assert feil.value.kode == Feilkode.BARE_TESTPAR
+
+
+def test_foresla_er_spilt_inn_for_uendret_cv(demo: DemoKlient, testsett: Testsett):
+    for par in testsett.alle_testpar():
+        assert demo.har_svar("foresla", par.annonse, par.cv) is True
+        assert isinstance(demo.generer("foresla", par.cv, par.annonse, []), ForeslaSvar)
+        endret = par.cv + "\nNy linje."
+        assert demo.har_svar("foresla", par.annonse, endret) is False
+        with pytest.raises(AppFeil) as feil:
+            demo.generer("foresla", endret, par.annonse, [])
+        assert feil.value.kode == Feilkode.BARE_TESTPAR
 
 
 _FORESLA = {

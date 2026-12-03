@@ -13,7 +13,7 @@ import { StatFliser } from "@/components/StatFliser";
 import { useAnalyse } from "@/lib/AnalyseKontekst";
 import { MERKNADER } from "@/lib/meldinger";
 import { STATUSER } from "@/lib/statusvisning";
-import { SCOREREGEL_STI } from "@/lib/stier";
+import { FORBEDRE_STI, SCOREREGEL_STI } from "@/lib/stier";
 
 const RESULTAT_OVERSKRIFT = "Slik treffer CV-en din annonsen";
 
@@ -99,6 +99,15 @@ export default function Resultat() {
         >
           Endre CV og analyser på nytt
         </Link>
+        {/* Bare når trinn 2 kan svare for denne analysen (demomodus: uendret CV, FR-26). */}
+        {resultat.trinn2_tilgjengelig && (
+          <Link
+            href={FORBEDRE_STI}
+            className="inline-flex min-h-knapp items-center justify-center rounded-full border-2 border-accent bg-surface px-[22px] text-center text-button text-accent no-underline"
+          >
+            Forbedre CV og brev
+          </Link>
+        )}
       </div>
       <p className="m-0 mt-3">
         <Link

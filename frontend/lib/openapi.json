@@ -133,6 +133,94 @@
         }
       }
     },
+    "/api/forbedre": {
+      "post": {
+        "summary": "Forbedre",
+        "operationId": "forbedre_api_forbedre_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForbedreForesporsel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbedreSvar"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/cv/pdf": {
       "post": {
         "summary": "Last Opp Pdf",
@@ -343,6 +431,32 @@
         "title": "AnalyseResultat",
         "description": "Analysekontrakten (AD-21). Samme form i Resultat, Forbedre, lagring og historikk."
       },
+      "AvsnittUt": {
+        "properties": {
+          "setninger": {
+            "items": {
+              "$ref": "#/components/schemas/Setning"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Setninger"
+          },
+          "sitater": {
+            "items": {
+              "$ref": "#/components/schemas/Sitat"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Sitater"
+          }
+        },
+        "type": "object",
+        "required": [
+          "setninger",
+          "sitater"
+        ],
+        "title": "AvsnittUt"
+      },
       "Body_last_opp_pdf_api_cv_pdf_post": {
         "properties": {
           "fil": {
@@ -356,6 +470,64 @@
           "fil"
         ],
         "title": "Body_last_opp_pdf_api_cv_pdf_post"
+      },
+      "BrevdisposisjonUt": {
+        "properties": {
+          "innledning": {
+            "items": {
+              "$ref": "#/components/schemas/Setning"
+            },
+            "type": "array",
+            "title": "Innledning"
+          },
+          "motivasjon": {
+            "items": {
+              "$ref": "#/components/schemas/Setning"
+            },
+            "type": "array",
+            "title": "Motivasjon"
+          },
+          "relevant_erfaring": {
+            "items": {
+              "$ref": "#/components/schemas/ErfaringspunktUt"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Relevant Erfaring"
+          },
+          "avslutning": {
+            "items": {
+              "$ref": "#/components/schemas/Setning"
+            },
+            "type": "array",
+            "title": "Avslutning"
+          }
+        },
+        "type": "object",
+        "required": [
+          "innledning",
+          "motivasjon",
+          "relevant_erfaring",
+          "avslutning"
+        ],
+        "title": "BrevdisposisjonUt"
+      },
+      "BrevutkastUt": {
+        "properties": {
+          "avsnitt": {
+            "items": {
+              "$ref": "#/components/schemas/AvsnittUt"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Avsnitt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "avsnitt"
+        ],
+        "title": "BrevutkastUt"
       },
       "CvSvar": {
         "properties": {
@@ -430,6 +602,32 @@
         ],
         "title": "Endring"
       },
+      "ErfaringspunktUt": {
+        "properties": {
+          "setninger": {
+            "items": {
+              "$ref": "#/components/schemas/Setning"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Setninger"
+          },
+          "sitater": {
+            "items": {
+              "$ref": "#/components/schemas/Sitat"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Sitater"
+          }
+        },
+        "type": "object",
+        "required": [
+          "setninger",
+          "sitater"
+        ],
+        "title": "ErfaringspunktUt"
+      },
       "FeilElement": {
         "properties": {
           "kode": {
@@ -482,6 +680,133 @@
         ],
         "title": "FeilSvar"
       },
+      "ForbedreForesporsel": {
+        "properties": {
+          "cv": {
+            "type": "string",
+            "title": "Cv"
+          },
+          "annonse": {
+            "type": "string",
+            "title": "Annonse"
+          },
+          "nokkelord": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nokkelord"
+          },
+          "nokkelord_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nokkelord Token"
+          },
+          "skrivemodus": {
+            "type": "string",
+            "enum": [
+              "foresla",
+              "skriv_om"
+            ],
+            "title": "Skrivemodus"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cv",
+          "annonse",
+          "skrivemodus"
+        ],
+        "title": "ForbedreForesporsel",
+        "description": "`POST /api/forbedre` (AD-20). Aldri klassifisering, score eller sitater fra klienten.\n\nManglende eller ugyldig `nokkelord_token` gir `NOKKELORD_UGYLDIG` fra servicen."
+      },
+      "ForbedreSvar": {
+        "properties": {
+          "skrivemodus": {
+            "type": "string",
+            "enum": [
+              "foresla",
+              "skriv_om"
+            ],
+            "title": "Skrivemodus"
+          },
+          "sprak": {
+            "type": "string",
+            "enum": [
+              "nb",
+              "en"
+            ],
+            "title": "Sprak"
+          },
+          "forslag": {
+            "items": {
+              "$ref": "#/components/schemas/ForslagUt"
+            },
+            "type": "array",
+            "title": "Forslag"
+          },
+          "sporsmal": {
+            "items": {
+              "$ref": "#/components/schemas/Sporsmal"
+            },
+            "type": "array",
+            "title": "Sporsmal"
+          },
+          "brevdisposisjon": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BrevdisposisjonUt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "omskrivinger": {
+            "items": {
+              "$ref": "#/components/schemas/OmskrivingUt"
+            },
+            "type": "array",
+            "title": "Omskrivinger"
+          },
+          "brevutkast": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BrevutkastUt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "skrivemodus",
+          "sprak",
+          "forslag",
+          "sporsmal",
+          "brevdisposisjon",
+          "omskrivinger",
+          "brevutkast"
+        ],
+        "title": "ForbedreSvar",
+        "description": "Svaret fra `POST /api/forbedre` (AD-20). Felter som ikke hører til modusen er tomme."
+      },
       "Fordeling": {
         "properties": {
           "treff": {
@@ -504,6 +829,28 @@
           "ikke_funnet"
         ],
         "title": "Fordeling"
+      },
+      "ForslagUt": {
+        "properties": {
+          "nokkelord_indeks": {
+            "type": "integer",
+            "title": "Nokkelord Indeks"
+          },
+          "sitat": {
+            "$ref": "#/components/schemas/Sitat"
+          },
+          "rad": {
+            "type": "string",
+            "title": "Rad"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nokkelord_indeks",
+          "sitat",
+          "rad"
+        ],
+        "title": "ForslagUt"
       },
       "NokkelordResultat": {
         "properties": {
@@ -567,6 +914,54 @@
         ],
         "title": "NokkelordResultat"
       },
+      "OmskrivingUt": {
+        "properties": {
+          "nokkelord_indeks": {
+            "type": "integer",
+            "title": "Nokkelord Indeks"
+          },
+          "sitat": {
+            "$ref": "#/components/schemas/Sitat"
+          },
+          "omskrevet": {
+            "type": "string",
+            "title": "Omskrevet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nokkelord_indeks",
+          "sitat",
+          "omskrevet"
+        ],
+        "title": "OmskrivingUt"
+      },
+      "Setning": {
+        "properties": {
+          "tekst": {
+            "type": "string",
+            "title": "Tekst"
+          },
+          "markert_nokkelord": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Markert Nokkelord"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tekst",
+          "markert_nokkelord"
+        ],
+        "title": "Setning",
+        "description": "En setning i brevet eller brevdisposisjonen.\n\n`markert_nokkelord` er det første nøkkelordet som er Ikke funnet som setningen nevner\n(etter Treff-regelen, også via synonym), i nøkkelordenes rekkefølge; ellers `None`."
+      },
       "Sitat": {
         "properties": {
           "deler": {
@@ -601,6 +996,26 @@
           "uthevet"
         ],
         "title": "SitatDel"
+      },
+      "Sporsmal": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "sporsmal",
+            "title": "Type"
+          },
+          "nokkelord_indeks": {
+            "type": "integer",
+            "title": "Nokkelord Indeks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "nokkelord_indeks"
+        ],
+        "title": "Sporsmal",
+        "description": "Spørsmål for et nøkkelord som er Ikke funnet. Teksten står i `meldinger.ts`."
       },
       "StatusSvar": {
         "properties": {

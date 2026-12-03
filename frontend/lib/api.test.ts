@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MAKS_PDF, hentTestpar, postAnalyse, postPdf, sjekkPdf } from "./api";
+import { MAKS_PDF, hentTestpar, postAnalyse, postForbedre, postPdf, sjekkPdf } from "./api";
 
 const INTERN = [{ kode: "INTERN_FEIL", felt: null, detaljer: null }];
 
@@ -174,5 +174,52 @@ describe("postPdf", () => {
     expect(await postPdf(pdf())).toEqual({ ok: false, feil: INTERN });
     vi.stubGlobal("fetch", async () => json({ cv: 42 }));
     expect(await postPdf(pdf())).toEqual({ ok: false, feil: INTERN });
+  });
+});
+
+describe("postForbedre", () => {
+  const FORESPORSEL = {
+    cv: "cv",
+    annonse: "annonse",
+    nokkelord: ["Excel"],
+    nokkelord_token: "t",
+    skrivemodus: "foresla" as const,
+  };
+  const SVAR = {
+    skrivemodus: "foresla",
+    sprak: "nb",
+    forslag: [],
+    sporsmal: [],
+    brevdisposisjon: { innledning: [], motivasjon: [], relevant_erfaring: [], avslutning: [] },
+    omskrivinger: [],
+    brevutkast: null,
+  };
+
+  it("poster forespørselen til relativ sti og gir svaret", async () => {
+    const fetch = vi.fn(async () => json(SVAR));
+    vi.stubGlobal("fetch", fetch);
+    expect(await postForbedre(FORESPORSEL)).toEqual({ ok: true, data: SVAR });
+    const [sti, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(sti).toBe("/api/forbedre");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body as string)).toEqual(FORESPORSEL);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("gir feilene fra feilkontrakten videre", async () => {
+    vi.stubGlobal("fetch", async () =>
+      json({ feil: [{ kode: "SITATKONTROLL_FEILET", felt: null, detaljer: null }] }, 502),
+    );
+    expect(await postForbedre(FORESPORSEL)).toEqual({
+      ok: false,
+      feil: [{ kode: "SITATKONTROLL_FEILET", felt: null, detaljer: null }],
+    });
+  });
+
+  it("gjør et svar uten forventet form til INTERN_FEIL", async () => {
+    vi.stubGlobal("fetch", async () => json({ ...SVAR, brevdisposisjon: null }));
+    expect(await postForbedre(FORESPORSEL)).toEqual({ ok: false, feil: INTERN });
+    vi.stubGlobal("fetch", async () => json({ ...SVAR, forslag: "ingen" }));
+    expect(await postForbedre(FORESPORSEL)).toEqual({ ok: false, feil: INTERN });
   });
 });

@@ -6,6 +6,7 @@ from app.config import Innstillinger
 from app.core.feilkoder import AppFeil, Feilkode
 from app.services.analyse import AnalyseService
 from app.services.demo import TestsettKilde
+from app.services.forbedre import ForbedreService
 from app.services.pdf import PdfService
 
 # Brukes når forespørselen ikke har klientadresse (f.eks. i enkelte testklienter).
@@ -34,6 +35,13 @@ def hent_analyse_service(request: Request) -> AnalyseService:
     service = request.app.state.analyse
     if service is None:
         # Bygges alltid i `main.py`; vern mot en app satt opp uten service.
+        raise AppFeil(Feilkode.INTERN_FEIL)
+    return service
+
+
+def hent_forbedre_service(request: Request) -> ForbedreService:
+    service = request.app.state.forbedre
+    if service is None:
         raise AppFeil(Feilkode.INTERN_FEIL)
     return service
 

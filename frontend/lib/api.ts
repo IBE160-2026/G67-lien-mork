@@ -12,6 +12,13 @@ export type NokkelordResultat = components["schemas"]["NokkelordResultat"];
 export type Klassifisering = NokkelordResultat["klassifisering"];
 export type Sitat = components["schemas"]["Sitat"];
 export type Fordeling = components["schemas"]["Fordeling"];
+export type ForbedreForesporsel = components["schemas"]["ForbedreForesporsel"];
+export type ForbedreSvar = components["schemas"]["ForbedreSvar"];
+export type Skrivemodus = ForbedreSvar["skrivemodus"];
+export type ForslagUt = components["schemas"]["ForslagUt"];
+export type Sporsmal = components["schemas"]["Sporsmal"];
+export type Setning = components["schemas"]["Setning"];
+export type BrevdisposisjonUt = components["schemas"]["BrevdisposisjonUt"];
 
 /** Svaret fra et API-kall: enten data eller tolkede feil (aldri begge). */
 export type ApiSvar<T> = { ok: true; data: T } | { ok: false; feil: Feil[] };
@@ -70,6 +77,21 @@ function erAnalyseResultat(kropp: unknown): kropp is AnalyseResultat {
   );
 }
 
+function erForbedreSvar(kropp: unknown): kropp is ForbedreSvar {
+  return (
+    erObjekt(kropp) &&
+    (kropp.skrivemodus === "foresla" || kropp.skrivemodus === "skriv_om") &&
+    (kropp.sprak === "nb" || kropp.sprak === "en") &&
+    Array.isArray(kropp.forslag) &&
+    Array.isArray(kropp.sporsmal) &&
+    Array.isArray(kropp.omskrivinger) &&
+    (kropp.brevdisposisjon === null || erObjekt(kropp.brevdisposisjon)) &&
+    (kropp.brevutkast === null || erObjekt(kropp.brevutkast)) &&
+    // Foreslå har alltid en brevdisposisjon (AD-11).
+    (kropp.skrivemodus !== "foresla" || erObjekt(kropp.brevdisposisjon))
+  );
+}
+
 function erTestparListe(kropp: unknown): kropp is TestparSvar[] {
   return (
     Array.isArray(kropp) &&
@@ -100,6 +122,27 @@ export function postAnalyse(
       signal,
     },
     erAnalyseResultat,
+  );
+}
+
+/**
+ * `POST /api/forbedre` (AD-20): én generering i trinn 2. Klienten sender bare tekstene,
+ * nøkkelordene med tokenet og skrivemodusen; aldri klassifisering, score eller sitater.
+ * Ingen nye forsøk her: servicen har sitt eget budsjett.
+ */
+export function postForbedre(
+  body: ForbedreForesporsel,
+  signal?: AbortSignal,
+): Promise<ApiSvar<ForbedreSvar>> {
+  return kall(
+    "/api/forbedre",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal,
+    },
+    erForbedreSvar,
   );
 }
 

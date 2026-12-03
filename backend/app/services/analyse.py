@@ -158,6 +158,41 @@ class AnalyseService:
         if len(annonse) > MAKS_ANNONSE:
             raise AppFeil(Feilkode.ANNONSE_FOR_LANG, "annonse")
 
+    @staticmethod
+    def _felles_sprak(cv: str, annonse: str) -> Sprak:
+        sprak_annonse = avgjor_sprak(annonse, "annonse")
+        sprak_cv = avgjor_sprak(cv, "cv")
+        if sprak_cv != sprak_annonse:
+            raise AppFeil(
+                Feilkode.SPRAK_ULIKT, detaljer={"cv": sprak_cv, "annonse": sprak_annonse}
+            )
+        return sprak_annonse
+
+    def klassifiser_med_token(
+        self,
+        *,
+        cv: str,
+        annonse: str,
+        nokkelord: list[str] | None,
+        nokkelord_token: str | None,
+    ) -> tuple[Sprak, list[Klassifisert]]:
+        """Samme løp som analysen fram til klassifiseringen, for trinn 2 (AD-20, AD-21).
+
+        Nøkkelordene tas bare imot med et gyldig token; ellers `NOKKELORD_UGYLDIG`, og
+        språkmodellen kalles aldri."""
+        self._sjekk_innholdsgrenser(cv, annonse)
+        sprak = self._felles_sprak(cv, annonse)
+        if (
+            nokkelord is None
+            or not nokkelord_token
+            or self.sjekk_token(nokkelord_token, annonse, nokkelord) is None
+        ):
+            raise AppFeil(Feilkode.NOKKELORD_UGYLDIG)
+        liste = fjern_duplikater(nokkelord, sprak)
+        if not liste:
+            raise AppFeil(Feilkode.INGEN_NOKKELORD, "annonse")
+        return sprak, klassifiser_alle(liste, cv, sprak)
+
     def _hent_nokkelord(self, annonse: str, klient_id: str) -> NokkelordSvar:
         def forsok() -> NokkelordSvar:
             self._grenser.reserver_kall(klient_id)
@@ -178,14 +213,7 @@ class AnalyseService:
     ) -> Analyse:
         """Hele analysen for kanoniske tekster. Feil kastes som `AppFeil`."""
         self._sjekk_innholdsgrenser(cv, annonse)
-
-        sprak_annonse = avgjor_sprak(annonse, "annonse")
-        sprak_cv = avgjor_sprak(cv, "cv")
-        if sprak_cv != sprak_annonse:
-            raise AppFeil(
-                Feilkode.SPRAK_ULIKT, detaljer={"cv": sprak_cv, "annonse": sprak_annonse}
-            )
-        sprak: Sprak = sprak_annonse
+        sprak = self._felles_sprak(cv, annonse)
 
         stillingstittel: str | None = None
         if nokkelord is not None and nokkelord_token:
@@ -231,10 +259,8 @@ class AnalyseService:
             merknader=[FA_NOKKELORD] if len(liste) < MIN_NOKKELORD else [],
             nokkelord_token=self.lag_token(annonse, liste, stillingstittel),
             nokkelord_gjenbrukt=gjenbrukt,
-            trinn2_tilgjengelig=(
-                self._sprakmodell.har_svar("foresla", annonse, cv)
-                and self._sprakmodell.har_svar("skriv_om", annonse, cv)
-            ),
+            # Bare Foreslå er spilt inn ennå; Skriv om tas med i story 3.3.
+            trinn2_tilgjengelig=self._sprakmodell.har_svar("foresla", annonse, cv),
             endring=endring,
         )
 
