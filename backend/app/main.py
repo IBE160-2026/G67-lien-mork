@@ -28,7 +28,7 @@ from app.core.feilkoder import FELT, AppFeil, Feilkode, feilsvar
 from app.core.sprak import varm_opp_detektor
 from app.logg import LoggMiddleware, merk_feilkode, sett_opp_logging
 from app.services.analyse import AnalyseService
-from app.services.grenser import IngenGrenser
+from app.services.grenser import Grenser, IngenGrenser, MinneGrenser
 from app.services.pdf import PdfService
 
 
@@ -87,7 +87,7 @@ async def _handter_ukjent(request: Request, exc: Exception) -> JSONResponse:
 
 
 def _bygg_adaptere(innstillinger: Innstillinger) -> tuple[Testsett | None, Sprakmodell]:
-    """Velger adaptere for modusen (AD-7). Eneste sted utenom `config.py` som ser på modusen."""
+    """Velger adaptere for modusen (AD-7). Bare oppsettet her og `config.py` ser på modusen."""
     if innstillinger.demomodus:
         testsett = Testsett()
         # Leses og sjekkes ved oppstart, slik at et ødelagt testsett ikke først gir 500.
@@ -110,6 +110,11 @@ def _bygg_adaptere(innstillinger: Innstillinger) -> tuple[Testsett | None, Sprak
     )
 
 
+def _bygg_grenser(innstillinger: Innstillinger) -> Grenser:
+    """`IngenGrenser` i demomodus, `MinneGrenser` i normal modus (AD-7, AD-10)."""
+    return IngenGrenser() if innstillinger.demomodus else MinneGrenser()
+
+
 def lag_app(innstillinger: Innstillinger | None = None) -> FastAPI:
     if innstillinger is None:
         innstillinger = les_innstillinger()
@@ -121,8 +126,7 @@ def lag_app(innstillinger: Innstillinger | None = None) -> FastAPI:
     app.state.innstillinger = innstillinger
     app.state.prompt_versjon = PROMPT_VERSJON
     app.state.testsett, app.state.sprakmodell = _bygg_adaptere(innstillinger)
-    # `MinneGrenser` velges i normal modus fra story 2.5 (AD-7, AD-10).
-    app.state.grenser = IngenGrenser()
+    app.state.grenser = _bygg_grenser(innstillinger)
     app.state.analyse = AnalyseService(
         app.state.sprakmodell, app.state.grenser, innstillinger, PROMPT_VERSJON
     )

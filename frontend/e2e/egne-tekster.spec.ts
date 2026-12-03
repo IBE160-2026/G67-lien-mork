@@ -200,13 +200,12 @@ test("annonse på 15 001 tegn: telleren viser «For lang»", async ({ page }) =>
   await expect(teller).toContainText((15_001).toLocaleString("nb-NO") + " / " + (15_000).toLocaleString("nb-NO") + " tegn");
 });
 
-test("feltløse feil (TIDSAVBRUDD, GRENSE_TIME, INTERN_FEIL) vises i feilkortet", async ({ page }) => {
+test("feltløse feil (TIDSAVBRUDD, INTERN_FEIL) vises i feilkortet", async ({ page }) => {
   await apne(page);
   await annonseFelt(page).fill(ANNONSE);
   await cvFelt(page).fill(CV);
   for (const [status, kode, tekst] of [
     [504, "TIDSAVBRUDD", "Svaret tok for lang tid. Ingenting er lagret. Prøv igjen."],
-    [429, "GRENSE_TIME", "Du har brukt opp kallene dine for nå (20 per time). Vent litt, så kan du prøve igjen."],
     [500, "INTERN_FEIL", "Noe gikk galt hos oss. Ingenting er lagret. Prøv igjen om litt."],
   ] as const) {
     await page.unroute("**/api/analyse");

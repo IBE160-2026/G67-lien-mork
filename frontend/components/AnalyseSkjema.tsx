@@ -14,7 +14,8 @@ const LEST_UT = "Dette leste vi ut av PDF-en. Rett det som er feil.";
  * mockups/key-analyse-inndata.html): stillingsannonse først, så CV med filopplasting, og
  * «Analyser». Tekstene står i økten, så de er der fortsatt etter /resultat og tilbake.
  * Den opplastede filen (navn og størrelse) huskes bare mens skjemaet vises; teksten den
- * ga, står i CV-feltet og kan rettes før analysen.
+ * ga, står i CV-feltet og kan rettes før analysen. Er grensen på 20 kall i timen nådd
+ * (`GRENSE_TIME`), viser `InndataSkjema` forklaringen og avslår «Analyser» (NFR-12).
  */
 export function AnalyseSkjema() {
   const { tilstand } = useAnalyse();

@@ -62,7 +62,9 @@ const erFeltfeil = (f: Feil) => gjelderFelt(f, "cv") || gjelderFelt(f, "annonse"
  * `annonse_endret`. Tomme felt (også bare mellomrom) sendes aldri: feilen vises under
  * feltet, en oppsummering øverst når det er mer enn én feil, og fokus går til første
  * felt med feil. Feil fra API-et med `felt` vises under feltet; andre i feilkortet med
- * «Prøv igjen» (i demomodus gir `BARE_TESTPAR` en lenke til testparene). Tekstene
+ * «Prøv igjen» (i demomodus gir `BARE_TESTPAR` en lenke til testparene). `GRENSE_TIME`
+ * vises over knappen, og «Analyser» er avslått (`disabled`, beskrevet av meldingen) til et
+ * felt endres; da sendes ingen forespørsel (NFR-12). Tekstene
  * beholdes alltid. Ingen andre sjekker gjøres her; lengde og språk avgjør tjeneren.
  */
 export function InndataSkjema({
@@ -96,6 +98,7 @@ export function InndataSkjema({
   const cvFelt = useRef<HTMLTextAreaElement>(null);
   const annonseFelt = useRef<HTMLTextAreaElement>(null);
   const feilKort = useRef<HTMLDivElement>(null);
+  const grenseKort = useRef<HTMLDivElement>(null);
   const rekkefolge = felter.map((f) => f.navn);
   const fokuser = (navn: Skjemafelt) => (navn === "cv" ? cvFelt : annonseFelt).current?.focus();
   const feltId = (navn: Skjemafelt) => `${prefiks}-${navn}`;
@@ -108,7 +111,11 @@ export function InndataSkjema({
     const f = apiFeil?.find((e) => gjelderFelt(e, navn));
     return f ? meldingFor(f) : null;
   };
-  const kortFeil = klientfeil ? null : (apiFeil?.find((f) => !erFeltfeil(f)) ?? null);
+  // Grensen på 20 kall i timen (NFR-12): «Analyser» er avslått med forklaringen over
+  // knappen til studenten endrer et felt (redigering avviser feilen) eller forlater siden.
+  const grense = apiFeil?.find((f) => f.kode === "GRENSE_TIME") ?? null;
+  const grenseId = `${prefiks}-grense`;
+  const kortFeil = klientfeil ? null : (apiFeil?.find((f) => !erFeltfeil(f) && f.kode !== "GRENSE_TIME") ?? null);
   const alleFeltfeil = rekkefolge
     .map((navn) => ({ navn, melding: feltfeil(navn) }))
     .filter((f): f is { navn: Skjemafelt; melding: string } => f.melding !== null);
@@ -118,13 +125,15 @@ export function InndataSkjema({
     if (!feil) return;
     const forste = rekkefolge.find((navn) => feil.some((f) => gjelderFelt(f, navn)));
     if (forste) fokuser(forste);
+    // «Analyser» blir avslått ved grensen; fokus flyttes til meldingen, ikke til <body>.
+    else if (grenseKort.current) grenseKort.current.focus();
     else feilKort.current?.scrollIntoView({ block: "nearest" });
     // Rekkefølgen er fast for et skjema; bare en ny feil skal flytte fokus.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feil]);
 
   function analyser() {
-    if (kjorer || venter) return;
+    if (kjorer || venter || grense) return;
     const nye = { cv: tilstand.cv.trim() === "", annonse: tilstand.annonse.trim() === "" };
     setTomme(nye);
     const forsteTomme = rekkefolge.find((navn) => nye[navn]);
@@ -221,12 +230,19 @@ export function InndataSkjema({
 
       {forKnappen}
 
+      {grense && (
+        <div ref={grenseKort} tabIndex={-1}>
+          <FeilKort id={grenseId} melding={meldingFor(grense)} />
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
+          disabled={grense !== null}
           aria-disabled={kjorer || venter !== null || undefined}
-          aria-describedby={kjorer ? `${prefiks}-fremdrift` : undefined}
-          className="inline-flex min-h-knapp cursor-pointer items-center justify-center rounded-full border-2 border-accent bg-accent px-[22px] text-button text-on-accent aria-disabled:cursor-default"
+          aria-describedby={grense ? grenseId : kjorer ? `${prefiks}-fremdrift` : undefined}
+          className="inline-flex min-h-knapp cursor-pointer items-center justify-center rounded-full border-2 border-accent bg-accent px-[22px] text-button text-on-accent aria-disabled:cursor-default disabled:cursor-not-allowed disabled:opacity-60"
         >
           {kjorer ? "Analyserer…" : venter === "cv" ? "Venter på PDF-en…" : "Analyser"}
         </button>
