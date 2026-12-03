@@ -66,8 +66,8 @@ test("Resultat → Forbedre → KI-informasjon → forslag, spørsmål og brevdi
   const modus = page.getByRole("group", { name: "Skrivemodus" });
   await expect(modus.getByRole("radio", { name: /^Foreslå: du får råd og skriver selv/ })).toBeChecked();
   const skrivOm = modus.getByRole("radio", { name: /^Skriv om: du får tekst du kan bruke/ });
-  await expect(skrivOm).toBeDisabled();
-  await expect(modus.getByText("Kommer snart.")).toBeVisible();
+  await expect(skrivOm).toBeEnabled();
+  await expect(skrivOm).not.toBeChecked();
   await expect(modus.getByText("Du kan bytte før hver generering.")).toBeVisible();
 
   // Første «Lag forslag» viser KI-informasjonen og gjør ingen kall.

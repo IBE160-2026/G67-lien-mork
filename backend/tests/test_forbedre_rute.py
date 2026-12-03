@@ -1,6 +1,7 @@
 """`POST /api/forbedre` (AD-20, AD-11, AD-15) gjennom hele appen i demomodus.
 
-Svarene er de ferdiginnspilte Foreslå-svarene fra Claude (story 3.2); ingen nettverkskall.
+Svarene er de ferdiginnspilte svarene fra Claude for Foreslå (story 3.2) og Skriv om (story 3.3);
+ingen nettverkskall.
 """
 
 from __future__ import annotations
@@ -150,10 +151,42 @@ def test_ugyldig_skrivemodus(klient: TestClient, testsett: Testsett, skrivemodus
     _feil(klient.post("/api/forbedre", json=kropp), 400, "UGYLDIG_FORESPORSEL")
 
 
-def test_skriv_om_er_ikke_spilt_inn_enna(klient: TestClient, testsett: Testsett):
-    par = _par(testsett, "01-okonomi")
-    kropp = _kropp(par, _analyse(klient, par), skrivemodus="skriv_om")
-    _feil(klient.post("/api/forbedre", json=kropp), 422, "BARE_TESTPAR")
+@pytest.mark.parametrize("testpar_id", IDER)
+def test_innspilt_skriv_om_for_hvert_testpar(klient: TestClient, testsett: Testsett, testpar_id):
+    """Story 3.3: omskrivinger med sitatet de erstatter, og et brevutkast med sitater per avsnitt."""
+    par = _par(testsett, testpar_id)
+    analyse = _analyse(klient, par)
+    assert analyse["trinn2_tilgjengelig"] is True
+
+    svar = klient.post("/api/forbedre", json=_kropp(par, analyse, skrivemodus="skriv_om"))
+    assert svar.status_code == 200
+    data = svar.json()
+    assert data["skrivemodus"] == "skriv_om"
+    assert data["sprak"] == par.sprak
+    assert data["forslag"] == [] and data["brevdisposisjon"] is None
+
+    klassifisering = {n["indeks"]: n["klassifisering"] for n in analyse["nokkelord"]}
+    ikke_funnet = [n["tekst"].lower() for n in analyse["nokkelord"] if n["indeks"] in analyse["gap"]]
+    omskrivinger = data["omskrivinger"]
+    assert 1 <= len(omskrivinger) <= MAKS_FORSLAG
+    for o in omskrivinger:
+        assert klassifisering[o["nokkelord_indeks"]] in ("treff", "delvis_treff")
+        assert o["omskrevet"].strip()
+        assert sitat_i_cv(_sitattekst(o["sitat"]), par.cv)
+
+    assert data["sporsmal"] == [
+        {"type": "sporsmal", "nokkelord_indeks": i} for i in analyse["gap"]
+    ]
+
+    avsnitt = data["brevutkast"]["avsnitt"]
+    assert len(avsnitt) >= 3
+    for a in avsnitt:
+        assert a["setninger"] and a["sitater"]
+        assert all(sitat_i_cv(_sitattekst(s), par.cv) for s in a["sitater"])
+        for s in a["setninger"]:
+            assert s["tekst"].strip()
+            markert = s["markert_nokkelord"]
+            assert markert is None or markert.lower() in ikke_funnet
 
 
 def test_endret_cv_gir_bare_testpar(klient: TestClient, testsett: Testsett):

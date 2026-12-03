@@ -11,7 +11,12 @@ from pathlib import Path
 import pytest
 
 from app.adapters.sprakmodell.demo_klient import DemoKlient, generer_nokkel, nokkelord_nokkel
-from app.adapters.sprakmodell.port import MAKS_NOKKELORD, ForeslaSvar, NokkelordSvar
+from app.adapters.sprakmodell.port import (
+    MAKS_NOKKELORD,
+    ForeslaSvar,
+    NokkelordSvar,
+    SkrivOmSvar,
+)
 from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
 from app.adapters.testsett import FERDIGINNSPILT, TESTDATA, Testsett
 from app.core.feilkoder import AppFeil, Feilkode
@@ -231,6 +236,9 @@ class FalskGenerer:
             if isinstance(neste, AppFeil):
                 raise neste
             data = svar.model_dump()
+            if isinstance(svar, SkrivOmSvar):
+                data["omskrivinger"][0]["sitat"] = neste
+                return SkrivOmSvar.model_validate(data)
             data["forslag"][0]["sitat"] = neste
             return ForeslaSvar.model_validate(data)
         return svar
@@ -327,3 +335,53 @@ def test_trinn2_feil_i_klassifiseringen_gir_kontrollert_stopp(
     err = capsys.readouterr().err
     assert "analysen feilet med NOKKELORD_UGYLDIG" in err
     assert "Innspillingen er stoppet" in err
+
+
+# --- --trinn2 skriv_om (story 3.3) ---------------------------------------------------------
+
+
+def test_trinn2_spiller_inn_skriv_om_for_alle_testpar(
+    kopi_med_nokkelord, miljo, tom_env_fil, capsys
+):
+    klient = FalskGenerer()
+    assert _kjor(["--trinn2", "skriv_om"], miljo, tom_env_fil, kopi_med_nokkelord, klient) == 0
+    assert [k[0] for k in klient.kall] == ["skriv_om"] * 5
+    for par in kopi_med_nokkelord.alle_testpar():
+        data = kopi_med_nokkelord.les_ferdiginnspilt(
+            PROMPT_VERSJON, generer_nokkel("skriv_om", par.annonse, par.cv)
+        )
+        assert data is not None
+        assert SkrivOmSvar.model_validate(data) == klient.ekte.generer(
+            "skriv_om", par.cv, par.annonse, []
+        )
+        # Foreslå-svaret skrives ikke av en Skriv om-innspilling.
+        assert (
+            kopi_med_nokkelord.les_ferdiginnspilt(
+                PROMPT_VERSJON, generer_nokkel("foresla", par.annonse, par.cv)
+            )
+            is None
+        )
+    ut = capsys.readouterr()
+    assert "omskrivinger (" in ut.out and "avsnitt" in ut.out
+    assert "markerte setninger" in ut.out and "sitater ordrett" in ut.out
+    for par in kopi_med_nokkelord.alle_testpar():
+        for linje in (x for x in par.cv.split("\n") if len(x) > 25):
+            assert linje not in ut.out + ut.err
+
+
+def test_trinn2_skriv_om_nytt_forsok_ved_feilet_sitatkontroll(
+    kopi_med_nokkelord, miljo, tom_env_fil, capsys
+):
+    klient = FalskGenerer(feil=["Dette står ikke i CV-en."])
+    argv = ["--trinn2", "skriv_om", "--bare", "01-okonomi"]
+    assert _kjor(argv, miljo, tom_env_fil, kopi_med_nokkelord, klient) == 0
+    assert [k[0] for k in klient.kall] == ["skriv_om", "skriv_om"]
+    assert "2 forsøk: SITATKONTROLL_FEILET" in capsys.readouterr().out
+    par = next(p for p in kopi_med_nokkelord.alle_testpar() if p.id == "01-okonomi")
+    data = kopi_med_nokkelord.les_ferdiginnspilt(
+        PROMPT_VERSJON, generer_nokkel("skriv_om", par.annonse, par.cv)
+    )
+    assert data is not None
+    assert SkrivOmSvar.model_validate(data) == klient.ekte.generer(
+        "skriv_om", par.cv, par.annonse, []
+    )

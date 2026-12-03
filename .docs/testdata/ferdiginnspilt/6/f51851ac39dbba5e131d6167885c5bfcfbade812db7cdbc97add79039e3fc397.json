@@ -1,0 +1,79 @@
+{
+  "omskrivinger": [
+    {
+      "nokkelord_indeks": 0,
+      "sitat": "Bachelor i sykepleie, Høgskolen på Vestlandet, 2023–2026",
+      "omskrevet": "Bachelor i sykepleie, Høgskolen på Vestlandet, 2023–2026. Jeg er sykepleierstudent på siste semester og har sykepleie som fagområde."
+    },
+    {
+      "nokkelord_indeks": 1,
+      "sitat": "Daglig pasientobservasjoner og rapportering til sykepleier",
+      "omskrevet": "Daglig pasientobservasjon og vurdering av pasientens tilstand, med rapportering til sykepleier. Jeg har øvd på å følge med på pasienters tilstand gjennom hele dagen."
+    },
+    {
+      "nokkelord_indeks": 7,
+      "sitat": "Pårørendesamtaler sammen med veileder",
+      "omskrevet": "Jeg har hatt samtaler og gitt informasjon til pårørende sammen med veileder i praksis."
+    },
+    {
+      "nokkelord_indeks": 13,
+      "sitat": "Kurs i førstehjelp og hjerte-lungeredning, oppdatert 2025",
+      "omskrevet": "Jeg har kurs i førstehjelp og HLR, oppdatert 2025."
+    },
+    {
+      "nokkelord_indeks": 14,
+      "sitat": "Tett teamarbeid med lege, hjelpepleier og fysioterapeut",
+      "omskrevet": "Tett teamarbeid med lege, hjelpepleier og fysioterapeut i den kirurgiske avdelingen, med god kommunikasjon i et tverrfaglig team."
+    }
+  ],
+  "brevutkast": {
+    "avsnitt": [
+      {
+        "setninger": [
+          "Jeg søker stillingen som sykepleier med vikariat ved medisinsk avdeling, Fjellheim sykehus.",
+          "Jeg er sykepleierstudent på siste semester av Bachelor i sykepleie ved Høgskolen på Vestlandet."
+        ],
+        "sitater": [
+          "Bachelor i sykepleie, Høgskolen på Vestlandet, 2023–2026"
+        ]
+      },
+      {
+        "setninger": [
+          "Jeg har erfaring fra praksisstudier i kirurgisk avdeling, der jeg har gjort daglige pasientobservasjoner og rapportert til sykepleier.",
+          "Jeg har også deltatt i pårørendesamtaler sammen med veileder."
+        ],
+        "sitater": [
+          "Daglig pasientobservasjoner og rapportering til sykepleier",
+          "Pårørendesamtaler sammen med veileder"
+        ]
+      },
+      {
+        "setninger": [
+          "Som helsefagarbeider i deltid på Solbakken sykehjem har jeg arbeidet i faste kveld- og helgevakter i turnus.",
+          "Jeg har god kommunikasjon med beboere og familier og har jobbet tett sammen med andre yrkesgrupper."
+        ],
+        "sitater": [
+          "Faste kveld- og helgevakter i turnus",
+          "God kommunikasjon med beboere og familier"
+        ]
+      },
+      {
+        "setninger": [
+          "Jeg har kurs i førstehjelp og hjerte-lungeredning, oppdatert 2025, og har vist evne til teamarbeid i praksis."
+        ],
+        "sitater": [
+          "Kurs i førstehjelp og hjerte-lungeredning, oppdatert 2025",
+          "Tett teamarbeid med lege, hjelpepleier og fysioterapeut"
+        ]
+      },
+      {
+        "setninger": [
+          "Jeg ser frem til å bidra i et tverrfaglig team ved medisinsk avdeling og takker for muligheten til å søke."
+        ],
+        "sitater": [
+          "Bachelor i sykepleie, Høgskolen på Vestlandet, 2023–2026"
+        ]
+      }
+    ]
+  }
+}

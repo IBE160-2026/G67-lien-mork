@@ -7,8 +7,6 @@ interface Valg {
   navn: string;
   kort: string;
   beskrivelse: string;
-  /** Vises i stedet for å la valget være mulig (Skriv om kommer i story 3.3). */
-  kommer?: string;
 }
 
 export const SKRIVEMODUSER: readonly Valg[] = [
@@ -23,7 +21,6 @@ export const SKRIVEMODUSER: readonly Valg[] = [
     navn: "Skriv om",
     kort: "du får tekst du kan bruke",
     beskrivelse: "Du får omskrevne tekster ved siden av originalen, og et utkast til søknadsbrev.",
-    kommer: "Kommer snart.",
   },
 ];
 
@@ -61,38 +58,27 @@ export function SkrivemodusVelger({
         </legend>
         <div className="grid grid-cols-1 gap-3 @bred:grid-cols-2">
           {SKRIVEMODUSER.map((valg) => {
-            const av = valg.kommer !== undefined;
             const notatId = `skrivemodus-${valg.verdi}-notat`;
             return (
               <label
                 key={valg.verdi}
-                className={
-                  "flex min-h-tap items-start gap-3 rounded-md border-2 border-line-strong bg-canvas px-[14px] py-3 has-checked:border-accent has-checked:bg-surface has-checked:outline-2 has-checked:-outline-offset-2 has-checked:outline-accent " +
-                  (av ? "cursor-not-allowed" : "cursor-pointer")
-                }
+                className="flex min-h-tap cursor-pointer items-start gap-3 rounded-md border-2 border-line-strong bg-canvas px-[14px] py-3 has-checked:border-accent has-checked:bg-surface has-checked:outline-2 has-checked:-outline-offset-2 has-checked:outline-accent"
               >
                 <input
                   type="radio"
                   name="skrivemodus"
                   value={valg.verdi}
                   checked={valgt === valg.verdi}
-                  disabled={av}
                   aria-describedby={notatId}
                   onChange={() => vedValg(valg.verdi)}
                   className="mt-[2px] size-[22px] shrink-0 accent-accent"
                 />
                 <span className="min-w-0">
-                  <span className={`block text-item-title ${av ? "text-ink-muted" : "text-ink"}`}>
+                  <span className="block text-item-title text-ink">
                     {valg.navn}: <span className="font-semibold">{valg.kort}</span>
                   </span>
                   <span id={notatId} className="block text-quote font-semibold text-ink-muted">
                     {valg.beskrivelse}
-                    {av && (
-                      <>
-                        {" "}
-                        <b className="font-black text-ink">{valg.kommer}</b>
-                      </>
-                    )}
                   </span>
                 </span>
               </label>

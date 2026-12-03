@@ -4,16 +4,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Brevdisposisjon } from "@/components/Brevdisposisjon";
+import { Brevutkast } from "@/components/Brevutkast";
 import { FeilKort } from "@/components/FeilKort";
+import { FoerEtterKort } from "@/components/FoerEtterKort";
 import { ForslagKort } from "@/components/ForslagKort";
 import { FORBEDRE_FREMDRIFT, FremdriftKort } from "@/components/FremdriftKort";
 import { KiInfoKort } from "@/components/KiInfoKort";
 import { KiPille } from "@/components/KiPille";
 import { KodePille } from "@/components/KodePille";
-import { SkrivemodusVelger } from "@/components/SkrivemodusVelger";
+import { SKRIVEMODUSER, SkrivemodusVelger } from "@/components/SkrivemodusVelger";
 import { SporsmalKort } from "@/components/SporsmalKort";
 import { useAnalyse } from "@/lib/AnalyseKontekst";
-import type { AnalyseResultat, ForbedreForesporsel, ForbedreSvar, Skrivemodus } from "@/lib/api";
+import type {
+  AnalyseResultat,
+  ForbedreForesporsel,
+  ForbedreSvar,
+  NokkelordResultat,
+  Skrivemodus,
+} from "@/lib/api";
 import { meldingFor } from "@/lib/meldinger";
 import { hentStatus, modellNavn, type Status } from "@/lib/status";
 import { useForbedreKjoring } from "@/lib/useForbedreKjoring";
@@ -24,6 +32,11 @@ const KORT = "mt-4 rounded-xl border-2 border-line bg-surface p-5 @bred:rounded-
 const STANDARD_MODELL = "claude-haiku-5-5";
 
 const RESULTAT_STI = "/resultat";
+
+const MODUSNAVN = Object.fromEntries(SKRIVEMODUSER.map((m) => [m.verdi, m.navn])) as Record<
+  Skrivemodus,
+  string
+>;
 
 /** Forespørselen bygges bare av analyseresultatet i økten: tekstene, nøkkelordene og tokenet. */
 function foresporsel(resultat: AnalyseResultat, skrivemodus: Skrivemodus): ForbedreForesporsel {
@@ -110,8 +123,10 @@ export default function Forbedre() {
     generer();
   };
 
-  // Et lagret svar skjules under kjøring og mens en feil vises, så det ikke ser nytt ut.
-  const svar = kjorer || feil ? null : tilstand.trinn2;
+  // Det forrige svaret står til det nye er kontrollert og lagret i økten, også om studenten
+  // bytter skrivemodus før neste generering. Mens en feil vises, skjules det, så det ikke
+  // ser nytt ut.
+  const svar = feil ? null : tilstand.trinn2;
 
   return (
     <>
@@ -149,8 +164,20 @@ export default function Forbedre() {
         </div>
       )}
 
-      {svar && svar.skrivemodus === "foresla" && (
-        <ForeslaResultat svar={svar} resultat={resultat} overskrift={forsteResultat} />
+      {svar && (
+        <div aria-busy={kjorer || undefined}>
+          {kjorer ? (
+            <p className="m-0 mt-4 text-note text-ink-muted">Viser forrige svar mens det nye lages.</p>
+          ) : (
+            svar.skrivemodus !== skrivemodus && (
+              <p className="m-0 mt-4 text-note text-ink-muted">
+                Dette er svaret for {MODUSNAVN[svar.skrivemodus]}. Trykk «Lag forslag» for å lage det
+                andre.
+              </p>
+            )
+          )}
+          <Trinn2Resultat svar={svar} resultat={resultat} overskrift={forsteResultat} />
+        </div>
       )}
 
       <p className="m-0 mt-7">
@@ -165,7 +192,7 @@ export default function Forbedre() {
   );
 }
 
-function ForeslaResultat({
+function Trinn2Resultat({
   svar,
   resultat,
   overskrift,
@@ -177,10 +204,6 @@ function ForeslaResultat({
   // Teksten fra trinn 2 er på CV-ens språk (`svar.sprak`); nøkkelordene på annonsens.
   const lang = svar.sprak === "en" ? "en" : undefined;
   const etterIndeks = new Map(resultat.nokkelord.map((ord) => [ord.indeks, ord]));
-  const forslag = svar.forslag.flatMap((f) => {
-    const ord = etterIndeks.get(f.nokkelord_indeks);
-    return ord ? [{ forslag: f, ord }] : [];
-  });
   const sporsmal = svar.sporsmal.flatMap((s) => {
     const ord = etterIndeks.get(s.nokkelord_indeks);
     return ord ? [ord] : [];
@@ -188,23 +211,11 @@ function ForeslaResultat({
 
   return (
     <div>
-      <section aria-labelledby="forslag-tittel" className={KORT}>
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 ref={overskrift} tabIndex={-1} id="forslag-tittel" className="m-0 text-group-title text-ink">
-            Forslag til CV-en
-          </h2>
-          <KiPille />
-        </div>
-        {forslag.length > 0 ? (
-          <ul className="m-0 mt-3 grid list-none grid-cols-1 gap-3 p-0 @bred:grid-cols-2">
-            {forslag.map(({ forslag: f, ord }, i) => (
-              <ForslagKort key={`${i}-${f.nokkelord_indeks}`} forslag={f} nokkelord={ord} lang={lang} />
-            ))}
-          </ul>
-        ) : (
-          <p className="m-0 mt-2 text-ink-muted">Vi har ingen forslag til CV-en denne gangen.</p>
-        )}
-      </section>
+      {svar.skrivemodus === "foresla" ? (
+        <ForslagSeksjon svar={svar} etterIndeks={etterIndeks} lang={lang} overskrift={overskrift} />
+      ) : (
+        <OmskrivingSeksjon svar={svar} etterIndeks={etterIndeks} lang={lang} overskrift={overskrift} />
+      )}
 
       {sporsmal.length > 0 && (
         <section aria-labelledby="sporsmal-tittel" className={KORT}>
@@ -222,7 +233,76 @@ function ForeslaResultat({
         </section>
       )}
 
-      {svar.brevdisposisjon && <Brevdisposisjon disposisjon={svar.brevdisposisjon} lang={lang} />}
+      {svar.skrivemodus === "foresla" && svar.brevdisposisjon && (
+        <Brevdisposisjon disposisjon={svar.brevdisposisjon} lang={lang} />
+      )}
+      {svar.skrivemodus === "skriv_om" && svar.brevutkast && (
+        <Brevutkast utkast={svar.brevutkast} lang={lang} />
+      )}
     </div>
+  );
+}
+
+interface SeksjonProps {
+  svar: ForbedreSvar;
+  etterIndeks: Map<number, NokkelordResultat>;
+  lang?: string;
+  overskrift: RefObject<HTMLHeadingElement | null>;
+}
+
+function ForslagSeksjon({ svar, etterIndeks, lang, overskrift }: SeksjonProps) {
+  const forslag = svar.forslag.flatMap((f) => {
+    const ord = etterIndeks.get(f.nokkelord_indeks);
+    return ord ? [{ forslag: f, ord }] : [];
+  });
+  return (
+    <section aria-labelledby="forslag-tittel" className={KORT}>
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 ref={overskrift} tabIndex={-1} id="forslag-tittel" className="m-0 text-group-title text-ink">
+          Forslag til CV-en
+        </h2>
+        <KiPille />
+      </div>
+      {forslag.length > 0 ? (
+        <ul className="m-0 mt-3 grid list-none grid-cols-1 gap-3 p-0 @bred:grid-cols-2">
+          {forslag.map(({ forslag: f, ord }, i) => (
+            <ForslagKort key={`${i}-${f.nokkelord_indeks}`} forslag={f} nokkelord={ord} lang={lang} />
+          ))}
+        </ul>
+      ) : (
+        <p className="m-0 mt-2 text-ink-muted">Vi har ingen forslag til CV-en denne gangen.</p>
+      )}
+    </section>
+  );
+}
+
+function OmskrivingSeksjon({ svar, etterIndeks, lang, overskrift }: SeksjonProps) {
+  const omskrivinger = svar.omskrivinger.flatMap((o) => {
+    const ord = etterIndeks.get(o.nokkelord_indeks);
+    return ord ? [{ omskriving: o, ord }] : [];
+  });
+  return (
+    <section aria-labelledby="omskrivinger-tittel" className={KORT}>
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 ref={overskrift} tabIndex={-1} id="omskrivinger-tittel" className="m-0 text-group-title text-ink">
+          Omskrevne tekster
+        </h2>
+        <KiPille />
+      </div>
+      {omskrivinger.length > 0 ? (
+        <ul className="m-0 list-none p-0">
+          {omskrivinger.map(({ omskriving, ord }, i) => (
+            <FoerEtterKort
+              key={`${i}-${omskriving.nokkelord_indeks}`}
+              omskriving={omskriving}
+              nokkelord={ord}
+              lang={lang}
+            />
+          ))}
+        </ul>
+      ) : (
+        <p className="m-0 mt-2 text-ink-muted">Vi har ingen omskrevne tekster denne gangen.</p>
+      )}
+    </section>
   );
 }

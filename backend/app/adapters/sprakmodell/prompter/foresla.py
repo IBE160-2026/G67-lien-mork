@@ -60,7 +60,7 @@ SPRAKLINJE = {
 }
 
 
-def _noytraliser(tekst: str) -> str:
+def noytraliser(tekst: str) -> str:
     """`<` og `>` escapes, så tekstene ikke kan lukke taggene selv.
 
     Adapteren reverserer dette i alle tekstfelter i svaret (`tilbakestill`), så sitater fra
@@ -69,14 +69,14 @@ def _noytraliser(tekst: str) -> str:
 
 
 def tilbakestill(tekst: str) -> str:
-    """Reverserer `_noytraliser`, slik at sitater kopiert fra den escapede CV-en blir ordrette."""
+    """Reverserer `noytraliser`, slik at sitater kopiert fra den escapede CV-en blir ordrette."""
     return tekst.replace("&lt;", "<").replace("&gt;", ">")
 
 
 def nokkelordliste(klassifiserte: Sequence[Klassifisert]) -> str:
     """Én linje per nøkkelord: `<indeks>. <tekst> (<klassifisering>)`."""
     return "\n".join(
-        f"{i}. {_noytraliser(k.tekst)} ({k.klassifisering.value})"
+        f"{i}. {noytraliser(k.tekst)} ({k.klassifisering.value})"
         for i, k in enumerate(klassifiserte)
     )
 
@@ -91,6 +91,6 @@ def lag_brukermelding(
         "Lag forbedringsforslag til CV-en og en brevdisposisjon for denne stillingen.\n\n"
         f"{spraklinje}"
         f"<nokkelord>\n{nokkelordliste(klassifiserte)}\n</nokkelord>\n\n"
-        f"<stillingsannonse>\n{_noytraliser(annonse)}\n</stillingsannonse>\n\n"
-        f"<cv>\n{_noytraliser(cv)}\n</cv>"
+        f"<stillingsannonse>\n{noytraliser(annonse)}\n</stillingsannonse>\n\n"
+        f"<cv>\n{noytraliser(cv)}\n</cv>"
     )

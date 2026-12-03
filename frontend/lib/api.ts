@@ -19,6 +19,8 @@ export type ForslagUt = components["schemas"]["ForslagUt"];
 export type Sporsmal = components["schemas"]["Sporsmal"];
 export type Setning = components["schemas"]["Setning"];
 export type BrevdisposisjonUt = components["schemas"]["BrevdisposisjonUt"];
+export type OmskrivingUt = components["schemas"]["OmskrivingUt"];
+export type BrevutkastUt = components["schemas"]["BrevutkastUt"];
 
 /** Svaret fra et API-kall: enten data eller tolkede feil (aldri begge). */
 export type ApiSvar<T> = { ok: true; data: T } | { ok: false; feil: Feil[] };

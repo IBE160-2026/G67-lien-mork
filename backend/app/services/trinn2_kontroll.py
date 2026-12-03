@@ -7,6 +7,10 @@
    `forsok.kall_med_budsjett`).
 2. Forslag og omskrivinger forkastes når indeksen er ugyldig eller viser til et nøkkelord
    som er Ikke funnet, eller når teksten nevner et nøkkelord som er Ikke funnet.
+   Omskrivinger forkastes også når de er lik sitatet (mellomrom normalisert, punktum på
+   slutten ignorert), når sitatet alt er skrevet om tidligere i svaret (den første beholdes),
+   eller når den omskrevne teksten har et tall (sifferfølge) som verken står i CV-en eller i
+   stillingsannonsen.
 3. Teksten i brevutkastet og brevdisposisjonen deles i setninger (`dele_setninger`), og hver
    setning får `markert_nokkelord`: det første nøkkelordet (i nøkkelordenes rekkefølge) som er
    Ikke funnet og som setningen nevner, ellers None. Ingenting i brevet forkastes. Et avsnitt
@@ -19,6 +23,7 @@ Også lagring (Epic 4) kontrollerer trinn 2-tekst på nytt gjennom denne funksjo
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
@@ -181,12 +186,34 @@ def _foresla(svar: ForeslaSvar, k: _Kontroll) -> tuple[list[ForslagUt], Brevdisp
     return forslag, disposisjon
 
 
-def _skriv_om(svar: SkrivOmSvar, k: _Kontroll) -> tuple[list[OmskrivingUt], BrevutkastUt]:
-    omskrivinger = [
-        OmskrivingUt(o.nokkelord_indeks, k.sitat_for(o.sitat, o.nokkelord_indeks), o.omskrevet)
-        for o in svar.omskrivinger
-        if k.gyldig_indeks(o.nokkelord_indeks) and not k.nevner_ikke_funnet(o.omskrevet)
-    ]
+_TALL = re.compile(r"\d+")
+
+
+def _uten_sluttpunktum(tekst: str) -> str:
+    tekst = normaliser_mellomrom(tekst)
+    return tekst[:-1].rstrip() if tekst.endswith(".") else tekst
+
+
+def _skriv_om(
+    svar: SkrivOmSvar, k: _Kontroll, annonse: str
+) -> tuple[list[OmskrivingUt], BrevutkastUt]:
+    kjente_tall = set(_TALL.findall(k.cv)) | set(_TALL.findall(annonse))
+    brukte_sitater: set[str] = set()
+    omskrivinger: list[OmskrivingUt] = []
+    for o in svar.omskrivinger:
+        if not k.gyldig_indeks(o.nokkelord_indeks) or k.nevner_ikke_funnet(o.omskrevet):
+            continue
+        sitat = normaliser_mellomrom(o.sitat)
+        if _uten_sluttpunktum(o.omskrevet) == _uten_sluttpunktum(o.sitat):
+            continue  # uendret tekst er ingen omskriving
+        if sitat in brukte_sitater:
+            continue  # samme CV-tekst skrevet om to ganger; den første beholdes
+        if not set(_TALL.findall(o.omskrevet)) <= kjente_tall:
+            continue  # tall som verken står i CV-en eller annonsen
+        brukte_sitater.add(sitat)
+        omskrivinger.append(
+            OmskrivingUt(o.nokkelord_indeks, k.sitat_for(o.sitat, o.nokkelord_indeks), o.omskrevet)
+        )
     # En streng fra modellen kan ha flere setninger; markeringen gjelder hver setning.
     avsnitt = [
         AvsnittUt(
@@ -199,9 +226,15 @@ def _skriv_om(svar: SkrivOmSvar, k: _Kontroll) -> tuple[list[OmskrivingUt], Brev
 
 
 def kontroller(
-    svar: Trinn2Svar, cv: str, klassifiserte: Sequence[Klassifisert], sprak: Sprak
+    svar: Trinn2Svar,
+    cv: str,
+    klassifiserte: Sequence[Klassifisert],
+    sprak: Sprak,
+    annonse: str = "",
 ) -> Trinn2Resultat:
     """Kontrollerer svaret fra `generer` mot den kanoniske CV-en og klassifiseringen.
+
+    `annonse` brukes bare til tallregelen for omskrivinger; uten den må tallene stå i CV-en.
 
     Kaster `AppFeil(SITATKONTROLL_FEILET)` hvis ett eneste sitat ikke står ordrett i CV-en."""
     if not all(sitat_i_cv(s, cv) for s in _alle_sitater(svar)):
@@ -212,5 +245,5 @@ def kontroller(
     if isinstance(svar, ForeslaSvar):
         forslag, disposisjon = _foresla(svar, k)
         return Trinn2Resultat("foresla", sprak, forslag, sporsmal, disposisjon, [], None)
-    omskrivinger, brevutkast = _skriv_om(svar, k)
+    omskrivinger, brevutkast = _skriv_om(svar, k, annonse)
     return Trinn2Resultat("skriv_om", sprak, [], sporsmal, None, omskrivinger, brevutkast)

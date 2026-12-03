@@ -259,8 +259,11 @@ class AnalyseService:
             merknader=[FA_NOKKELORD] if len(liste) < MIN_NOKKELORD else [],
             nokkelord_token=self.lag_token(annonse, liste, stillingstittel),
             nokkelord_gjenbrukt=gjenbrukt,
-            # Bare Foreslå er spilt inn ennå; Skriv om tas med i story 3.3.
-            trinn2_tilgjengelig=self._sprakmodell.har_svar("foresla", annonse, cv),
+            # Trinn 2 er tilgjengelig når begge skrivemodusene kan svare (AD-7, FR-26).
+            trinn2_tilgjengelig=(
+                self._sprakmodell.har_svar("foresla", annonse, cv)
+                and self._sprakmodell.har_svar("skriv_om", annonse, cv)
+            ),
             endring=endring,
         )
 

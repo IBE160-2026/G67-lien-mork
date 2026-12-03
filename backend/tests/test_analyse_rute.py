@@ -92,7 +92,7 @@ def test_testpar_01(klient: TestClient, okonomi: Testpar, testsett: Testsett):
     sql = next(n for n in data["nokkelord"] if n["tekst"] == "SQL")
     assert (sql["klassifisering"], sql["sitat"], sql["synonym"]) == ("ikke_funnet", None, None)
     assert data["nokkelord_gjenbrukt"] is False
-    # Foreslå er spilt inn for det uendrede testparet (story 3.2).
+    # Begge skrivemodusene er spilt inn for det uendrede testparet (story 3.2 og 3.3).
     assert data["trinn2_tilgjengelig"] is True
     assert data["endring"] is None
 

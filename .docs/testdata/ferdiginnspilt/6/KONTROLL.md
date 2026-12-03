@@ -128,3 +128,73 @@ nøkkelordmalen er uendret og skrivemodusen er en del av fingeravtrykket.
 Alle sitater sto ordrett i CV-en i første forsøk. Forslag som ble forkastet av
 `trinn2_kontroll`, nevnte et nøkkelord som er Ikke funnet i rådet (for eksempel «fagfornyelsen»
 i 05, «3D models» i 04 og «budsjettering»/«økonomistyring» i 01). Ingen setning i brevdisposisjonene ble markert.
+
+## Skriv om (`generer`, story 3.3)
+
+Spilt inn med `spill_inn.py --trinn2 skriv_om` 2026-12-03: `claude-haiku-5-5`, innsats `low`,
+`max_tokens` 16 000, promptmal `adapters/sprakmodell/prompter/skriv_om.py`. Nøkkelordene er
+klassifisert som for Foreslå, og nøkkelordlisten i brukermeldingen viser for Delvis treff også
+ordet slik det står i CV-en. Svarene er nøklet med
+`fingeravtrykk("generer", "6", "skriv_om", annonse, cv)`; `PROMPT_VERSJON` er ikke økt.
+Seks kall i alt (fem pluss ett nytt forsøk for 02).
+
+| Testpar | Omskrivinger fra modellen | Etter kontrollen | Avsnitt | Markerte setninger | Sitater, alle ordrett | Forsøk | Svartid |
+|---|---|---|---|---|---|---|---|
+| 01-okonomi | 8 | 8 | 4 | 0 | 15 | 1 | 8,1 s |
+| 02-informatikk | 8 | 7 | 5 | 0 | 18 | 2 | 4,9 s |
+| 03-sykepleie | 5 | 5 | 5 | 0 | 13 | 1 | 7,0 s |
+| 04-ingenior | 7 | 7 | 4 | 0 | 15 | 1 | 9,0 s |
+| 05-laerer | 8 | 8 | 5 | 0 | 21 | 1 | 8,8 s |
+
+- Alle sitater i de lagrede svarene står ordrett i CV-en. 02 feilet sitatkontrollen i første
+  forsøk (`SITATKONTROLL_FEILET`) og besto i andre; bare svaret som besto, er lagret.
+- Én omskriving ble forkastet av `trinn2_kontroll`: i 02 skrev modellen «Used Git and pull
+  requests for version control …», og «version control» er Ikke funnet (det kjente falske gapet,
+  se 02 over). Ingen omskriving gjaldt et nøkkelord som er Ikke funnet.
+- Delvis treff skrevet om til annonsens form: «Microsoft Excel» (01), «JavaScript (JS)» (02) og
+  «FEA (finite element analysis)» (04).
+- Ingen setning i brevutkastene nevner et nøkkelord som er Ikke funnet, så ingen er markert.
+  Markeringen er dekket av tester med falske svar (service og e2e).
+- Manuell lesing: brevene er i jeg-form, nøytrale og uten spørsmål eller plassholdere, og de
+  bygger på CV-en og annonsen.
+
+### Regler for omskrivinger i `trinn2_kontroll` (etter innspillingen)
+
+Etter innspillingen fikk `kontroller` tre regler til for omskrivinger (ingen nye kall, promptmalen
+er uendret). En omskriving forkastes når
+
+1. den omskrevne teksten er lik sitatet (mellomrom normalisert, punktum på slutten ignorert),
+2. sitatet alt er skrevet om tidligere i samme svar (den første beholdes), eller
+3. den omskrevne teksten har et tall (sifferfølge) som verken står i CV-en eller i annonsen.
+
+| Testpar | Fra modellen | Etter Ikke funnet-regelen | Etter de nye reglene | Forkastet av de nye reglene |
+|---|---|---|---|---|
+| 01-okonomi | 8 | 8 | 6 | «Dataanalyse» (lik sitatet); «Kundeservice» (sitatet alt skrevet om for «Regnskap») |
+| 02-informatikk | 8 | 7 | 7 | – |
+| 03-sykepleie | 5 | 5 | 5 | – |
+| 04-ingenior | 7 | 7 | 7 | – |
+| 05-laerer | 8 | 8 | 6 | «Digitale verktøy» og «Grunnskolelærerutdanning» (lik sitatet bortsett fra punktum) |
+
+Ingen omskriving ble forkastet for tall. I 01 er det den første omskrivingen av
+«Daglig kundeservice og oppfølging av reklamasjoner» som beholdes, altså den som kobler
+kundeservice til «regnskapsrelaterte oppgaver» (se under), mens den mer nøkterne for «Kundeservice»
+forkastes.
+
+### Må gjennomgås av gruppen før brukertesten
+
+Disse omskrivingene består alle kontrollene, men legger til innramming som ikke står i CV-linjen de
+erstatter. Det er ikke ny erfaring, men gruppen må lese dem og avgjøre om de kan vises i
+brukertesten:
+
+- 01 «Regnskap»: «Daglig kundeservice og oppfølging av reklamasjoner som ledd i
+  regnskapsrelaterte oppgaver. Kassaoppgjør og varemottak ga regnskap i praksis.»
+- 02 «Python»: «… in weekly lab sessions, supporting their learning of programming», og 02
+  «English»: «… able to write and speak English fluently».
+- 03 «Pasientobservasjon»: «… Jeg har øvd på å følge med på pasienters tilstand gjennom hele
+  dagen.», og 03 «Teamarbeid»: «… i den kirurgiske avdelingen, med god kommunikasjon i et
+  tverrfaglig team».
+- 04 «problem solving»: «Used strong problem solving skills …», og 04 «report writing»: «Wrote
+  the final report through good report writing …».
+
+Noen omskrivinger gjentar også bare nøkkelordet uten ny informasjon (05 «… i tråd med tilpasset
+opplæring», «… som del av vurdering av elevene»). De bør vurderes ved neste promptendring.

@@ -1,30 +1,24 @@
-import type { BrevdisposisjonUt, Setning } from "@/lib/api";
+import type { BrevdisposisjonUt, Setning, Sitat } from "@/lib/api";
 import { sitatTekst } from "@/lib/kopiering";
-import { markertSetningTekst } from "@/lib/meldinger";
 import { KiPille } from "./KiPille";
+import { MarkertSetning } from "./MarkertSetning";
 
 /**
- * Setningene i én del av brevdisposisjonen. En setning som nevner et nøkkelord som er
- * Ikke funnet (`markert_nokkelord` fra API-et), vises på `partial`-flaten med ⚠ og
- * forklaringen (FR-14; DESIGN.md, flagged-sentence). Frontend søker aldri i teksten.
+ * Setningene i én del av brevdisposisjonen eller ett avsnitt i brevutkastet. En setning
+ * som nevner et nøkkelord som er Ikke funnet (`markert_nokkelord` fra API-et), vises som
+ * `MarkertSetning` (FR-14). Frontend søker aldri i teksten.
  */
-function Setninger({ setninger, lang }: { setninger: Setning[]; lang?: string }) {
+export function Setninger({ setninger, lang }: { setninger: Setning[]; lang?: string }) {
   return (
     <>
       {setninger.map((setning, i) =>
         setning.markert_nokkelord ? (
-          <span
+          <MarkertSetning
             key={i}
-            className="mt-2 block rounded-md border-2 border-partial px-3 py-2"
-          >
-            <span lang={lang} className="block">
-              {setning.tekst}
-            </span>
-            <span className="mt-2 flex items-start gap-2 rounded-sm bg-partial-bg px-3 py-2 text-quote font-extrabold text-partial">
-              <span aria-hidden="true">⚠</span>
-              <span>{markertSetningTekst(setning.markert_nokkelord)}</span>
-            </span>
-          </span>
+            tekst={setning.tekst}
+            nokkelord={setning.markert_nokkelord}
+            lang={lang}
+          />
         ) : (
           <span key={i} lang={lang}>
             {i > 0 && " "}
@@ -33,6 +27,21 @@ function Setninger({ setninger, lang }: { setninger: Setning[]; lang?: string })
         ),
       )}
     </>
+  );
+}
+
+/** «Bygger på: «…», «…» og «…»» med sitatene fra CV-en som ren tekst. */
+export function ByggerPa({ sitater, lang }: { sitater: Sitat[]; lang?: string }) {
+  return (
+    <p className="m-0 mt-1 text-note text-ink-muted">
+      Bygger på:{" "}
+      {sitater.map((sitat, j) => (
+        <span key={j}>
+          {j > 0 && (j === sitater.length - 1 ? " og " : ", ")}«
+          <span lang={lang}>{sitatTekst(sitat)}</span>»
+        </span>
+      ))}
+    </p>
   );
 }
 
@@ -81,15 +90,7 @@ export function Brevdisposisjon({
                 <p className="m-0 font-semibold">
                   <Setninger setninger={punkt.setninger} lang={lang} />
                 </p>
-                <p className="m-0 mt-1 text-note text-ink-muted">
-                  Bygger på:{" "}
-                  {punkt.sitater.map((sitat, j) => (
-                    <span key={j}>
-                      {j > 0 && (j === punkt.sitater.length - 1 ? " og " : ", ")}«
-                      <span lang={lang}>{sitatTekst(sitat)}</span>»
-                    </span>
-                  ))}
-                </p>
+                <ByggerPa sitater={punkt.sitater} lang={lang} />
               </li>
             ))}
           </ul>

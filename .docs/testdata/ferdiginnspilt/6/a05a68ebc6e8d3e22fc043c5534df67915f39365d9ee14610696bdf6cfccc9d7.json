@@ -1,0 +1,86 @@
+{
+  "omskrivinger": [
+    {
+      "nokkelord_indeks": 0,
+      "sitat": "Daglig kundeservice og oppfølging av reklamasjoner",
+      "omskrevet": "Daglig kundeservice og oppfølging av reklamasjoner som ledd i regnskapsrelaterte oppgaver. Kassaoppgjør og varemottak ga regnskap i praksis."
+    },
+    {
+      "nokkelord_indeks": 0,
+      "sitat": "Relevante emner: bedriftsøkonomi, grunnleggende regnskap, statistikk og dataanalyse",
+      "omskrevet": "Relevante emner i regnskap og økonomi: bedriftsøkonomi, grunnleggende regnskap, statistikk og dataanalyse."
+    },
+    {
+      "nokkelord_indeks": 9,
+      "sitat": "Excel (formler, pivottabeller, diagrammer)",
+      "omskrevet": "Microsoft Excel (formler, pivottabeller, diagrammer)"
+    },
+    {
+      "nokkelord_indeks": 5,
+      "sitat": "Dataanalyse av utvalgsdata i seminaroppgaver",
+      "omskrevet": "Dataanalyse av utvalgsdata i seminaroppgaver"
+    },
+    {
+      "nokkelord_indeks": 7,
+      "sitat": "Holdt presentasjoner for over hundre studenter og sponsorer",
+      "omskrevet": "Presentasjon av resultater og informasjon for over hundre studenter og sponsorer."
+    },
+    {
+      "nokkelord_indeks": 11,
+      "sitat": "God teamfølelse med fast samarbeid i en gruppe på åtte ansatte",
+      "omskrevet": "Samarbeid i fast team på åtte ansatte, med god teamfølelse."
+    },
+    {
+      "nokkelord_indeks": 12,
+      "sitat": "Daglig kundeservice og oppfølging av reklamasjoner",
+      "omskrevet": "Kundeservice i daglig drift, inkludert oppfølging av reklamasjoner."
+    },
+    {
+      "nokkelord_indeks": 14,
+      "sitat": "Norsk (morsmål) og engelsk (flytende)",
+      "omskrevet": "Norsk (morsmål) og engelsk (flytende) i skriftlig og muntlig kommunikasjon."
+    }
+  ],
+  "brevutkast": {
+    "avsnitt": [
+      {
+        "setninger": [
+          "Jeg søker stillingen som trainee i økonomi og regnskap hos Nordvik Handel AS.",
+          "Jeg er student på bachelor i økonomi og administrasjon ved Handelshøyskolen i Bergen, og er i siste studieår."
+        ],
+        "sitater": [
+          "Bachelor i økonomi og administrasjon (siste år), Bergen"
+        ]
+      },
+      {
+        "setninger": [
+          "Jeg har erfaring med daglig kundeservice og oppfølging av reklamasjoner, og med kassaoppgjør og varemottak.",
+          "Jeg er vant til å samarbeide i et fast team."
+        ],
+        "sitater": [
+          "Daglig kundeservice og oppfølging av reklamasjoner",
+          "God teamfølelse med fast samarbeid i en gruppe på åtte ansatte"
+        ]
+      },
+      {
+        "setninger": [
+          "Jeg har jobbet med dataanalyse av utvalgsdata i seminaroppgaver og bruker Excel med formler, pivottabeller og diagrammer.",
+          "Jeg har også holdt presentasjoner for over hundre studenter og sponsorer."
+        ],
+        "sitater": [
+          "Dataanalyse av utvalgsdata i seminaroppgaver",
+          "Excel (formler, pivottabeller, diagrammer)",
+          "Holdt presentasjoner for over hundre studenter og sponsorer"
+        ]
+      },
+      {
+        "setninger": [
+          "Jeg er norsk morsmålstaler og flytende i engelsk, og jeg ser fram til å bidra i Nordvik Handel AS sitt økonomimiljø i Bergen."
+        ],
+        "sitater": [
+          "Norsk (morsmål) og engelsk (flytende)"
+        ]
+      }
+    ]
+  }
+}

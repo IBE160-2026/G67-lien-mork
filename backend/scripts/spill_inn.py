@@ -1,16 +1,18 @@
-"""Spiller inn ekte svar fra Claude for testsettet (AD-8, story 2.2 og 3.2).
+"""Spiller inn ekte svar fra Claude for testsettet (AD-8, story 2.2, 3.2 og 3.3).
 
 Kjøres fra repo-roten i normal modus, med nøkkelen i `.env`:
 
     DEMO_MODE=false uv run --directory backend python -m scripts.spill_inn [--bare <id>]
     DEMO_MODE=false uv run --directory backend python -m scripts.spill_inn --trinn2 foresla
+    DEMO_MODE=false uv run --directory backend python -m scripts.spill_inn --trinn2 skriv_om
 
 Med `--trinn2 <skrivemodus>` spilles `generer` inn i stedet: nøkkelordene klassifiseres med
 analyseløpet på de innspilte nøkkelordsvarene, og hvert svar kontrolleres med
 `trinn2_kontroll.kontroller` før det skrives. Feilet sitatkontroll eller et svar uten
 forventet form får ett nytt forsøk. Svaret skrives under
 `fingeravtrykk("generer", PROMPT_VERSJON, skrivemodus, annonse, cv)`. Per testpar skrives id,
-antall forslag (før og etter kontrollen), antall sitater og svartid, aldri CV-tekst.
+antall forslag eller omskrivinger (før og etter kontrollen), for Skriv om også antall avsnitt
+og markerte setninger, antall sitater og svartid, aldri CV-tekst.
 
 For hvert testpar kalles `AnthropicKlient.hent_nokkelord` én gang med stillingsannonsen
 (aldri CV-en). Et svar uten forventet form (`UGYLDIG_SVAR`) får ett nytt forsøk; alle andre
@@ -128,7 +130,7 @@ def _les_argumenter(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--bare", metavar="ID", help="spill inn bare dette testparet")
     parser.add_argument(
         "--trinn2",
-        choices=["foresla"],
+        choices=["foresla", "skriv_om"],
         help="spill inn svar fra `generer` for skrivemodusen i stedet for nøkkelord",
     )
     return parser.parse_args(argv)
@@ -269,6 +271,7 @@ def _spill_inn_trinn2(
 
         svar: Trinn2Svar | None = None
         antall_ut = 0
+        markerte = 0
         tider: list[float] = []
         koder: list[str] = []
         siste: AppFeil | None = None
@@ -276,7 +279,7 @@ def _spill_inn_trinn2(
             start = klokke()
             try:
                 kandidat = klient.generer(skrivemodus, par.cv, par.annonse, klassifiserte)
-                resultat = kontroller(kandidat, par.cv, klassifiserte, sprak)
+                resultat = kontroller(kandidat, par.cv, klassifiserte, sprak, par.annonse)
             except AppFeil as feil:
                 siste = feil
                 tider.append(klokke() - start)
@@ -287,6 +290,13 @@ def _spill_inn_trinn2(
             tider.append(klokke() - start)
             svar = kandidat
             antall_ut = len(resultat.forslag) + len(resultat.omskrivinger)
+            if resultat.brevutkast is not None:
+                markerte = sum(
+                    1
+                    for a in resultat.brevutkast.avsnitt
+                    for s in a.setninger
+                    if s.markert_nokkelord is not None
+                )
             break
 
         if svar is None:
@@ -315,11 +325,15 @@ def _spill_inn_trinn2(
                 f" ({len(tider)} forsøk: {', '.join(koder)}; "
                 f"{', '.join(f'{t:.1f}' for t in tider)} s)"
             )
-        antall_inn = (
-            len(svar.forslag) if isinstance(svar, ForeslaSvar) else len(svar.omskrivinger)
-        )
+        if isinstance(svar, ForeslaSvar):
+            innhold = f"{len(svar.forslag)} forslag ({antall_ut} etter kontrollen)"
+        else:
+            innhold = (
+                f"{len(svar.omskrivinger)} omskrivinger ({antall_ut} etter kontrollen), "
+                f"{len(svar.brevutkast.avsnitt)} avsnitt, {markerte} markerte setninger"
+            )
         print(
-            f"{par.id}: {antall_inn} forslag ({antall_ut} etter kontrollen), "
+            f"{par.id}: {innhold}, "
             f"{_antall_sitater(svar)} sitater ordrett, {tider[-1]:.1f} s{forsok} -> {sti.name}"
         )
     return 0

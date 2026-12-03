@@ -27,10 +27,12 @@ from app.adapters.sprakmodell.port import (
     ForeslaSvar,
     NokkelordSvar,
     Skrivemodus,
+    SkrivOmSvar,
     Trinn2Svar,
 )
 from app.adapters.sprakmodell.prompter import foresla as foresla_prompt
 from app.adapters.sprakmodell.prompter import nokkelord as nokkelord_prompt
+from app.adapters.sprakmodell.prompter import skriv_om as skriv_om_prompt
 from app.core.feilkoder import AppFeil, Feilkode
 from app.core.klassifisering import Klassifisert
 from app.core.sprak import avgjor_sprak
@@ -52,6 +54,13 @@ MAKS_TEGN_PER_NOKKELORD = 60
 UTEN_FORVENTET_FORM: frozenset[str] = frozenset(
     {"refusal", "max_tokens", "model_context_window_exceeded"}
 )
+
+# Promptmalen og svarmodellen per skrivemodus. Begge malene escaper `<` og `>` likt
+# (`foresla.noytraliser`), så `_tilbakestill_tekst` gjelder for begge.
+GENERER_OPPSETT: dict[str, tuple[Any, type[ForeslaSvar] | type[SkrivOmSvar]]] = {
+    "foresla": (foresla_prompt, ForeslaSvar),
+    "skriv_om": (skriv_om_prompt, SkrivOmSvar),
+}
 
 
 # Hvorfor et svar ble avvist; gis til `ved_avvist_svar` (bare for feilsøking i innspillingen).
@@ -223,9 +232,11 @@ class AnthropicKlient:
         """Alt for skrivemodusen i ett kall. Dette er eneste sted CV-en sendes ut (AD-6).
 
         Sitatkontrollen gjøres av servicen (`services/trinn2_kontroll.py`), ikke her."""
-        if skrivemodus != "foresla":
-            # Skriv om kobles inn i story 3.3.
+        oppsett = GENERER_OPPSETT.get(skrivemodus)
+        if oppsett is None:
+            # Ruten slipper bare gjennom kjente skrivemoduser; dette er en programmeringsfeil.
             raise AppFeil(Feilkode.INTERN_FEIL)
+        mal, svarmodell = oppsett
         try:
             sprak: str | None = avgjor_sprak(cv, "cv")
         except AppFeil:
@@ -233,17 +244,15 @@ class AnthropicKlient:
         resultat = self._parse(
             max_tokens=MAKS_TOKENS_GENERER,
             innsats=INNSATS_GENERER,
-            system=foresla_prompt.SYSTEM,
-            brukermelding=foresla_prompt.lag_brukermelding(
-                cv, annonse, klassifiserte_nokkelord, sprak
-            ),
-            output_format=ForeslaSvar,
+            system=mal.SYSTEM,
+            brukermelding=mal.lag_brukermelding(cv, annonse, klassifiserte_nokkelord, sprak),
+            output_format=svarmodell,
             # Bare årsakskoden meldes (til `spill_inn --trinn2`); aldri CV-tekst.
             ved_valideringsfeil=lambda _feil: self._meld_avvist("tolkefeil", []),
         )
-        assert isinstance(resultat, ForeslaSvar)
+        assert isinstance(resultat, svarmodell)
         # CV-en, annonsen og nøkkelordene ble sendt med `<`/`>` escapet; svaret får dem tilbake.
-        return ForeslaSvar.model_validate(_tilbakestill_tekst(resultat.model_dump()))
+        return svarmodell.model_validate(_tilbakestill_tekst(resultat.model_dump()))
 
     def har_svar(self, skrivemodus: Skrivemodus, annonse: str, cv: str) -> bool:
         return True

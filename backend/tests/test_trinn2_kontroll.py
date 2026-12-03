@@ -367,3 +367,71 @@ def test_to_feilede_sitatkontroller_gir_sitatkontroll_feilet(par, klassifiserte)
         kall_med_budsjett(forsok)
     assert feil.value.kode == Feilkode.SITATKONTROLL_FEILET
     assert len(kall) == 2
+
+
+# --- Regler for omskrivinger (story 3.3) --------------------------------------------------
+
+
+def _omskrevet(par, klassifiserte, *par_sitat_tekst, annonse: str = "") -> list[str]:
+    kundeservice = _indeks(klassifiserte, "kundeservice")
+    svar = SkrivOmSvar(
+        omskrivinger=[
+            Omskriving(nokkelord_indeks=kundeservice, sitat=sitat, omskrevet=tekst)
+            for sitat, tekst in par_sitat_tekst
+        ],
+        brevutkast=_brevutkast(),
+    )
+    return [o.omskrevet for o in kontroller(svar, par.cv, klassifiserte, "nb", annonse).omskrivinger]
+
+
+@pytest.mark.parametrize(
+    "tekst",
+    [
+        SITAT_KUNDESERVICE,
+        SITAT_KUNDESERVICE + ".",
+        "  Daglig kundeservice\nog oppfølging av   reklamasjoner . ",
+    ],
+    ids=["lik", "med-punktum", "annet-mellomrom"],
+)
+def test_omskriving_lik_sitatet_forkastes(par, klassifiserte, tekst):
+    assert _omskrevet(par, klassifiserte, (SITAT_KUNDESERVICE, tekst)) == []
+
+
+def test_omskriving_med_endret_tekst_beholdes(par, klassifiserte):
+    tekst = "Kundeservice i daglig drift, med oppfølging av reklamasjoner."
+    assert _omskrevet(par, klassifiserte, (SITAT_KUNDESERVICE, tekst)) == [tekst]
+
+
+def test_samme_sitat_skrevet_om_igjen_forkastes_forste_beholdes(par, klassifiserte):
+    forste = "Kundeservice i daglig drift."
+    andre = "Oppfølging av reklamasjoner og kundeservice."
+    annet_sitat = " Daglig  kundeservice og oppfølging av reklamasjoner"  # samme etter normalisering
+    assert _omskrevet(
+        par, klassifiserte, (SITAT_KUNDESERVICE, forste), (annet_sitat, andre)
+    ) == [forste]
+
+
+def test_omskriving_lik_sitatet_sperrer_ikke_en_senere_omskriving(par, klassifiserte):
+    tekst = "Kundeservice i daglig drift."
+    assert _omskrevet(
+        par, klassifiserte, (SITAT_KUNDESERVICE, SITAT_KUNDESERVICE), (SITAT_KUNDESERVICE, tekst)
+    ) == [tekst]
+
+
+@pytest.mark.parametrize(
+    ("tekst", "annonse", "beholdes"),
+    [
+        ("Kundeservice for 250 kunder hver dag.", "", False),
+        ("Kundeservice siden 2023, med reklamasjoner.", "", True),
+        ("Kundeservice i 777 butikker.", "", False),
+        ("Kundeservice i 777 butikker.", "Vi har 777 butikker.", True),
+        ("Kundeservice for 2023 og 250 kunder.", "", False),
+    ],
+    ids=["ukjent-tall", "tall-i-cv", "tall-bare-i-annonsen-uten-annonse", "tall-i-annonsen",
+         "ett-ukjent-av-to"],
+)
+def test_omskriving_med_tall_som_ikke_star_i_cv_eller_annonse_forkastes(
+    par, klassifiserte, tekst, annonse, beholdes
+):
+    ut = _omskrevet(par, klassifiserte, (SITAT_KUNDESERVICE, tekst), annonse=annonse)
+    assert ut == ([tekst] if beholdes else [])

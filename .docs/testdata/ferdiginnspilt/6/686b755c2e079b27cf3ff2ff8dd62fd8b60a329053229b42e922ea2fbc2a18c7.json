@@ -1,0 +1,84 @@
+{
+  "omskrivinger": [
+    {
+      "nokkelord_indeks": 0,
+      "sitat": "Designed the bracket in SolidWorks and produced production drawings",
+      "omskrevet": "Designed the bracket in SolidWorks and produced production drawings for manufacturing."
+    },
+    {
+      "nokkelord_indeks": 1,
+      "sitat": "Ran finite element analysis to compare three designs and cut the weight by 18 %",
+      "omskrevet": "Ran FEA (finite element analysis) to compare three designs and cut the weight by 18 %."
+    },
+    {
+      "nokkelord_indeks": 3,
+      "sitat": "Processed test data in Matlab and plotted results",
+      "omskrevet": "Processed test data in MATLAB and plotted the results."
+    },
+    {
+      "nokkelord_indeks": 9,
+      "sitat": "Used problem solving to fix a fatigue crack found in testing",
+      "omskrevet": "Used strong problem solving skills to fix a fatigue crack found in testing."
+    },
+    {
+      "nokkelord_indeks": 14,
+      "sitat": "Wrote the final report with clear figures and conclusions",
+      "omskrevet": "Wrote the final report through good report writing, with clear figures and conclusions."
+    },
+    {
+      "nokkelord_indeks": 10,
+      "sitat": "MSc student in Mechanical Engineering, NTNU, Trondheim",
+      "omskrevet": "MSc student in mechanical engineering at NTNU, Trondheim."
+    },
+    {
+      "nokkelord_indeks": 11,
+      "sitat": "BSc in Mechanical Engineering, Western Norway University of Applied Sciences, 2021–2024",
+      "omskrevet": "BSc in mechanical engineering, Western Norway University of Applied Sciences, 2021–2024."
+    }
+  ],
+  "brevutkast": {
+    "avsnitt": [
+      {
+        "setninger": [
+          "I am writing to apply for the position of Junior Mechanical Engineer at Nordic Offshore Systems.",
+          "I am an MSc student in mechanical engineering at NTNU in Trondheim, and I hold a BSc in mechanical engineering."
+        ],
+        "sitater": [
+          "MSc student in Mechanical Engineering, NTNU, Trondheim",
+          "BSc in Mechanical Engineering, Western Norway University of Applied Sciences, 2021–2024"
+        ]
+      },
+      {
+        "setninger": [
+          "I am motivated by designing equipment for subsea installations and by working on components from first sketch to tested prototype.",
+          "My master project gave me experience in the design process, where I designed a bracket in SolidWorks and produced production drawings."
+        ],
+        "sitater": [
+          "Designed the bracket in SolidWorks and produced production drawings"
+        ]
+      },
+      {
+        "setninger": [
+          "I have used finite element analysis to compare three designs, which cut the weight by 18 %.",
+          "I have processed test data in MATLAB and plotted the results, and I used problem solving to fix a fatigue crack found in testing.",
+          "I have also written final reports with clear figures and conclusions, which reflects my focus on report writing."
+        ],
+        "sitater": [
+          "Ran finite element analysis to compare three designs and cut the weight by 18 %",
+          "Processed test data in Matlab and plotted results",
+          "Used problem solving to fix a fatigue crack found in testing",
+          "Wrote the final report with clear figures and conclusions"
+        ]
+      },
+      {
+        "setninger": [
+          "I am fluent in English and would welcome the chance to contribute to your design team in Stavanger.",
+          "Thank you for considering my application. I look forward to hearing from you."
+        ],
+        "sitater": [
+          "Norwegian (native), English (fluent)"
+        ]
+      }
+    ]
+  }
+}

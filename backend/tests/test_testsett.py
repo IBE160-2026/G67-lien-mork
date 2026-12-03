@@ -13,8 +13,8 @@ from app.core.fingeravtrykk import fingeravtrykk
 from app.core.klassifisering import Klassifisering
 from app.core.tekst import kanoniser
 
-# Skrivemodusene som er spilt inn for alle testparene (Skriv om kommer i story 3.3).
-INNSPILTE_SKRIVEMODUSER = ("foresla",)
+# Skrivemodusene som er spilt inn for alle testparene.
+INNSPILTE_SKRIVEMODUSER = ("foresla", "skriv_om")
 
 IDER = ["01-okonomi", "02-informatikk", "03-sykepleie", "04-ingenior", "05-laerer"]
 FAGFELT = {
@@ -104,8 +104,8 @@ def test_ferdiginnspilt_nokkelordsvar_finnes(testsett: Testsett, testpar_id: str
 
 
 def test_ingen_foreldrelose_svarfiler(testsett: Testsett):
-    """Svarmappa har nøyaktig ett nøkkelordsvar og ett Foreslå-svar per testpar, `KONTROLL.md`
-    og ingen andre filer (Skriv om spilles inn i story 3.3).
+    """Svarmappa har nøyaktig ett nøkkelordsvar og ett svar per skrivemodus per testpar,
+    `KONTROLL.md` og ingen andre filer.
 
     Bare den gjeldende promptversjonen har svar; eldre mapper slettes ved ny innspilling."""
     rot = TESTDATA / FERDIGINNSPILT

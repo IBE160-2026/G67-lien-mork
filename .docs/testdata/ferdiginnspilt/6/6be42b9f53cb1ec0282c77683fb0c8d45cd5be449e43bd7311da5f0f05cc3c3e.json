@@ -1,0 +1,98 @@
+{
+  "omskrivinger": [
+    {
+      "nokkelord_indeks": 0,
+      "sitat": "- Python, JS, HTML, CSS",
+      "omskrevet": "- Python, JavaScript (JS), HTML, CSS"
+    },
+    {
+      "nokkelord_indeks": 2,
+      "sitat": "- Built the front end with React and a small Node.js backend",
+      "omskrevet": "- Built the front end of a web application with React and a small Node.js backend"
+    },
+    {
+      "nokkelord_indeks": 3,
+      "sitat": "- Designed and documented REST APIs for events and registrations",
+      "omskrevet": "- Designed and documented REST API endpoints for events and registrations"
+    },
+    {
+      "nokkelord_indeks": 4,
+      "sitat": "- Helped first-year students with Python exercises in weekly lab sessions",
+      "omskrevet": "- Helped first-year students with Python exercises in weekly lab sessions, supporting their learning of programming"
+    },
+    {
+      "nokkelord_indeks": 9,
+      "sitat": "- Worked in two-week sprints following Agile practices",
+      "omskrevet": "- Worked in two-week sprints following Agile practices as part of a team of five"
+    },
+    {
+      "nokkelord_indeks": 10,
+      "sitat": "- Used Git and pull requests in a team of five",
+      "omskrevet": "- Used Git and pull requests for version control in a team of five"
+    },
+    {
+      "nokkelord_indeks": 12,
+      "sitat": "- Good teamwork and communication",
+      "omskrevet": "- Strong teamwork skills and good communication"
+    },
+    {
+      "nokkelord_indeks": 14,
+      "sitat": "- Norwegian (native), English (fluent)",
+      "omskrevet": "- Norwegian (native), English (fluent), able to write and speak English fluently"
+    }
+  ],
+  "brevutkast": {
+    "avsnitt": [
+      {
+        "setninger": [
+          "I am a third-year Bachelor student in Informatics at NTNU in Trondheim, and I am applying for the summer intern position as Software Developer at Fjordtech AS."
+        ],
+        "sitater": [
+          "Third-year Bachelor student in Informatics, NTNU, Trondheim"
+        ]
+      },
+      {
+        "setninger": [
+          "I am interested in this role because it lets me work on real features in a web application used by customers.",
+          "My studies in computer science have given me courses in web development, databases and software engineering."
+        ],
+        "sitater": [
+          "Courses: data structures, databases, web development, software engineering"
+        ]
+      },
+      {
+        "setninger": [
+          "In my team project, the Campus Events app, I built the front end with React and a small Node.js backend.",
+          "I designed and documented REST APIs for events and registrations, and I used Git and pull requests in a team of five.",
+          "I also worked in two-week sprints following Agile practices."
+        ],
+        "sitater": [
+          "- Built the front end with React and a small Node.js backend",
+          "- Designed and documented REST APIs for events and registrations",
+          "- Used Git and pull requests in a team of five",
+          "- Worked in two-week sprints following Agile practices"
+        ]
+      },
+      {
+        "setninger": [
+          "I have used Python as a student assistant, helping first-year students with Python exercises in weekly lab sessions.",
+          "I have strong teamwork skills and good communication, and I am fluent in English."
+        ],
+        "sitater": [
+          "- Helped first-year students with Python exercises in weekly lab sessions",
+          "- Good teamwork and communication",
+          "English (fluent)"
+        ]
+      },
+      {
+        "setninger": [
+          "I would welcome the chance to join your product team in Trondheim for ten weeks this summer and to learn from experienced developers.",
+          "Thank you for considering my application."
+        ],
+        "sitater": [
+          "Third-year Bachelor student in Informatics, NTNU, Trondheim"
+        ]
+      }
+    ]
+  }
+}

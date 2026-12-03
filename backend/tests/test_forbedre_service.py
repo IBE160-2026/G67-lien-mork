@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from app.adapters.sprakmodell.demo_klient import DemoKlient
-from app.adapters.sprakmodell.port import ForeslaSvar, NokkelordSvar, Trinn2Svar
+from app.adapters.sprakmodell.port import ForeslaSvar, NokkelordSvar, SkrivOmSvar, Trinn2Svar
 from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
 from app.adapters.testsett import Testpar, Testsett
 from app.config import Innstillinger
@@ -298,3 +298,77 @@ def test_cv_sendes_bare_i_generer(demo_innstillinger, testsett, okonomi):
     assert all(okonomi.cv not in str(kall) for kall in port.nokkelord_kall)
     (generer,) = port.generer_kall
     assert generer[:3] == ("foresla", okonomi.cv, okonomi.annonse)
+
+
+# --- Skriv om (story 3.3) ----------------------------------------------------------------
+
+
+def _skriv_om(service: ForbedreService, par: Testpar, nokkelord, token):
+    return service.forbedre(
+        cv=par.cv,
+        annonse=par.annonse,
+        nokkelord=nokkelord,
+        nokkelord_token=token,
+        skrivemodus="skriv_om",
+        klient_id=KLIENT,
+    )
+
+
+def test_skriv_om_forkaster_omskriving_og_markerer_setning_som_nevner_ikke_funnet(
+    oppsett, testsett, okonomi
+):
+    """En omskriving som nevner et nøkkelord som er Ikke funnet, forkastes; en setning i
+    brevutkastet som nevner et, beholdes med `markert_nokkelord` (AD-11, FR-14, FR-15)."""
+    port = Trinn2Spion(indre=DemoKlient(testsett))
+    service, _, nokkelord, token = oppsett(port)
+    excel = nokkelord.index("Microsoft Excel")
+    sql = nokkelord.index("SQL")
+    sitat = "Excel (formler, pivottabeller, diagrammer)"
+    port.svar = SkrivOmSvar.model_validate(
+        {
+            "omskrivinger": [
+                {"nokkelord_indeks": excel, "sitat": sitat, "omskrevet": "Microsoft Excel."},
+                {"nokkelord_indeks": excel, "sitat": sitat, "omskrevet": "Excel og SQL."},
+            ],
+            "brevutkast": {
+                "avsnitt": [
+                    {
+                        "setninger": ["Jeg bruker Excel med pivottabeller.", "Jeg kan SQL."],
+                        "sitater": [sitat],
+                    }
+                ]
+            },
+        }
+    )
+    resultat = _skriv_om(service, okonomi, nokkelord, token)
+
+    assert resultat.skrivemodus == "skriv_om"
+    assert [o.omskrevet for o in resultat.omskrivinger] == ["Microsoft Excel."]
+    assert resultat.brevutkast is not None
+    (avsnitt,) = resultat.brevutkast.avsnitt
+    assert [(s.tekst, s.markert_nokkelord) for s in avsnitt.setninger] == [
+        ("Jeg bruker Excel med pivottabeller.", None),
+        ("Jeg kan SQL.", nokkelord[sql]),
+    ]
+    assert resultat.forslag == [] and resultat.brevdisposisjon is None
+    assert sql in [s.nokkelord_indeks for s in resultat.sporsmal]
+    assert port.generer_kall[0][0] == "skriv_om"
+
+
+@pytest.mark.parametrize(
+    "testpar_id", ["01-okonomi", "02-informatikk", "03-sykepleie", "04-ingenior", "05-laerer"]
+)
+def test_innspilt_skriv_om_bestar_kontrollen(demo_innstillinger, testsett, testpar_id):
+    """Hvert innspilte Skriv om-svar går gjennom `kontroller` i første forsøk."""
+    par = next(p for p in testsett.alle_testpar() if p.id == testpar_id)
+    port = Trinn2Spion(indre=DemoKlient(testsett))
+    analyse, service, _ = _tjenester(demo_innstillinger, port)
+    resultat = _analyse(analyse, par)
+    ut = _skriv_om(service, par, [n.tekst for n in resultat.nokkelord], resultat.nokkelord_token)
+    assert len(port.generer_kall) == 1
+    assert ut.omskrivinger and ut.brevutkast is not None and ut.brevutkast.avsnitt
+    rad = port.generer_kall[0][3]
+    ikke_funnet = {
+        i for i, k in enumerate(rad) if k.klassifisering == Klassifisering.IKKE_FUNNET
+    }
+    assert all(o.nokkelord_indeks not in ikke_funnet for o in ut.omskrivinger)

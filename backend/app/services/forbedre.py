@@ -45,6 +45,6 @@ class ForbedreService:
         def forsok() -> Trinn2Resultat:
             self._grenser.reserver_kall(klient_id)
             svar = self._sprakmodell.generer(skrivemodus, cv, annonse, klassifiserte)
-            return kontroller(svar, cv, klassifiserte, sprak)
+            return kontroller(svar, cv, klassifiserte, sprak, annonse)
 
         return kall_med_budsjett(forsok)

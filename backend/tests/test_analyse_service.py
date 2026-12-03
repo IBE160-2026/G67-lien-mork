@@ -418,15 +418,13 @@ def test_uendret_cv_gir_ingen_endrede(demo_innstillinger, demo_spion, okonomi):
     ("har", "forventet"),
     [
         ({"foresla": True, "skriv_om": True}, True),
-        ({"foresla": True, "skriv_om": False}, True),
+        ({"foresla": True, "skriv_om": False}, False),
         ({"foresla": False, "skriv_om": True}, False),
     ],
 )
-def test_trinn2_tilgjengelig_folger_foresla(
+def test_trinn2_tilgjengelig_krever_begge_skrivemodusene(
     demo_innstillinger, okonomi, har, forventet
 ):
-    """Bare Foreslå er spilt inn i story 3.2; begge skrivemodusene kreves fra story 3.3."""
-
     class Port(SpionPort):
         def har_svar(self, skrivemodus, annonse, cv):
             assert (annonse, cv) == (okonomi.annonse, okonomi.cv)
