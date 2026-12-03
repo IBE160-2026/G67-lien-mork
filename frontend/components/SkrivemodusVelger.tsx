@@ -1,6 +1,8 @@
 "use client";
 
+import type { Ref } from "react";
 import type { Skrivemodus } from "@/lib/api";
+import { FeilKort } from "./FeilKort";
 
 interface Valg {
   verdi: Skrivemodus;
@@ -30,7 +32,11 @@ export const LAG_FORSLAG = "Lag forslag";
  * Skrivemoduskortet på Forbedre (EXPERIENCE.md, Skrivemodusvalg; key-forbedre-mockupen):
  * radiogruppe i `fieldset`/`legend` med Foreslå forhåndsvalgt, hjelpeteksten og
  * primærknappen «Lag forslag». Under kjøring viser knappen «Lager forslag…», og før
- * modusen er kjent «Laster …»; da er den `aria-disabled` og gjør ingenting.
+ * modusen er kjent «Laster …»; da er den `aria-disabled` og gjør ingenting. Når tjeneren
+ * har svart `GRENSE_TRINN2` (`grense`), står meldingen over knappen, og knappen er
+ * `aria-disabled` (blir i tabulatorrekkefølgen), gjør ingenting og er beskrevet av
+ * meldingen (NFR-12; EXPERIENCE.md, Voice and Tone). Meldingen får fokus i stedet for
+ * `role="alert"`, så den leses opp én gang.
  */
 export function SkrivemodusVelger({
   valgt,
@@ -38,6 +44,8 @@ export function SkrivemodusVelger({
   vedLagForslag,
   kjorer,
   laster = false,
+  grense = null,
+  grenseRef,
 }: {
   valgt: Skrivemodus;
   vedValg: (modus: Skrivemodus) => void;
@@ -45,8 +53,12 @@ export function SkrivemodusVelger({
   kjorer: boolean;
   /** Modusen er ikke kjent ennå (`GET /api/status`); knappen venter. */
   laster?: boolean;
+  /** Meldingen for `GRENSE_TRINN2` fra API-et; da er «Lag forslag» avslått. */
+  grense?: string | null;
+  grenseRef?: Ref<HTMLDivElement>;
 }) {
-  const opptatt = kjorer || laster;
+  const opptatt = kjorer || laster || grense !== null;
+  const grenseId = "skrivemodus-grense";
   return (
     <section
       aria-labelledby="skrivemodus-tittel"
@@ -85,11 +97,17 @@ export function SkrivemodusVelger({
             );
           })}
         </div>
+        {grense && (
+          <div ref={grenseRef} tabIndex={-1} className="mt-[14px]">
+            <FeilKort id={grenseId} melding={grense} varsle={false} />
+          </div>
+        )}
         <div className="mt-[14px] flex flex-wrap items-center justify-between gap-3">
           <p className="m-0 text-note text-ink-muted">Du kan bytte før hver generering.</p>
           <button
             type="button"
             aria-disabled={opptatt || undefined}
+            aria-describedby={grense ? grenseId : undefined}
             onClick={() => {
               if (!opptatt) vedLagForslag();
             }}

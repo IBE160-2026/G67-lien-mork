@@ -10,7 +10,16 @@ export const KOPIERT_VARIGHET_MS = 2000;
  * `aria-live`-område; et nytt klikk innen 2 sekunder meldes på nytt. Feiler
  * utklippstavlen, skjer ingenting synlig og ingenting krasjer.
  */
-export function KopierKnapp({ etikett, tekst }: { etikett: string; tekst: () => string }) {
+export function KopierKnapp({
+  etikett,
+  tekst,
+  navn,
+}: {
+  etikett: string;
+  tekst: () => string;
+  /** Tilgjengelig navn med kontekst (`aria-label`) når den synlige etiketten er kort. */
+  navn?: string;
+}) {
   const [kopiert, setKopiert] = useState(false);
   const [melding, setMelding] = useState("");
   const tidtakere = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -26,8 +35,11 @@ export function KopierKnapp({ etikett, tekst }: { etikett: string; tekst: () => 
   }, []);
 
   async function kopier() {
+    const verdi = tekst();
+    // Ingenting å kopiere: ingen skriving og ingen «Kopiert».
+    if (verdi.trim() === "") return;
     try {
-      await navigator.clipboard.writeText(tekst());
+      await navigator.clipboard.writeText(verdi);
     } catch {
       return;
     }
@@ -53,6 +65,7 @@ export function KopierKnapp({ etikett, tekst }: { etikett: string; tekst: () => 
       <button
         type="button"
         onClick={kopier}
+        aria-label={navn && !kopiert ? navn : undefined}
         className="inline-flex min-h-knapp shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-accent bg-surface px-[22px] text-button whitespace-nowrap text-accent"
       >
         {kopiert ? "Kopiert" : etikett}

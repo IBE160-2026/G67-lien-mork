@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { NokkelordResultat } from "./api";
-import { gapanalyseTekst, gapNokkelord, harInnhold, sitatTekst } from "./kopiering";
+import {
+  brevdisposisjonTekst,
+  brevutkastTekst,
+  forslagTekst,
+  gapanalyseTekst,
+  gapNokkelord,
+  harInnhold,
+  omskrivingTekst,
+  sitatTekst,
+} from "./kopiering";
 
 function ord(indeks: number, tekst: string, annonse?: string): NokkelordResultat {
   return {
@@ -102,5 +111,78 @@ describe("gapanalyseTekst", () => {
 
   it("gir tom tekst uten gap", () => {
     expect(gapanalyseTekst({ gap: [], nokkelord: [ord(0, "a")] })).toBe("");
+  });
+});
+
+const SITAT = { deler: [{ tekst: "Daglig ", uthevet: false }, { tekst: "kundeservice", uthevet: true }] };
+
+function setning(tekst: string, markert: string | null = null) {
+  return { tekst, markert_nokkelord: markert };
+}
+
+describe("forslagTekst og omskrivingTekst", () => {
+  it("gir bare rådet, uten nøkkelord og sitat", () => {
+    expect(forslagTekst({ rad: "  Skriv hvor mange kunder du hjalp. " })).toBe(
+      "Skriv hvor mange kunder du hjalp.",
+    );
+  });
+
+  it("gir bare den omskrevne teksten", () => {
+    const omskriving = { nokkelord_indeks: 0, sitat: SITAT, omskrevet: "Ga kundeservice hver dag." };
+    expect(omskrivingTekst(omskriving)).toBe("Ga kundeservice hver dag.");
+    expect(omskrivingTekst(omskriving)).not.toContain("Daglig");
+  });
+});
+
+describe("brevdisposisjonTekst", () => {
+  it("gir deler med overskrift og kulepunkter, uten «Bygger på» og markering", () => {
+    const tekst = brevdisposisjonTekst({
+      innledning: [setning("Jeg søker stillingen."), setning("Den passer meg.")],
+      motivasjon: [setning("Jeg liker tall.")],
+      relevant_erfaring: [
+        { setninger: [setning("Kundeservice i tre år.")], sitater: [SITAT] },
+        { setninger: [setning("Jeg kan SAP.", "SAP")], sitater: [SITAT] },
+      ],
+      avslutning: [setning("Jeg ser fram til å høre fra dere.")],
+    });
+    expect(tekst).toBe(
+      [
+        "Innledning\nJeg søker stillingen. Den passer meg.",
+        "Motivasjon\nJeg liker tall.",
+        "Relevant erfaring\n- Kundeservice i tre år.\n- Jeg kan SAP.",
+        "Avslutning\nJeg ser fram til å høre fra dere.",
+      ].join("\n\n"),
+    );
+    expect(tekst).not.toContain("Bygger på");
+    expect(tekst).not.toContain("Daglig");
+    expect(tekst).not.toContain("⚠");
+  });
+
+  it("hopper over tomme deler", () => {
+    expect(
+      brevdisposisjonTekst({
+        innledning: [],
+        motivasjon: [setning(" ")],
+        relevant_erfaring: [{ setninger: [setning("Ett punkt.")], sitater: [SITAT] }],
+        avslutning: [],
+      }),
+    ).toBe("Relevant erfaring\n- Ett punkt.");
+  });
+});
+
+describe("brevutkastTekst", () => {
+  it("skiller avsnittene med en tom linje, uten markering og sitater", () => {
+    const tekst = brevutkastTekst({
+      avsnitt: [
+        { setninger: [setning("Hei."), setning("Jeg søker.")], sitater: [SITAT] },
+        { setninger: [setning("Jeg kan SAP.", "SAP"), setning("Og Excel.")], sitater: [SITAT] },
+      ],
+    });
+    expect(tekst).toBe("Hei. Jeg søker.\n\nJeg kan SAP. Og Excel.");
+    expect(tekst).not.toMatch(/⚠|Denne setningen|Bygger på|Daglig/);
+  });
+
+  it("gir tom tekst uten avsnitt", () => {
+    expect(brevutkastTekst({ avsnitt: [] })).toBe("");
   });
 });

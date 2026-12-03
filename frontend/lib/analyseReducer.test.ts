@@ -58,6 +58,7 @@ describe("analyseReducer", () => {
       resultat: null,
       nokkelord_token: null,
       trinn2: null,
+      trinn2_grense: false,
       ki_info_vist: false,
       analyse_id: null,
       forrige: null,
@@ -113,10 +114,34 @@ describe("analyseReducer", () => {
     const start = analyseReducer(STARTTILSTAND, { type: "analyse_fullfort", resultat: resultat() });
     const trinn2 = analyseReducer(start, { type: "trinn2_fullfort", trinn2: TRINN2 });
     expect(trinn2).toStrictEqual({ ...start, trinn2: TRINN2 });
+    const grense = analyseReducer(start, { type: "trinn2_grense_nadd" });
+    expect(grense).toStrictEqual({ ...start, trinn2_grense: true });
     const ki = analyseReducer(start, { type: "ki_info_bekreftet" });
     expect(ki).toStrictEqual({ ...start, ki_info_vist: true });
     const lagret = analyseReducer(start, { type: "lagret", analyse_id: "id-9" });
     expect(lagret).toStrictEqual({ ...start, analyse_id: "id-9" });
+  });
+
+  it("trinn2_grense tømmes når CV-en eller annonsen endres", () => {
+    const naadd = analyseReducer(etterAnalyse(), { type: "trinn2_grense_nadd" });
+    expect(naadd.trinn2_grense).toBe(true);
+    expect(analyseReducer(naadd, { type: "cv_endret", cv: "Ny CV" }).trinn2_grense).toBe(false);
+    expect(analyseReducer(naadd, { type: "annonse_endret", annonse: "Ny" }).trinn2_grense).toBe(false);
+    expect(analyseReducer(naadd, { type: "nullstill" }).trinn2_grense).toBe(false);
+    // Andre handlinger lar den stå.
+    expect(analyseReducer(naadd, { type: "ki_info_bekreftet" }).trinn2_grense).toBe(true);
+  });
+
+  it("analyse_fullfort beholder trinn2_grense (også med andre tekster i resultatet)", () => {
+    const naadd = analyseReducer(etterAnalyse(), { type: "trinn2_grense_nadd" });
+    const ny = analyseReducer(naadd, { type: "analyse_fullfort", resultat: resultat({ score: 70 }) });
+    expect(ny.trinn2_grense).toBe(true);
+    expect(ny.trinn2).toBeNull();
+    const annen = analyseReducer(naadd, {
+      type: "analyse_fullfort",
+      resultat: resultat({ cv: "Annen CV", annonse: "Annen annonse" }),
+    });
+    expect(annen.trinn2_grense).toBe(true);
   });
 
   it("nullstill gir starttilstanden", () => {

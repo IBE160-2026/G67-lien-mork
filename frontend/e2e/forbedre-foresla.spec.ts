@@ -263,33 +263,3 @@ test("«Lag forslag» venter på modusen, og «Tilbake til resultatet» går til
   await expect(page).toHaveURL(/\/resultat$/);
   await expect(page.getByRole("heading", { level: 1, name: RESULTAT })).toBeVisible();
 });
-
-test("Forbedre sender tilbake til Resultat når trinn 2 ikke er tilgjengelig", async ({ page }) => {
-  await page.route("**/api/analyse", async (rute) => {
-    const svar = await rute.fetch();
-    const kropp = await svar.json();
-    await rute.fulfill({ response: svar, json: { ...kropp, trinn2_tilgjengelig: false } });
-  });
-  await page.goto("/");
-  await testparKnapp(page, "Økonomi").click();
-  await expect(page.getByRole("heading", { level: 1, name: RESULTAT })).toBeVisible();
-  // Direkte klientnavigasjon til /forbedre (økten beholdes).
-  await page.evaluate(() =>
-    (window as unknown as { next: { router: { push: (s: string) => void } } }).next.router.push("/forbedre"),
-  );
-  await expect(page).toHaveURL(/\/resultat$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Forbedre CV og brev" })).toHaveCount(0);
-});
-
-test("Resultat viser ikke «Forbedre CV og brev» for en endret CV i demomodus", async ({ page }) => {
-  await page.route("**/api/analyse", async (rute) => {
-    const svar = await rute.fetch();
-    const kropp = await svar.json();
-    await rute.fulfill({ response: svar, json: { ...kropp, trinn2_tilgjengelig: false } });
-  });
-  await page.goto("/");
-  await testparKnapp(page, "Økonomi").click();
-  await expect(page.getByRole("heading", { level: 1, name: RESULTAT })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Endre CV og analyser på nytt" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Forbedre CV og brev" })).toHaveCount(0);
-});

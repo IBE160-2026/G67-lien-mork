@@ -2,7 +2,8 @@
 
 // Kjører én analyse fra en klientkomponent: vakt mot dobbel innsending, feil som
 // kan prøves på nytt med samme forespørsel, og `analyse_fullfort` + navigasjon til
-// /resultat ved suksess. Brukes av Demo-skjermen nå og av skjemaet senere.
+// /resultat ved suksess (eller `til`, f.eks. /forbedre fra demolåsen). Brukes av
+// Demo-skjermen, skjemaene og demolåsen på Forbedre.
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAnalyse } from "./AnalyseKontekst";
@@ -11,6 +12,8 @@ import type { Feil } from "./meldinger";
 
 /** Litt over proxyTimeout i next.config.ts (90 s), så serverens egen feil normalt kommer først. */
 export const TIDSAVBRUDD_MS = 95_000;
+
+const RESULTAT_STI = "/resultat";
 
 const TIDSAVBRUDD: Feil = { kode: "TIDSAVBRUDD", felt: null, detaljer: null };
 
@@ -21,7 +24,7 @@ export function useAnalyseKjoring() {
   const [feil, setFeil] = useState<Feil[] | null>(null);
   // Ref i tillegg til tilstand, så to raske klikk aldri gir to kall.
   const opptatt = useRef(false);
-  const sist = useRef<{ body: AnalyseForesporsel; nyAnalyse: boolean } | null>(null);
+  const sist = useRef<{ body: AnalyseForesporsel; nyAnalyse: boolean; til: string } | null>(null);
   // Avbrytes når komponenten fjernes; da ignoreres svaret.
   const avmontering = useRef<AbortController | null>(null);
 
@@ -32,11 +35,14 @@ export function useAnalyseKjoring() {
   }, []);
 
   const start = useCallback(
-    async (body: AnalyseForesporsel, { nyAnalyse = false }: { nyAnalyse?: boolean } = {}) => {
+    async (
+      body: AnalyseForesporsel,
+      { nyAnalyse = false, til = RESULTAT_STI }: { nyAnalyse?: boolean; til?: string } = {},
+    ) => {
       const avmontert = avmontering.current?.signal;
       if (opptatt.current || !avmontert || avmontert.aborted) return;
       opptatt.current = true;
-      sist.current = { body, nyAnalyse };
+      sist.current = { body, nyAnalyse, til };
       setFeil(null);
       setKjorer(true);
       const tidsavbrudd = AbortSignal.timeout(TIDSAVBRUDD_MS);
@@ -47,7 +53,7 @@ export function useAnalyseKjoring() {
           setFeil([TIDSAVBRUDD]);
         } else if (svar.ok) {
           send({ type: "analyse_fullfort", resultat: svar.data, ny_analyse: nyAnalyse });
-          router.push("/resultat");
+          router.push(til);
         } else {
           setFeil(svar.feil);
         }
@@ -62,7 +68,10 @@ export function useAnalyseKjoring() {
   );
 
   const provIgjen = useCallback(() => {
-    if (sist.current) void start(sist.current.body, { nyAnalyse: sist.current.nyAnalyse });
+    if (sist.current) {
+      const { body, nyAnalyse, til } = sist.current;
+      void start(body, { nyAnalyse, til });
+    }
   }, [start]);
 
   return { kjorer, feil, start, provIgjen };

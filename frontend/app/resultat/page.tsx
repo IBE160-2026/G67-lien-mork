@@ -99,15 +99,14 @@ export default function Resultat() {
         >
           Endre CV og analyser på nytt
         </Link>
-        {/* Bare når trinn 2 kan svare for denne analysen (demomodus: uendret CV, FR-26). */}
-        {resultat.trinn2_tilgjengelig && (
-          <Link
-            href={FORBEDRE_STI}
-            className="inline-flex min-h-knapp items-center justify-center rounded-full border-2 border-accent bg-surface px-[22px] text-center text-button text-accent no-underline"
-          >
-            Forbedre CV og brev
-          </Link>
-        )}
+        {/* Alltid synlig; når trinn 2 ikke kan svare (demomodus, endret CV, FR-26), viser
+            Forbedre demolåsen. */}
+        <Link
+          href={FORBEDRE_STI}
+          className="inline-flex min-h-knapp items-center justify-center rounded-full border-2 border-accent bg-surface px-[22px] text-center text-button text-accent no-underline"
+        >
+          Forbedre CV og brev
+        </Link>
       </div>
       <p className="m-0 mt-3">
         <Link

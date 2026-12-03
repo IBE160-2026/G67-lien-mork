@@ -1,4 +1,4 @@
-"""Grenser mot misbruk (AD-10, NFR-12): `MinneGrenser` alene og gjennom `POST /api/analyse`."""
+"""Grenser mot misbruk (AD-10, NFR-12): `MinneGrenser` alene, i analysen og i trinn 2."""
 
 import threading
 
@@ -10,8 +10,10 @@ from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
 from app.adapters.testsett import Testpar, Testsett
 from app.config import Innstillinger, les_innstillinger
 from app.core.feilkoder import AppFeil, Feilkode
+from app.core.fingeravtrykk import fingeravtrykk
 from app.main import lag_app
 from app.services.analyse import AnalyseService
+from app.services.forbedre import ForbedreService
 from app.services.grenser import IngenGrenser, MinneGrenser
 from tests.spion import SpionPort
 
@@ -243,3 +245,186 @@ def test_demomodus_har_ingen_grense(demo_innstillinger, okonomi):
     kropp = {"cv": okonomi.cv, "annonse": okonomi.annonse}
     for _ in range(21):
         assert k.post("/api/analyse", json=kropp).status_code == 200
+
+
+# --- Gjennom trinn 2 (story 3.4) ----------------------------------------------------------
+
+
+class GenererSpion:
+    """Spion-port for trinn 2: teller kall til `hent_nokkelord` og `generer`.
+
+    `generer` kaster først feilene i `feil` (én per kall), deretter svarer den indre porten.
+    Med `fast_cv` svarer den med det innspilte svaret for den CV-en uansett hvilken CV som
+    sendes (for en endret CV der sitatene fortsatt står ordrett)."""
+
+    def __init__(
+        self, indre: DemoKlient, feil: list[AppFeil] | None = None, fast_cv: str | None = None
+    ) -> None:
+        self.indre = indre
+        self.feil = list(feil or [])
+        self.fast_cv = fast_cv
+        self.nokkelord_kall = 0
+        self.generer_kall = 0
+
+    def hent_nokkelord(self, annonse: str):
+        self.nokkelord_kall += 1
+        return self.indre.hent_nokkelord(annonse)
+
+    def generer(self, skrivemodus, cv, annonse, klassifiserte):
+        self.generer_kall += 1
+        if self.feil:
+            raise self.feil.pop(0)
+        return self.indre.generer(skrivemodus, self.fast_cv or cv, annonse, klassifiserte)
+
+    def har_svar(self, skrivemodus, annonse: str, cv: str) -> bool:
+        return self.indre.har_svar(skrivemodus, annonse, cv)
+
+    @property
+    def alle_kall(self) -> int:
+        return self.nokkelord_kall + self.generer_kall
+
+
+def _forbedre_service(
+    innstillinger: Innstillinger, port: GenererSpion, grenser: MinneGrenser
+) -> tuple[AnalyseService, ForbedreService]:
+    analyse = AnalyseService(port, grenser, innstillinger, PROMPT_VERSJON)
+    return analyse, ForbedreService(analyse, port, grenser)
+
+
+def _forbedre_kropp(analyse: AnalyseService, par: Testpar) -> dict:
+    resultat = analyse.analyser(cv=par.cv, annonse=par.annonse, klient_id="k")
+    return {
+        "cv": par.cv,
+        "annonse": par.annonse,
+        "nokkelord": [n.tekst for n in resultat.nokkelord],
+        "nokkelord_token": resultat.nokkelord_token,
+    }
+
+
+def test_generering_reserveres_for_forste_kall(demo_innstillinger, okonomi, testsett):
+    """Reservasjonen skjer før porten kalles: en full grense gir null kall."""
+    grenser = MinneGrenser(klokke=FalskKlokke())
+    port = GenererSpion(DemoKlient(testsett))
+    analyse, service = _forbedre_service(demo_innstillinger, port, grenser)
+    kropp = _forbedre_kropp(analyse, okonomi)
+    for _ in range(3):
+        grenser.reserver_generering(fingeravtrykk("grense", okonomi.annonse, okonomi.cv))
+    with pytest.raises(AppFeil) as feil:
+        service.forbedre(**kropp, skrivemodus="foresla", klient_id="k")
+    assert _kode(feil) is Feilkode.GRENSE_TRINN2
+    assert port.generer_kall == 0
+
+
+def test_feilet_generering_teller_og_gis_ikke_tilbake(demo_innstillinger, okonomi, testsett):
+    grenser = MinneGrenser(klokke=FalskKlokke())
+    port = GenererSpion(DemoKlient(testsett), feil=[AppFeil(Feilkode.TIDSAVBRUDD)])
+    analyse, service = _forbedre_service(demo_innstillinger, port, grenser)
+    kropp = _forbedre_kropp(analyse, okonomi)
+
+    with pytest.raises(AppFeil) as feil:
+        service.forbedre(**kropp, skrivemodus="foresla", klient_id="k")
+    assert _kode(feil) is Feilkode.TIDSAVBRUDD
+    for modus in ("skriv_om", "foresla"):
+        service.forbedre(**kropp, skrivemodus=modus, klient_id="k")
+    kall_for = port.generer_kall
+    with pytest.raises(AppFeil) as feil:
+        service.forbedre(**kropp, skrivemodus="foresla", klient_id="k")
+    assert _kode(feil) is Feilkode.GRENSE_TRINN2
+    assert port.generer_kall == kall_for == 3
+
+
+def _normal_klient_trinn2(
+    innstillinger: Innstillinger, port: GenererSpion
+) -> tuple[TestClient, MinneGrenser]:
+    """Appen i normal modus med spion-porten bak både analysen og forbedre."""
+    app = lag_app(innstillinger)
+    assert isinstance(app.state.grenser, MinneGrenser)
+    grenser = MinneGrenser(klokke=FalskKlokke())
+    app.state.grenser = grenser
+    app.state.analyse, app.state.forbedre = _forbedre_service(innstillinger, port, grenser)
+    return TestClient(app, raise_server_exceptions=False), grenser
+
+
+def test_fjerde_generering_gir_grense_trinn2(normal_innstillinger, testsett, okonomi):
+    port = GenererSpion(DemoKlient(testsett))
+    k, _ = _normal_klient_trinn2(normal_innstillinger, port)
+    analyse = k.post("/api/analyse", json={"cv": okonomi.cv, "annonse": okonomi.annonse}).json()
+    kropp = {
+        "cv": okonomi.cv,
+        "annonse": okonomi.annonse,
+        "nokkelord": [n["tekst"] for n in analyse["nokkelord"]],
+        "nokkelord_token": analyse["nokkelord_token"],
+    }
+    for modus in ("foresla", "skriv_om", "foresla"):
+        assert k.post("/api/forbedre", json={**kropp, "skrivemodus": modus}).status_code == 200
+    kall_for = port.alle_kall
+
+    svar = k.post("/api/forbedre", json={**kropp, "skrivemodus": "skriv_om"})
+    assert svar.status_code == 429
+    assert svar.json() == {"feil": [{"kode": "GRENSE_TRINN2", "felt": None, "detaljer": None}]}
+    assert port.alle_kall == kall_for  # null kall til porten
+
+
+def test_feilet_generering_teller_gjennom_ruten(normal_innstillinger, testsett, okonomi):
+    port = GenererSpion(DemoKlient(testsett), feil=[AppFeil(Feilkode.TIDSAVBRUDD)])
+    k, _ = _normal_klient_trinn2(normal_innstillinger, port)
+    analyse = k.post("/api/analyse", json={"cv": okonomi.cv, "annonse": okonomi.annonse}).json()
+    kropp = {
+        "cv": okonomi.cv,
+        "annonse": okonomi.annonse,
+        "nokkelord": [n["tekst"] for n in analyse["nokkelord"]],
+        "nokkelord_token": analyse["nokkelord_token"],
+        "skrivemodus": "foresla",
+    }
+    assert k.post("/api/forbedre", json=kropp).status_code == 504
+    assert k.post("/api/forbedre", json=kropp).status_code == 200
+    assert k.post("/api/forbedre", json=kropp).status_code == 200
+    kall_for = port.alle_kall
+    svar = k.post("/api/forbedre", json=kropp)
+    assert svar.status_code == 429
+    assert svar.json()["feil"][0]["kode"] == "GRENSE_TRINN2"
+    assert port.alle_kall == kall_for
+
+
+def test_endret_cv_far_nye_tre_genereringer(demo_innstillinger, okonomi, testsett):
+    """Grensen gjelder annonse + CV: en endret CV har sitt eget budsjett på 3."""
+    grenser = MinneGrenser(klokke=FalskKlokke())
+    port = GenererSpion(DemoKlient(testsett), fast_cv=okonomi.cv)
+    analyse, service = _forbedre_service(demo_innstillinger, port, grenser)
+
+    original = _forbedre_kropp(analyse, okonomi)
+    for _ in range(3):
+        service.forbedre(**original, skrivemodus="foresla", klient_id="k")
+    with pytest.raises(AppFeil) as feil:
+        service.forbedre(**original, skrivemodus="foresla", klient_id="k")
+    assert _kode(feil) is Feilkode.GRENSE_TRINN2
+
+    endret_cv = okonomi.cv + "\n\nErfaring med kasse og kundeservice."
+    resultat = analyse.analyser(cv=endret_cv, annonse=okonomi.annonse, klient_id="k")
+    endret = {
+        **original,
+        "cv": endret_cv,
+        "nokkelord": [n.tekst for n in resultat.nokkelord],
+        "nokkelord_token": resultat.nokkelord_token,
+    }
+    for _ in range(3):
+        service.forbedre(**endret, skrivemodus="foresla", klient_id="k")
+    kall_for = port.generer_kall
+    with pytest.raises(AppFeil) as feil:
+        service.forbedre(**endret, skrivemodus="foresla", klient_id="k")
+    assert _kode(feil) is Feilkode.GRENSE_TRINN2
+    assert port.generer_kall == kall_for == 6
+
+
+def test_demomodus_har_ingen_grense_i_trinn2(demo_innstillinger, okonomi):
+    k = TestClient(lag_app(demo_innstillinger), raise_server_exceptions=False)
+    assert isinstance(k.app.state.grenser, IngenGrenser)  # type: ignore[attr-defined]
+    analyse = k.post("/api/analyse", json={"cv": okonomi.cv, "annonse": okonomi.annonse}).json()
+    kropp = {
+        "cv": okonomi.cv,
+        "annonse": okonomi.annonse,
+        "nokkelord": [n["tekst"] for n in analyse["nokkelord"]],
+        "nokkelord_token": analyse["nokkelord_token"],
+    }
+    for modus in ("foresla", "skriv_om", "foresla", "skriv_om"):
+        assert k.post("/api/forbedre", json={**kropp, "skrivemodus": modus}).status_code == 200

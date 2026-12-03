@@ -18,6 +18,12 @@ export interface AnalyseTilstand {
   nokkelord_token: string | null;
   /** Siste svar fra trinn 2 (`POST /api/forbedre`) for dette analyseresultatet. */
   trinn2: ForbedreSvar | null;
+  /**
+   * Om tjeneren har svart `GRENSE_TRINN2` for denne analysen (NFR-12). Settes bare av
+   * svaret fra API-et, aldri ved telling i klienten; tømmes bare av `cv_endret`,
+   * `annonse_endret` og `nullstill`.
+   */
+  trinn2_grense: boolean;
   /** Om KI-informasjonen før første generering (FR-11) er vist og bekreftet. */
   ki_info_vist: boolean;
   /** Id-en til den lagrede analysen etter «Lagre» (Epic 4). */
@@ -33,6 +39,7 @@ export type AnalyseHandling =
   | { type: "cv_endret"; cv: string }
   | { type: "annonse_endret"; annonse: string }
   | { type: "trinn2_fullfort"; trinn2: ForbedreSvar }
+  | { type: "trinn2_grense_nadd" }
   | { type: "ki_info_bekreftet" }
   | { type: "lagret"; analyse_id: string }
   | { type: "nullstill" };
@@ -43,6 +50,7 @@ export const STARTTILSTAND: AnalyseTilstand = {
   resultat: null,
   nokkelord_token: null,
   trinn2: null,
+  trinn2_grense: false,
   ki_info_vist: false,
   analyse_id: null,
   forrige: null,
@@ -64,20 +72,25 @@ export function analyseReducer(tilstand: AnalyseTilstand, handling: AnalyseHandl
         ny_analyse: handling.ny_analyse ?? false,
         // Et nytt resultat har verken trinn 2-svar eller lagring ennå.
         trinn2: null,
+        // `trinn2_grense` står: grensen gjelder annonse + CV hos tjeneren, og bare
+        // `cv_endret`/`annonse_endret` sier at de er endret (ingen tekstsammenligning her).
         analyse_id: null,
       };
     case "cv_endret":
-      return { ...tilstand, cv: handling.cv, trinn2: null, analyse_id: null };
+      return { ...tilstand, cv: handling.cv, trinn2: null, trinn2_grense: false, analyse_id: null };
     case "annonse_endret":
       return {
         ...tilstand,
         annonse: handling.annonse,
         trinn2: null,
+        trinn2_grense: false,
         analyse_id: null,
         nokkelord_token: null,
       };
     case "trinn2_fullfort":
       return { ...tilstand, trinn2: handling.trinn2 };
+    case "trinn2_grense_nadd":
+      return { ...tilstand, trinn2_grense: true };
     case "ki_info_bekreftet":
       return { ...tilstand, ki_info_vist: true };
     case "lagret":

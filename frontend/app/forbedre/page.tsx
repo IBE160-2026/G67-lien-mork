@@ -8,22 +8,26 @@ import { Brevutkast } from "@/components/Brevutkast";
 import { FeilKort } from "@/components/FeilKort";
 import { FoerEtterKort } from "@/components/FoerEtterKort";
 import { ForslagKort } from "@/components/ForslagKort";
-import { FORBEDRE_FREMDRIFT, FremdriftKort } from "@/components/FremdriftKort";
+import { ANALYSE_FREMDRIFT, FORBEDRE_FREMDRIFT, FremdriftKort } from "@/components/FremdriftKort";
 import { KiInfoKort } from "@/components/KiInfoKort";
 import { KiPille } from "@/components/KiPille";
 import { KodePille } from "@/components/KodePille";
 import { SKRIVEMODUSER, SkrivemodusVelger } from "@/components/SkrivemodusVelger";
 import { SporsmalKort } from "@/components/SporsmalKort";
+import { TilstandsKort } from "@/components/TilstandsKort";
 import { useAnalyse } from "@/lib/AnalyseKontekst";
-import type {
-  AnalyseResultat,
-  ForbedreForesporsel,
-  ForbedreSvar,
-  NokkelordResultat,
-  Skrivemodus,
+import {
+  hentTestpar,
+  type AnalyseResultat,
+  type ForbedreForesporsel,
+  type ForbedreSvar,
+  type NokkelordResultat,
+  type Skrivemodus,
 } from "@/lib/api";
-import { meldingFor } from "@/lib/meldinger";
+import { meldingFor, type Feil } from "@/lib/meldinger";
 import { hentStatus, modellNavn, type Status } from "@/lib/status";
+import { FORBEDRE_STI } from "@/lib/stier";
+import { useAnalyseKjoring } from "@/lib/useAnalyseKjoring";
 import { useForbedreKjoring } from "@/lib/useForbedreKjoring";
 
 const KORT = "mt-4 rounded-xl border-2 border-line bg-surface p-5 @bred:rounded-card @bred:p-6";
@@ -32,6 +36,14 @@ const KORT = "mt-4 rounded-xl border-2 border-line bg-surface p-5 @bred:rounded-
 const STANDARD_MODELL = "claude-haiku-5-5";
 
 const RESULTAT_STI = "/resultat";
+
+const DEMOLAS_TEKST =
+  "I demomodus finnes forslag bare for testparenes opprinnelige CV. Analyser den opprinnelige CV-en for å prøve Forbedre.";
+const BRUK_OPPRINNELIG_CV = "Bruk opprinnelig CV";
+const BYTTES_UT = "Den endrede CV-en byttes ut med testparets opprinnelige CV.";
+const TESTPAR_IKKE_FUNNET = "Fant ikke testparet for denne annonsen. Velg et testpar på nytt.";
+const FORTSATT_LAST =
+  "Den opprinnelige CV-en ga heller ikke forslag i demomodus. Velg et testpar på nytt.";
 
 const MODUSNAVN = Object.fromEntries(SKRIVEMODUSER.map((m) => [m.verdi, m.navn])) as Record<
   Skrivemodus,
@@ -50,31 +62,25 @@ function foresporsel(resultat: AnalyseResultat, skrivemodus: Skrivemodus): Forbe
 }
 
 /**
- * Forbedre (trinn 2; EXPERIENCE.md, UJ-3; key-forbedre-mockupen). Studenten velger
- * skrivemodus og lager forslag. Før første generering i økten vises KI-informasjonen
- * (FR-11). Svaret vises først når API-et har svart, altså etter sitatkontrollen (FR-15),
- * og lagres i økten med `trinn2_fullfort`. Uten resultat i økten sendes brukeren stille
- * tilbake til Analyse; når trinn 2 ikke kan svare for analysen (`trinn2_tilgjengelig`),
- * tilbake til Resultat (story 3.4 erstatter dette med demolåsen).
+ * Forbedre (trinn 2; EXPERIENCE.md, UJ-3; key-forbedre-mockupen). Uten resultat i økten
+ * sendes brukeren stille tilbake til Analyse. Når trinn 2 ikke kan svare for analysen
+ * (`trinn2_tilgjengelig` er false; bare i demomodus for en endret CV, FR-26), vises
+ * demolåsen (bare når `GET /api/status` sier demomodus; ellers et feilkort). Låsen
+ * avgjøres bare av `trinn2_tilgjengelig`; frontend sammenligner aldri CV-er (AD-7).
  */
 export default function Forbedre() {
-  const { tilstand, send } = useAnalyse();
+  const { tilstand } = useAnalyse();
   const router = useRouter();
   const resultat = tilstand.resultat;
-  const [skrivemodus, setSkrivemodus] = useState<Skrivemodus>("foresla");
-  const [visKiInfo, setVisKiInfo] = useState(false);
+  const tilgjengelig = resultat?.trinn2_tilgjengelig ?? false;
+  const overskrift = useRef<HTMLHeadingElement>(null);
+  const varLast = useRef(!tilgjengelig);
   // `undefined` til `GET /api/status` har svart; `null` når kallet feilet (normal modus-tekst).
   const [status, setStatus] = useState<Status | null | undefined>(undefined);
-  const { kjorer, feil, start, provIgjen } = useForbedreKjoring();
-  const kiInfo = useRef<HTMLElement>(null);
-  const forsteResultat = useRef<HTMLHeadingElement>(null);
-  const feilKort = useRef<HTMLDivElement>(null);
-  const tilgjengelig = resultat?.trinn2_tilgjengelig ?? false;
 
   useEffect(() => {
     if (!resultat) router.replace("/");
-    else if (!tilgjengelig) router.replace(RESULTAT_STI);
-  }, [resultat, tilgjengelig, router]);
+  }, [resultat, router]);
 
   useEffect(() => {
     const avbryt = new AbortController();
@@ -85,19 +91,207 @@ export default function Forbedre() {
   }, []);
 
   useEffect(() => {
+    // Fra låst til åpen på samme side («Bruk opprinnelig CV»): fokus til overskriften.
+    if (varLast.current && tilgjengelig) overskrift.current?.focus();
+    varLast.current = !tilgjengelig;
+  }, [tilgjengelig]);
+
+  if (!resultat) return null;
+
+  const lang = resultat.sprak === "en" ? "en" : undefined;
+  // Utenfor demomodus skal trinn 2 alltid være tilgjengelig; ellers er noe feil hos oss.
+  const feilUtenforDemo = !tilgjengelig && status !== undefined && !status?.demomodus;
+
+  return (
+    <>
+      <h1 ref={overskrift} tabIndex={-1} className="mt-2 mb-2 text-display-mobil @bred:text-display">
+        Forbedre CV og brev
+      </h1>
+      <p lang={lang} className="m-0 text-lead text-ink-muted [overflow-wrap:anywhere]">
+        {resultat.stillingstittel}
+      </p>
+
+      {tilgjengelig ? (
+        <Trinn2 resultat={resultat} status={status} />
+      ) : feilUtenforDemo ? (
+        <div className="mt-5">
+          <FeilKort
+            melding={meldingFor({ kode: "INTERN_FEIL", felt: null, detaljer: null })}
+            handling="Tilbake til resultatet"
+            lenke={RESULTAT_STI}
+          />
+        </div>
+      ) : status?.demomodus ? (
+        <DemoLas resultat={resultat} />
+      ) : null}
+
+      {!feilUtenforDemo && (
+        <p className="m-0 mt-7">
+          <Link
+            href={RESULTAT_STI}
+            className="inline-flex min-h-knapp items-center justify-center rounded-full border-2 border-accent bg-surface px-[22px] text-center text-button text-accent no-underline"
+          >
+            Tilbake til resultatet
+          </Link>
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
+ * Demolåsen (EXPERIENCE.md, State Patterns: Demomodus; FR-26): forklaringen og
+ * «Bruk opprinnelig CV». Knappen henter testparene og velger paret med nøyaktig samme
+ * stillingsannonse som økten (et likhetsoppslag på annonsen, aldri en sammenligning av
+ * CV-er), analyserer parets opprinnelige CV på nytt og går til Forbedre.
+ */
+function DemoLas({ resultat }: { resultat: AnalyseResultat }) {
+  const { kjorer, feil, start, provIgjen } = useAnalyseKjoring();
+  const [henter, setHenter] = useState(false);
+  const [hentFeil, setHentFeil] = useState<Feil[] | null>(null);
+  // Tekst for en stopp som et nytt forsøk ikke kan løse (vises med lenke til testparene).
+  const [stopp, setStopp] = useState<string | null>(null);
+  const forsokt = useRef(false);
+  const avmontering = useRef<AbortController | null>(null);
+  const feilKort = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const kontroller = new AbortController();
+    avmontering.current = kontroller;
+    return () => kontroller.abort();
+  }, []);
+
+  const opptatt = henter || kjorer;
+  const visFeil = !opptatt ? (hentFeil ?? feil) : null;
+
+  useEffect(() => {
+    // Ny analyse ferdig, men fortsatt låst: si det i stedet for å bli stående stille.
+    if (forsokt.current) setStopp(FORTSATT_LAST);
+  }, [resultat]);
+
+  useEffect(() => {
+    if (visFeil || stopp) feilKort.current?.focus();
+  }, [visFeil, stopp]);
+
+  const brukOpprinnelig = async () => {
+    const signal = avmontering.current?.signal;
+    if (opptatt || !signal || signal.aborted) return;
+    setHentFeil(null);
+    setStopp(null);
+    setHenter(true);
+    // Ett forsøk: studenten kan prøve igjen fra feilkortet (de ti forsøkene er for oppstart).
+    const svar = await hentTestpar(signal, { forsok: 1 });
+    if (signal.aborted) return;
+    setHenter(false);
+    if (!svar.ok) {
+      setHentFeil(svar.feil);
+      return;
+    }
+    const par = svar.data.find((p) => p.annonse === resultat.annonse);
+    if (!par) {
+      // Et nytt forsøk kan ikke lykkes; studenten må velge testpar på nytt.
+      setStopp(TESTPAR_IKKE_FUNNET);
+      return;
+    }
+    forsokt.current = true;
+    await start({ cv: par.cv, annonse: par.annonse }, { til: FORBEDRE_STI });
+  };
+
+  return (
+    <div className="mt-5">
+      <TilstandsKort>
+        <p id="demolas-tekst" className="m-0">
+          {DEMOLAS_TEKST}
+        </p>
+        <p id="demolas-bytte" className="m-0 mt-2 text-note text-ink-muted">
+          {BYTTES_UT}
+        </p>
+        <button
+          type="button"
+          aria-disabled={opptatt || undefined}
+          aria-describedby="demolas-tekst demolas-bytte"
+          onClick={() => void brukOpprinnelig()}
+          className="mt-4 inline-flex min-h-knapp cursor-pointer items-center justify-center rounded-full border-2 border-accent bg-accent px-[22px] text-button text-on-accent aria-disabled:cursor-default"
+        >
+          {opptatt ? "Analyserer…" : BRUK_OPPRINNELIG_CV}
+        </button>
+      </TilstandsKort>
+
+      {kjorer && (
+        <div className="mt-4">
+          <FremdriftKort demomodus fremdrift={ANALYSE_FREMDRIFT} />
+        </div>
+      )}
+
+      {!opptatt && stopp && (
+        <div ref={feilKort} tabIndex={-1} className="mt-4">
+          <FeilKort melding={stopp} handling="Velg testpar" lenke="/" />
+        </div>
+      )}
+
+      {!stopp && visFeil && (
+        <div ref={feilKort} tabIndex={-1} className="mt-4">
+          <FeilKort
+            melding={meldingFor(visFeil[0])}
+            // Feilet hentingen av testparene, hentes de på nytt; feilet analysen, prøves den igjen.
+            vedHandling={() => (hentFeil ? void brukOpprinnelig() : provIgjen())}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Trinn 2 for en analyse der `generer` kan svare. Studenten velger skrivemodus og lager
+ * forslag. Før første generering i økten vises KI-informasjonen (FR-11). Svaret vises
+ * først når API-et har svart, altså etter sitatkontrollen (FR-15), og lagres i økten med
+ * `trinn2_fullfort`. Svarer tjeneren `GRENSE_TRINN2`, lagres det i økten
+ * (`trinn2_grense_nadd`), og «Lag forslag» er avslått med meldingen til CV-en eller
+ * annonsen endres; ingen telling i klienten.
+ */
+function Trinn2({
+  resultat,
+  status,
+}: {
+  resultat: AnalyseResultat;
+  status: Status | null | undefined;
+}) {
+  const { tilstand, send } = useAnalyse();
+  const [skrivemodus, setSkrivemodus] = useState<Skrivemodus>("foresla");
+  const [visKiInfo, setVisKiInfo] = useState(false);
+  const { kjorer, feil, start, provIgjen } = useForbedreKjoring();
+  const kiInfo = useRef<HTMLElement>(null);
+  const forsteResultat = useRef<HTMLHeadingElement>(null);
+  const feilKort = useRef<HTMLDivElement>(null);
+  const grenseKort = useRef<HTMLDivElement>(null);
+  const grenseFeil = feil?.find((f) => f.kode === "GRENSE_TRINN2") ?? null;
+  const grense = tilstand.trinn2_grense || grenseFeil !== null;
+
+  const varGrense = useRef(grense);
+
+  useEffect(() => {
+    if (grenseFeil) send({ type: "trinn2_grense_nadd" });
+  }, [grenseFeil, send]);
+
+  useEffect(() => {
+    // Grensen nås nå (ikke allerede fra økten): fokus til meldingen over den avslåtte
+    // knappen, etter at den er montert.
+    if (grense && !varGrense.current) grenseKort.current?.focus();
+    varGrense.current = grense;
+  }, [grense]);
+
+  useEffect(() => {
     if (visKiInfo) kiInfo.current?.focus();
   }, [visKiInfo]);
 
-  if (!resultat || !tilgjengelig) return null;
-
-  const lang = resultat.sprak === "en" ? "en" : undefined;
   const demomodus = status?.demomodus ?? false;
 
   const statusKjent = status !== undefined;
 
   const ferdig = (ok: boolean) => {
     // Svaret er i økten: fokus til første resultatoverskrift; ved feil til feilkortet
-    // (EXPERIENCE.md, Fokus).
+    // (EXPERIENCE.md, Fokus). Grensen fokuseres i sin egen effekt.
     requestAnimationFrame(() => (ok ? forsteResultat : feilKort).current?.focus());
   };
 
@@ -107,7 +301,7 @@ export default function Forbedre() {
 
   const lagForslag = () => {
     // KI-informasjonen avhenger av modusen; ingenting kjøres før den er kjent.
-    if (!statusKjent) return;
+    if (!statusKjent || grense) return;
     if (!tilstand.ki_info_vist) {
       // Første generering i økten: informasjonen først, ingen kall ennå (FR-11).
       if (visKiInfo) kiInfo.current?.focus();
@@ -120,27 +314,26 @@ export default function Forbedre() {
   const bekreftKiInfo = () => {
     send({ type: "ki_info_bekreftet" });
     setVisKiInfo(false);
-    generer();
+    if (!grense) generer();
   };
 
   // Det forrige svaret står til det nye er kontrollert og lagret i økten, også om studenten
   // bytter skrivemodus før neste generering. Mens en feil vises, skjules det, så det ikke
   // ser nytt ut.
-  const svar = feil ? null : tilstand.trinn2;
+  // Grensen er ingen feil med svaret som vises: det forrige svaret blir stående.
+  const visFeil = feil && !grenseFeil ? feil : null;
+  const svar = visFeil ? null : tilstand.trinn2;
 
   return (
     <>
-      <h1 className="mt-2 mb-2 text-display-mobil @bred:text-display">Forbedre CV og brev</h1>
-      <p lang={lang} className="m-0 text-lead text-ink-muted [overflow-wrap:anywhere]">
-        {resultat.stillingstittel}
-      </p>
-
       <SkrivemodusVelger
         valgt={skrivemodus}
         vedValg={setSkrivemodus}
         vedLagForslag={lagForslag}
         kjorer={kjorer}
         laster={!statusKjent}
+        grense={grense ? meldingFor({ kode: "GRENSE_TRINN2", felt: null, detaljer: null }) : null}
+        grenseRef={grenseKort}
       />
 
       {visKiInfo && !tilstand.ki_info_vist && (
@@ -158,9 +351,9 @@ export default function Forbedre() {
         </div>
       )}
 
-      {!kjorer && feil && (
+      {!kjorer && visFeil && (
         <div ref={feilKort} tabIndex={-1} className="mt-4">
-          <FeilKort melding={meldingFor(feil[0])} vedHandling={() => void provIgjen().then(ferdig)} />
+          <FeilKort melding={meldingFor(visFeil[0])} vedHandling={() => void provIgjen().then(ferdig)} />
         </div>
       )}
 
@@ -179,15 +372,6 @@ export default function Forbedre() {
           <Trinn2Resultat svar={svar} resultat={resultat} overskrift={forsteResultat} />
         </div>
       )}
-
-      <p className="m-0 mt-7">
-        <Link
-          href={RESULTAT_STI}
-          className="inline-flex min-h-knapp items-center justify-center rounded-full border-2 border-accent bg-surface px-[22px] text-center text-button text-accent no-underline"
-        >
-          Tilbake til resultatet
-        </Link>
-      </p>
     </>
   );
 }
