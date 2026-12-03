@@ -16,18 +16,20 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.adapters.pdf import PypdfLeser
 from app.adapters.sprakmodell.anthropic_klient import AnthropicKlient
 from app.adapters.sprakmodell.demo_klient import DemoKlient
 from app.adapters.sprakmodell.port import Sprakmodell
 from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
 from app.adapters.testsett import Testsett
-from app.api import analyse, demo, status
+from app.api import analyse, cv, demo, status
 from app.config import Innstillinger, OppstartFeil, les_innstillinger
 from app.core.feilkoder import FELT, AppFeil, Feilkode, feilsvar
 from app.core.sprak import varm_opp_detektor
 from app.logg import LoggMiddleware, merk_feilkode, sett_opp_logging
 from app.services.analyse import AnalyseService
 from app.services.grenser import IngenGrenser
+from app.services.pdf import PdfService
 
 
 def _feilrespons(
@@ -124,6 +126,8 @@ def lag_app(innstillinger: Innstillinger | None = None) -> FastAPI:
     app.state.analyse = AnalyseService(
         app.state.sprakmodell, app.state.grenser, innstillinger, PROMPT_VERSJON
     )
+    # PDF-utlesing (AD-22) er lik i begge moduser.
+    app.state.pdf = PdfService(PypdfLeser())
 
     # Språkdetektoren bygges og varmes opp én gang før appen tar imot forespørsler (AD-5).
     varm_opp_detektor()
@@ -137,6 +141,7 @@ def lag_app(innstillinger: Innstillinger | None = None) -> FastAPI:
     app.include_router(status.router)
     app.include_router(demo.router)
     app.include_router(analyse.router)
+    app.include_router(cv.router)
     return app
 
 

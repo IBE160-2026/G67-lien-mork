@@ -19,8 +19,21 @@ export interface FeltOppsett {
   /** Viser tegnteller mot `maks` (bare visning; tjeneren avgjør grensen). */
   maks?: number;
   lang?: string;
-  /** Innhold mellom hjelpeteksten og tekstområdet (f.eks. filopplasting for CV-en). */
-  foran?: ReactNode;
+  /**
+   * Innhold mellom hjelpeteksten og tekstområdet (f.eks. filopplasting for CV-en). Som
+   * funksjon får det `settVerdi`, som endrer feltet som om studenten skrev (ikke mens en
+   * analyse kjører), `laast` (en analyse kjører) og `settVenter`: mens den er satt (f.eks.
+   * en PDF leses), er feltet skrivebeskyttet og «Analyser» venter.
+   */
+  foran?:
+    | ReactNode
+    | ((felt: {
+        settVerdi: (verdi: string) => void;
+        laast: boolean;
+        settVenter: (venter: boolean) => void;
+      }) => ReactNode);
+  /** Merknad under tekstområdet (f.eks. «Dette leste vi ut av PDF-en …»). */
+  merknad?: string | null;
 }
 
 const TOM: Record<Skjemafelt, string> = {
@@ -75,6 +88,8 @@ export function InndataSkjema({
 }) {
   const { tilstand, send } = useAnalyse();
   const { kjorer, feil, start } = useAnalyseKjoring();
+  // Feltet som venter på noe (f.eks. en PDF som leses); da sendes ingen analyse.
+  const [venter, setVenter] = useState<Skjemafelt | null>(null);
   const [tomme, setTomme] = useState<Record<Skjemafelt, boolean>>({ cv: false, annonse: false });
   // API-feilen som er avvist ved redigering; da vises den ikke lenger.
   const [avvist, setAvvist] = useState<Feil[] | null>(null);
@@ -109,7 +124,7 @@ export function InndataSkjema({
   }, [feil]);
 
   function analyser() {
-    if (kjorer) return;
+    if (kjorer || venter) return;
     const nye = { cv: tilstand.cv.trim() === "", annonse: tilstand.annonse.trim() === "" };
     setTomme(nye);
     const forsteTomme = rekkefolge.find((navn) => nye[navn]);
@@ -186,11 +201,20 @@ export function InndataSkjema({
             verdi={f.navn === "cv" ? tilstand.cv : tilstand.annonse}
             lang={f.lang}
             maks={f.maks}
-            skrivebeskyttet={kjorer}
+            skrivebeskyttet={kjorer || venter === f.navn}
             feil={feltfeil(f.navn)}
             vedEndring={(verdi) => vedEndring(f.navn, verdi)}
+            merknad={f.merknad}
           >
-            {f.foran}
+            {typeof f.foran === "function"
+              ? f.foran({
+                  settVerdi: (verdi) => {
+                    if (!kjorer) vedEndring(f.navn, verdi);
+                  },
+                  laast: kjorer,
+                  settVenter: (v) => setVenter((naa) => (v ? f.navn : naa === f.navn ? null : naa)),
+                })
+              : f.foran}
           </TekstFelt>
         </section>
       ))}
@@ -200,11 +224,11 @@ export function InndataSkjema({
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
-          aria-disabled={kjorer || undefined}
+          aria-disabled={kjorer || venter !== null || undefined}
           aria-describedby={kjorer ? `${prefiks}-fremdrift` : undefined}
           className="inline-flex min-h-knapp cursor-pointer items-center justify-center rounded-full border-2 border-accent bg-accent px-[22px] text-button text-on-accent aria-disabled:cursor-default"
         >
-          {kjorer ? "Analyserer…" : "Analyser"}
+          {kjorer ? "Analyserer…" : venter === "cv" ? "Venter på PDF-en…" : "Analyser"}
         </button>
         {vedKnappen}
       </div>

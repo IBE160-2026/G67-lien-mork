@@ -132,6 +132,64 @@
           }
         }
       }
+    },
+    "/api/cv/pdf": {
+      "post": {
+        "summary": "Last Opp Pdf",
+        "operationId": "last_opp_pdf_api_cv_pdf_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_last_opp_pdf_api_cv_pdf_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CvSvar"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -284,6 +342,34 @@
         ],
         "title": "AnalyseResultat",
         "description": "Analysekontrakten (AD-21). Samme form i Resultat, Forbedre, lagring og historikk."
+      },
+      "Body_last_opp_pdf_api_cv_pdf_post": {
+        "properties": {
+          "fil": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Fil"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fil"
+        ],
+        "title": "Body_last_opp_pdf_api_cv_pdf_post"
+      },
+      "CvSvar": {
+        "properties": {
+          "cv": {
+            "type": "string",
+            "title": "Cv"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cv"
+        ],
+        "title": "CvSvar",
+        "description": "`POST /api/cv/pdf` (AD-22): den kanoniske teksten som ble lest ut av PDF-en."
       },
       "EndretNokkelord": {
         "properties": {

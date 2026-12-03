@@ -26,15 +26,23 @@ export const TekstFelt = forwardRef<
     lang?: string;
     /** Innhold mellom hjelpeteksten og tekstområdet (plass til filopplasting for CV-en). */
     children?: ReactNode;
+    /** Merknad under feltet, koblet med `aria-describedby` (f.eks. etter PDF-opplasting). */
+    merknad?: string | null;
   }
 >(function TekstFelt(
-  { id, etikett, verdi, vedEndring, hjelp, feil, maks, skrivebeskyttet, lang, children },
+  { id, etikett, verdi, vedEndring, hjelp, feil, maks, skrivebeskyttet, lang, children, merknad },
   ref,
 ) {
   const hjelpId = `${id}-hjelp`;
   const feilId = `${id}-feil`;
   const tellerId = `${id}-teller`;
-  const beskrevet = [hjelp ? hjelpId : null, feil ? feilId : null, maks ? tellerId : null]
+  const merknadId = `${id}-merknad`;
+  const beskrevet = [
+    hjelp ? hjelpId : null,
+    merknad ? merknadId : null,
+    feil ? feilId : null,
+    maks ? tellerId : null,
+  ]
     .filter(Boolean)
     .join(" ");
   // Tegn som kodepunkter, slik tjeneren teller dem.
@@ -68,6 +76,11 @@ export const TekstFelt = forwardRef<
           (feil ? "border-gap" : "border-line-strong focus:border-accent")
         }
       />
+      {merknad && (
+        <p id={merknadId} className="m-0 mt-1 text-note text-ink-muted">
+          {merknad}
+        </p>
+      )}
       {feil && (
         <p id={feilId} className="m-0 mt-2 flex items-start gap-2 text-[0.875rem] font-extrabold text-gap">
           <span aria-hidden="true">✕</span>

@@ -6,7 +6,8 @@ teksten: overskriftsmerker (`# `, `## ` …) og `**` fjernes, listestreker behol
 resultatet går gjennom `kanoniser`. Fasiten leses bare av testene og gis aldri til API-et.
 
 Ferdiginnspilte svar ligger i `ferdiginnspilt/<PROMPT_VERSJON>/<fingeravtrykk>.json`.
-Kanttilfellene (PRD §7) ligger i `kanttilfeller/<navn>/<fil>.md` og leses med `les_kanttilfelle`.
+Kanttilfellene (PRD §7) ligger i `kanttilfeller/<navn>/<fil>.md` og leses med `les_kanttilfelle`;
+PDF-ene der leses som bytes med `les_kanttilfelle_pdf`.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ _FINGERAVTRYKK = re.compile(r"[0-9a-f]{64}")
 _PROMPT_VERSJON = re.compile(r"[0-9A-Za-z][0-9A-Za-z._-]*")
 _TESTPAR_ID = re.compile(r"[0-9a-z-]+")
 _KANTTILFELLE_FIL = re.compile(r"[0-9a-z-]+\.md")
+_KANTTILFELLE_PDF = re.compile(r"[0-9a-z-]+\.pdf")
 _FORVENTET = {
     "treff": Klassifisering.TREFF,
     "delvis treff": Klassifisering.DELVIS_TREFF,
@@ -167,6 +169,17 @@ class Testsett:
         if not sti.is_file():
             raise KeyError(f"{navn}/{fil}")
         return fjern_markdown(self._les(sti))
+
+    def les_kanttilfelle_pdf(self, navn: str, fil: str) -> bytes:
+        """Bytene i `kanttilfeller/<navn>/<fil>` (en PDF), uendret.
+
+        Ukjent eller ugyldig navn eller fil gir `KeyError`."""
+        if not _TESTPAR_ID.fullmatch(navn) or not _KANTTILFELLE_PDF.fullmatch(fil):
+            raise KeyError(f"{navn}/{fil}")
+        sti = self.rot / KANTTILFELLER / navn / fil
+        if not sti.is_file():
+            raise KeyError(f"{navn}/{fil}")
+        return sti.read_bytes()
 
     def _svarfil(self, prompt_versjon: str, fingeravtrykk: str) -> Path:
         if not _PROMPT_VERSJON.fullmatch(prompt_versjon) or ".." in prompt_versjon:

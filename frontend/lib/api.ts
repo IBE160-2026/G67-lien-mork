@@ -113,3 +113,42 @@ export function hentTestpar(
 ): Promise<ApiSvar<TestparSvar[]>> {
   return kall("/api/demo/testpar", { signal }, erTestparListe, nyeForsok);
 }
+
+export type CvSvar = components["schemas"]["CvSvar"];
+
+/** Største PDF som kan lastes opp (5 MB); tjeneren håndhever samme grense (AD-22). */
+export const MAKS_PDF = 5 * 1024 * 1024;
+
+/** Filtyper nettlesere og systemer bruker for PDF. */
+const PDF_TYPER: readonly string[] = ["application/pdf", "application/x-pdf", "application/acrobat"];
+
+const PDF_UGYLDIG: Feil = { kode: "PDF_UGYLDIG", felt: "pdf", detaljer: null };
+
+/**
+ * Forhåndssjekk før opplasting: filer over 5 MB og filer som ikke er PDF avvises med
+ * samme kode som tjeneren ville gitt. Uten filtype (enkelte systemer) avgjør filnavnet;
+ * tjeneren sjekker uansett at filen starter med `%PDF-`.
+ */
+export function sjekkPdf(fil: File): Feil | null {
+  const erPdf =
+    PDF_TYPER.includes(fil.type) || (fil.type === "" && fil.name.toLowerCase().endsWith(".pdf"));
+  return erPdf && fil.size <= MAKS_PDF ? null : PDF_UGYLDIG;
+}
+
+function erCvSvar(kropp: unknown): kropp is CvSvar {
+  return erObjekt(kropp) && typeof kropp.cv === "string";
+}
+
+/**
+ * `POST /api/cv/pdf` (AD-22): sender PDF-en som `multipart/form-data` i feltet `fil` og
+ * får tilbake den utleste, kanoniske teksten. Forhåndssjekken stopper åpenbart feil
+ * filer uten kall.
+ */
+export function postPdf(fil: File, signal?: AbortSignal): Promise<ApiSvar<CvSvar>> {
+  const feil = sjekkPdf(fil);
+  if (feil) return Promise.resolve({ ok: false, feil: [feil] });
+  const skjema = new FormData();
+  skjema.append("fil", fil);
+  // Ingen Content-Type her: nettleseren setter den med multipart-grensen.
+  return kall("/api/cv/pdf", { method: "POST", body: skjema, signal }, erCvSvar);
+}

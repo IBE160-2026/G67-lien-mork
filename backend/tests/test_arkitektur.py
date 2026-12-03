@@ -115,6 +115,20 @@ def test_anthropic_bare_i_sprakmodelladapteren():
     assert "anthropic" in _importer(tillatt)
 
 
+def test_pypdf_bare_i_pdf_adapteren():
+    """AD-22: bare `adapters/pdf.py` importerer `pypdf` (også i skript og tester)."""
+    tillatt = APP / "adapters" / "pdf.py"
+    filer = [*APP.rglob("*.py"), *(APP.parent / "scripts").rglob("*.py")]
+    filer += (APP.parent / "tests").rglob("*.py")
+    brudd = [
+        str(fil.relative_to(APP.parent))
+        for fil in filer
+        if fil != tillatt and any(_treffer(m, "pypdf") for m in _importer(fil, APP))
+    ]
+    assert brudd == []
+    assert "pypdf" in _importer(tillatt)
+
+
 def test_sqlalchemy_bare_i_lagringsadapteren():
     tillatt = APP / "adapters" / "lagring"
     brudd = [

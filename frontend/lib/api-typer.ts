@@ -53,6 +53,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cv/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Last Opp Pdf */
+        post: operations["last_opp_pdf_api_cv_pdf_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -107,6 +124,19 @@ export interface components {
             /** Trinn2 Tilgjengelig */
             trinn2_tilgjengelig: boolean;
             endring: components["schemas"]["Endring"] | null;
+        };
+        /** Body_last_opp_pdf_api_cv_pdf_post */
+        Body_last_opp_pdf_api_cv_pdf_post: {
+            /** Fil */
+            fil: string;
+        };
+        /**
+         * CvSvar
+         * @description `POST /api/cv/pdf` (AD-22): den kanoniske teksten som ble lest ut av PDF-en.
+         */
+        CvSvar: {
+            /** Cv */
+            cv: string;
         };
         /** EndretNokkelord */
         EndretNokkelord: {
@@ -336,6 +366,57 @@ export interface operations {
             };
             /** @description Gateway Timeout */
             504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+        };
+    };
+    last_opp_pdf_api_cv_pdf_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_last_opp_pdf_api_cv_pdf_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CvSvar"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -37,6 +37,12 @@ KlassifiseringVerdi = Literal["treff", "delvis_treff", "ikke_funnet"]
 Merknad = Literal["FA_NOKKELORD"]
 
 
+class CvSvar(BaseModel):
+    """`POST /api/cv/pdf` (AD-22): den kanoniske teksten som ble lest ut av PDF-en."""
+
+    cv: str
+
+
 class AnalyseForesporsel(BaseModel):
     """`POST /api/analyse` (AD-21). Innholdsgrenser sjekkes i services, ikke her (AD-15).
 

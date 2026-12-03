@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { hentTestpar, postAnalyse } from "./api";
+import { MAKS_PDF, hentTestpar, postAnalyse, postPdf, sjekkPdf } from "./api";
 
 const INTERN = [{ kode: "INTERN_FEIL", felt: null, detaljer: null }];
 
@@ -117,5 +117,62 @@ describe("hentTestpar", () => {
   it("gjør uventet liste til INTERN_FEIL", async () => {
     vi.stubGlobal("fetch", async () => json([{ ...PAR, sprak: "de" }]));
     expect(await hentTestpar()).toEqual({ ok: false, feil: INTERN });
+  });
+});
+
+describe("postPdf", () => {
+  const PDF_UGYLDIG = [{ kode: "PDF_UGYLDIG", felt: "pdf", detaljer: null }];
+  const pdf = (navn = "cv.pdf", type = "application/pdf", innhold: BlobPart = "%PDF-1.4") =>
+    new File([innhold], navn, { type });
+
+  it("poster filen som FormData i feltet «fil» til relativ sti", async () => {
+    const fetch = vi.fn(async () => json({ cv: "Ingrid Solberg" }));
+    vi.stubGlobal("fetch", fetch);
+    const fil = pdf();
+    expect(await postPdf(fil)).toEqual({ ok: true, data: { cv: "Ingrid Solberg" } });
+    const [sti, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(sti).toBe("/api/cv/pdf");
+    expect(init.method).toBe("POST");
+    expect(init.body).toBeInstanceOf(FormData);
+    expect((init.body as FormData).get("fil")).toBeInstanceOf(File);
+    expect(((init.body as FormData).get("fil") as File).name).toBe("cv.pdf");
+    // Nettleseren setter Content-Type med multipart-grensen selv.
+    expect((init.headers as Record<string, string>)["Content-Type"]).toBeUndefined();
+  });
+
+  it("gir PDF_UGYLDIG og PDF_UTEN_TEKST fra tjeneren videre", async () => {
+    vi.stubGlobal("fetch", async () => json({ feil: PDF_UGYLDIG }, 400));
+    expect(await postPdf(pdf())).toEqual({ ok: false, feil: PDF_UGYLDIG });
+    const utenTekst = [{ kode: "PDF_UTEN_TEKST", felt: "pdf", detaljer: null }];
+    vi.stubGlobal("fetch", async () => json({ feil: utenTekst }, 422));
+    expect(await postPdf(pdf())).toEqual({ ok: false, feil: utenTekst });
+  });
+
+  it("stopper filer som ikke er PDF eller er over 5 MB uten kall", async () => {
+    const fetch = vi.fn(async () => json({ cv: "x" }));
+    vi.stubGlobal("fetch", fetch);
+    expect(await postPdf(pdf("cv.txt", "text/plain"))).toEqual({ ok: false, feil: PDF_UGYLDIG });
+    expect(await postPdf(pdf("cv.docx", ""))).toEqual({ ok: false, feil: PDF_UGYLDIG });
+    const stor = pdf("cv.pdf", "application/pdf", new Uint8Array(MAKS_PDF + 1));
+    expect(await postPdf(stor)).toEqual({ ok: false, feil: PDF_UGYLDIG });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("slipper gjennom akkurat 5 MB og PDF uten filtype", () => {
+    expect(sjekkPdf(pdf("cv.pdf", "application/pdf", new Uint8Array(MAKS_PDF)))).toBeNull();
+    expect(sjekkPdf(pdf("CV.PDF", ""))).toBeNull();
+    expect(sjekkPdf(pdf("cv.pdf", "application/x-pdf"))).toBeNull();
+    expect(sjekkPdf(pdf("cv.pdf", "application/acrobat"))).toBeNull();
+  });
+
+  it("gjør nettverksfeil, HTML-feil og uventet kropp til INTERN_FEIL", async () => {
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    expect(await postPdf(pdf())).toEqual({ ok: false, feil: INTERN });
+    vi.stubGlobal("fetch", async () => new Response("<html>413</html>", { status: 413 }));
+    expect(await postPdf(pdf())).toEqual({ ok: false, feil: INTERN });
+    vi.stubGlobal("fetch", async () => json({ cv: 42 }));
+    expect(await postPdf(pdf())).toEqual({ ok: false, feil: INTERN });
   });
 });
