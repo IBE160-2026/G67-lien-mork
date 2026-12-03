@@ -3,7 +3,7 @@ import Link from "next/link";
 /**
  * Feilkortet (DESIGN.md, state-card-error; EXPERIENCE.md, Feil med mulighet for nytt
  * forsøk): ✕, meldingen fra meldinger.ts og én handling. Med `lenke` er handlingen en
- * lenke dit i stedet for en knapp.
+ * lenke dit i stedet for en knapp. Uten `lenke` og `vedHandling` vises ingen handling.
  */
 export function FeilKort({
   melding,
@@ -36,11 +36,11 @@ export function FeilKort({
         <Link href={lenke} className={klasser}>
           {handling}
         </Link>
-      ) : (
+      ) : vedHandling ? (
         <button type="button" onClick={vedHandling} className={klasser}>
           {handling}
         </button>
-      )}
+      ) : null}
     </div>
   );
 }

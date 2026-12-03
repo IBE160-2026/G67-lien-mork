@@ -185,12 +185,12 @@ test("feilet statuskall gir feilkort, og «Prøv igjen» henter modusen på nytt
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
 });
 
-test("normal modus viser plassholderen og ingen testpar", async ({ page }) => {
+test("normal modus viser inndataskjemaet og ingen testpar", async ({ page }) => {
   await page.route("**/api/status", (rute) =>
     rute.fulfill({ json: { demomodus: false, prompt_versjon: "v1", modell: "x" } }),
   );
   await page.goto("/");
-  await expect(page.getByText("Feltene for stillingsannonse og CV kommer snart.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Stillingsannonse" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Testpar" })).toHaveCount(0);
   await expect(page.getByText(BARE_TESTPAR)).toHaveCount(0);
 });

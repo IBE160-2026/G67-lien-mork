@@ -6,6 +6,7 @@ teksten: overskriftsmerker (`# `, `## ` …) og `**` fjernes, listestreker behol
 resultatet går gjennom `kanoniser`. Fasiten leses bare av testene og gis aldri til API-et.
 
 Ferdiginnspilte svar ligger i `ferdiginnspilt/<PROMPT_VERSJON>/<fingeravtrykk>.json`.
+Kanttilfellene (PRD §7) ligger i `kanttilfeller/<navn>/<fil>.md` og leses med `les_kanttilfelle`.
 """
 
 from __future__ import annotations
@@ -23,11 +24,13 @@ from app.core.tekst import kanoniser
 # backend/app/adapters/testsett.py -> repo-roten er tre nivåer over `app`.
 TESTDATA = Path(__file__).resolve().parents[3] / ".docs" / "testdata"
 FERDIGINNSPILT = "ferdiginnspilt"
+KANTTILFELLER = "kanttilfeller"
 
 _OVERSKRIFT = re.compile(r"^[ \t]*#{1,6}[ \t]+", re.MULTILINE)
 _FINGERAVTRYKK = re.compile(r"[0-9a-f]{64}")
 _PROMPT_VERSJON = re.compile(r"[0-9A-Za-z][0-9A-Za-z._-]*")
 _TESTPAR_ID = re.compile(r"[0-9a-z-]+")
+_KANTTILFELLE_FIL = re.compile(r"[0-9a-z-]+\.md")
 _FORVENTET = {
     "treff": Klassifisering.TREFF,
     "delvis treff": Klassifisering.DELVIS_TREFF,
@@ -153,6 +156,17 @@ class Testsett:
     def les_fasit(self, testpar_id: str) -> Fasit:
         """Fasiten for et testpar. Bare for tester; gis aldri til API-et."""
         return _les_fasit_tekst(self._les(self._testpar_mappe(testpar_id) / "fasit.md"))
+
+    def les_kanttilfelle(self, navn: str, fil: str) -> str:
+        """Teksten i `kanttilfeller/<navn>/<fil>` (en Markdown-fil), lest som testparene.
+
+        Ukjent eller ugyldig navn eller fil gir `KeyError`."""
+        if not _TESTPAR_ID.fullmatch(navn) or not _KANTTILFELLE_FIL.fullmatch(fil):
+            raise KeyError(f"{navn}/{fil}")
+        sti = self.rot / KANTTILFELLER / navn / fil
+        if not sti.is_file():
+            raise KeyError(f"{navn}/{fil}")
+        return fjern_markdown(self._les(sti))
 
     def _svarfil(self, prompt_versjon: str, fingeravtrykk: str) -> Path:
         if not _PROMPT_VERSJON.fullmatch(prompt_versjon) or ".." in prompt_versjon:

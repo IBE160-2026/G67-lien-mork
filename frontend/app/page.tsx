@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import { AnalyseSkjema } from "@/components/AnalyseSkjema";
 import { DEMO_TEKST, DemoSkjerm } from "@/components/DemoSkjerm";
 import { EndreSkjema } from "@/components/EndreSkjema";
 import { FeilKort } from "@/components/FeilKort";
@@ -15,7 +16,7 @@ const OVERSKRIFT_KLASSER = "mt-2 mb-2 text-display-mobil @bred:text-display";
 
 /**
  * Analyse-skjermen. Modusen kommer bare fra `GET /api/status`: i demomodus vises
- * Demo-skjermen med testparene; ellers en kort plassholder (feltene kommer i story 2.3).
+ * Demo-skjermen med testparene; ellers inndataskjemaet for stillingsannonse og CV.
  * Med `?endre=1` og et resultat i økten vises skjemaet for å endre CV-en og analysere
  * på nytt (FR-10, FR-26); uten resultat (f.eks. etter ny innlasting) vises vanlig Analyse.
  * Feiler statuskallet, vet vi ikke modusen, så det vises en feil med «Prøv igjen».
@@ -85,14 +86,7 @@ function AnalyseInnhold() {
           <DemoSkjerm />
         </>
       )}
-      {!endre && modus === "normal" && (
-        <>
-          <p className="m-0 text-lead text-ink-muted">
-            Se hvor godt CV-en din treffer en stillingsannonse.
-          </p>
-          <p className="m-0 mt-5">Feltene for stillingsannonse og CV kommer snart.</p>
-        </>
-      )}
+      {!endre && modus === "normal" && <AnalyseSkjema />}
     </>
   );
 }

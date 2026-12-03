@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef } from "react";
+import { forwardRef, type ReactNode } from "react";
 
 export const MAKS_ANNONSE = 15_000;
 
@@ -24,8 +24,13 @@ export const TekstFelt = forwardRef<
     maks?: number;
     skrivebeskyttet?: boolean;
     lang?: string;
+    /** Innhold mellom hjelpeteksten og tekstområdet (plass til filopplasting for CV-en). */
+    children?: ReactNode;
   }
->(function TekstFelt({ id, etikett, verdi, vedEndring, hjelp, feil, maks, skrivebeskyttet, lang }, ref) {
+>(function TekstFelt(
+  { id, etikett, verdi, vedEndring, hjelp, feil, maks, skrivebeskyttet, lang, children },
+  ref,
+) {
   const hjelpId = `${id}-hjelp`;
   const feilId = `${id}-feil`;
   const tellerId = `${id}-teller`;
@@ -47,6 +52,7 @@ export const TekstFelt = forwardRef<
           {hjelp}
         </p>
       )}
+      {children}
       <textarea
         ref={ref}
         id={id}
@@ -57,8 +63,9 @@ export const TekstFelt = forwardRef<
         aria-describedby={beskrevet || undefined}
         onChange={(e) => vedEndring(e.target.value)}
         className={
-          "mt-1 block min-h-[240px] w-full resize-y rounded-md border-2 bg-surface p-4 font-sans text-body text-ink placeholder:text-ink-muted focus:border-accent " +
-          (feil ? "border-gap" : "border-line-strong")
+          "mt-1 block min-h-[240px] w-full resize-y rounded-md border-2 bg-surface p-4 font-sans text-body text-ink placeholder:text-ink-muted " +
+          // Med feil beholdes feilkanten også i fokus; fokusringen viser fokus (mockup: «bad focus»).
+          (feil ? "border-gap" : "border-line-strong focus:border-accent")
         }
       />
       {feil && (
