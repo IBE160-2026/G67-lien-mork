@@ -11,3 +11,5 @@
 - [ ] 2026-12-02 [gjennomgang-av-sprintplan](995-2026-12-02-15-18-08-gjennomgang-av-sprintplan.md) — SM-3, SM-4 og SM-8 må kontrolleres av en person etter ubemannet bygging
 - [ ] 2026-12-02 [gjennomgang-av-sprintplan](995-2026-12-02-15-18-08-gjennomgang-av-sprintplan.md) — legg `uv run pytest` i `verify.commands` i `.bmad-loop/policy.toml` etter story 1.1
 - [ ] 2026-12-02 [gjennomgang-av-sprintplan](995-2026-12-02-15-18-08-gjennomgang-av-sprintplan.md) — sjekk kreditt og forbrukstak hos Anthropic før story 2.2
+- [ ] 2026-12-03 [story-2-1-ekte-nokkelord-fra-claude](994-2026-12-03-01-21-28-story-2-1-ekte-nokkelord-fra-claude.md) — normal modus: `trinn2_tilgjengelig` er true (`har_svar` alltid True) før trinn 2 finnes i Epic 3
+- [ ] 2026-12-03 [story-2-1-ekte-nokkelord-fra-claude](994-2026-12-03-01-21-28-story-2-1-ekte-nokkelord-fra-claude.md) — promptmalen og `effort=low` er ikke prøvd mot ekte Claude; kontroller ved innspilling i story 2.2

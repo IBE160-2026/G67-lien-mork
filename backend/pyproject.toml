@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Backend for Seksti-sju (FastAPI)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "anthropic==2.14.0",
     "cryptography==50.0.2",
     "fastapi==0.165.0",
     "lingua-language-detector==2.2.0",
@@ -14,6 +15,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx==0.29.0",
+    "httpx2==2.17.0",
     "pytest==9.2.0",
 ]
 

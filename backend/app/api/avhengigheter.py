@@ -32,6 +32,6 @@ def hent_klient_id(request: Request) -> str:
 def hent_analyse_service(request: Request) -> AnalyseService:
     service = request.app.state.analyse
     if service is None:
-        # Normal modus før `AnthropicKlient` er koblet inn (Epic 2).
+        # Bygges alltid i `main.py`; vern mot en app satt opp uten service.
         raise AppFeil(Feilkode.INTERN_FEIL)
     return service

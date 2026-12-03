@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from app import main
 
+from app.adapters.sprakmodell.anthropic_klient import AnthropicKlient
 from app.adapters.sprakmodell.demo_klient import DemoKlient
 from app.adapters.testsett import Testsett
 from app.config import OppstartFeil, les_innstillinger
@@ -50,7 +51,7 @@ def test_oppsettet_velger_adaptere_etter_modus(demo_innstillinger, gyldig_miljo,
 
     normal = lag_app(les_innstillinger(miljo=gyldig_miljo, env_fil=tom_env_fil))
     assert normal.state.testsett is None
-    assert normal.state.sprakmodell is None
+    assert isinstance(normal.state.sprakmodell, AnthropicKlient)
 
 
 @pytest.mark.parametrize("innhold", [None, "tom", "odelagt"])

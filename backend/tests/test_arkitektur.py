@@ -104,13 +104,15 @@ def test_api_importerer_ikke_adaptere():
 
 
 def test_anthropic_bare_i_sprakmodelladapteren():
-    tillatt = APP / "adapters" / "sprakmodell"
+    """AD-6: bare `adapters/sprakmodell/anthropic_klient.py` importerer `anthropic`."""
+    tillatt = APP / "adapters" / "sprakmodell" / "anthropic_klient.py"
     brudd = [
         str(fil.relative_to(APP))
         for fil in APP.rglob("*.py")
-        if tillatt not in fil.parents and any(_treffer(m, "anthropic") for m in _importer(fil))
+        if fil != tillatt and any(_treffer(m, "anthropic") for m in _importer(fil))
     ]
     assert brudd == []
+    assert "anthropic" in _importer(tillatt)
 
 
 def test_sqlalchemy_bare_i_lagringsadapteren():

@@ -5,6 +5,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
+from app.adapters.sprakmodell.anthropic_klient import AnthropicKlient
 from app.adapters.sprakmodell.demo_klient import DemoKlient
 from app.adapters.sprakmodell.port import NokkelordSvar
 from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
@@ -300,11 +301,48 @@ def test_porten_far_bare_annonsen_gjennom_ruten(spion_klient, spion, okonomi):
     assert spion.kall == [((okonomi.annonse,), {})]
 
 
-def test_normal_modus_uten_sprakmodell_folger_feilkontrakten(gyldig_miljo, tom_env_fil, okonomi):
-    app = lag_app(les_innstillinger(miljo=gyldig_miljo, env_fil=tom_env_fil))
+def test_normal_modus_bruker_anthropic_klient(
+    gyldig_miljo, tom_env_fil, okonomi, testsett, monkeypatch
+):
+    """Normal modus bygger `AnthropicKlient`; her med en stubb, så ingen nettverkskall gjøres."""
+    import app.main as main_modul
+
+    fasit = DemoKlient(testsett).hent_nokkelord(okonomi.annonse)
+
+    class StubbKlient(AnthropicKlient):
+        def __init__(self, **kwargs) -> None:
+            self.kwargs = kwargs
+            self.kall: list[str] = []
+
+        def hent_nokkelord(self, annonse: str) -> NokkelordSvar:
+            self.kall.append(annonse)
+            return fasit
+
+    monkeypatch.setattr(main_modul, "AnthropicKlient", StubbKlient)
+    innstillinger = les_innstillinger(miljo=gyldig_miljo, env_fil=tom_env_fil)
+    app = lag_app(innstillinger)
+    assert isinstance(app.state.sprakmodell, StubbKlient)
+    assert app.state.sprakmodell.kwargs == {
+        "api_key": gyldig_miljo["ANTHROPIC_API_KEY"],
+        "modell": innstillinger.modell,
+    }
     k = TestClient(app, raise_server_exceptions=False)
+
+    status = k.get("/api/status").json()
+    assert status["demomodus"] is False
+    assert status["prompt_versjon"] == PROMPT_VERSJON == "2"
+
     svar = k.post("/api/analyse", json={"cv": okonomi.cv, "annonse": okonomi.annonse})
-    _feil(svar, 500, "INTERN_FEIL")
+    assert svar.status_code == 200
+    assert svar.json()["score"] == 58
+    assert svar.json()["trinn2_tilgjengelig"] is True
+    assert app.state.sprakmodell.kall == [okonomi.annonse]
+
+
+def test_normal_modus_bygger_ekte_anthropic_klient(gyldig_miljo, tom_env_fil):
+    """Uten stubb er porten en `AnthropicKlient` (klienten lages, men ingen kall gjøres)."""
+    app = lag_app(les_innstillinger(miljo=gyldig_miljo, env_fil=tom_env_fil))
+    assert type(app.state.sprakmodell) is AnthropicKlient
 
 
 def test_openapi_har_analysekontrakten(klient: TestClient):

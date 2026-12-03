@@ -16,6 +16,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.adapters.sprakmodell.anthropic_klient import AnthropicKlient
 from app.adapters.sprakmodell.demo_klient import DemoKlient
 from app.adapters.sprakmodell.port import Sprakmodell
 from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
@@ -83,7 +84,7 @@ async def _handter_ukjent(request: Request, exc: Exception) -> JSONResponse:
     return _feilrespons(request, Feilkode.INTERN_FEIL)
 
 
-def _bygg_adaptere(innstillinger: Innstillinger) -> tuple[Testsett | None, Sprakmodell | None]:
+def _bygg_adaptere(innstillinger: Innstillinger) -> tuple[Testsett | None, Sprakmodell]:
     """Velger adaptere for modusen (AD-7). Eneste sted utenom `config.py` som ser på modusen."""
     if innstillinger.demomodus:
         testsett = Testsett()
@@ -98,9 +99,13 @@ def _bygg_adaptere(innstillinger: Innstillinger) -> tuple[Testsett | None, Sprak
                 "mangler eller er ødelagt."
             )
         return testsett, DemoKlient(testsett)
-    # Normal modus: `AnthropicKlient` kobles inn her i Epic 2. Testsettet finnes ikke,
-    # så `GET /api/demo/testpar` gir `IKKE_FUNNET`.
-    return None, None
+    # Normal modus: Claude via `AnthropicKlient`. Testsettet finnes ikke, så
+    # `GET /api/demo/testpar` gir `IKKE_FUNNET`.
+    # `config.py` nekter oppstart i normal modus uten nøkkel (AD-14).
+    assert innstillinger.anthropic_api_key is not None
+    return None, AnthropicKlient(
+        api_key=innstillinger.anthropic_api_key, modell=innstillinger.modell
+    )
 
 
 def lag_app(innstillinger: Innstillinger | None = None) -> FastAPI:
@@ -116,10 +121,8 @@ def lag_app(innstillinger: Innstillinger | None = None) -> FastAPI:
     app.state.testsett, app.state.sprakmodell = _bygg_adaptere(innstillinger)
     # `MinneGrenser` velges i normal modus fra story 2.5 (AD-7, AD-10).
     app.state.grenser = IngenGrenser()
-    app.state.analyse = (
-        AnalyseService(app.state.sprakmodell, app.state.grenser, innstillinger, PROMPT_VERSJON)
-        if app.state.sprakmodell is not None
-        else None
+    app.state.analyse = AnalyseService(
+        app.state.sprakmodell, app.state.grenser, innstillinger, PROMPT_VERSJON
     )
 
     # Språkdetektoren bygges og varmes opp én gang før appen tar imot forespørsler (AD-5).
