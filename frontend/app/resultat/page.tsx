@@ -13,6 +13,7 @@ import { StatFliser } from "@/components/StatFliser";
 import { useAnalyse } from "@/lib/AnalyseKontekst";
 import { MERKNADER } from "@/lib/meldinger";
 import { STATUSER } from "@/lib/statusvisning";
+import { SCOREREGEL_STI } from "@/lib/stier";
 
 const RESULTAT_OVERSKRIFT = "Slik treffer CV-en din annonsen";
 
@@ -99,6 +100,14 @@ export default function Resultat() {
           Endre CV og analyser på nytt
         </Link>
       </div>
+      <p className="m-0 mt-3">
+        <Link
+          href={SCOREREGEL_STI}
+          className="inline-flex min-h-tap items-center font-extrabold text-accent no-underline hover:underline focus-visible:underline"
+        >
+          Slik regnes scoren
+        </Link>
+      </p>
     </>
   );
 }

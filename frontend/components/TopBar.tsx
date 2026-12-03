@@ -2,17 +2,24 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { SCOREREGEL_STI } from "@/lib/stier";
 import { Meny } from "./Meny";
 
 /** Konteksttekst i pillen for hver skjerm. Nye skjermer legges til her. */
 const KONTEKST: Record<string, string> = {
   "/": "Analyse",
   "/resultat": "Resultat",
+  [SCOREREGEL_STI]: "Scoren",
 };
+
+/** Navigasjonslenke i toppfeltet; vises fra 700 px containerbredde. */
+const NAVLENKE =
+  "hidden min-h-tap items-center rounded-full border-2 border-transparent px-4 font-extrabold whitespace-nowrap text-accent no-underline hover:underline focus-visible:underline @bred:inline-flex aria-[current=page]:border-line-strong aria-[current=page]:bg-surface aria-[current=page]:text-ink aria-[current=page]:no-underline";
 
 /**
  * Toppfeltet (DESIGN.md, top-bar): ordmerket «Seksti-sju», konteksttekst som pille,
- * lenken «Analyse» fra 700 px containerbredde og «Meny». Ingen fanelinje i Epic 1.
+ * lenkene «Analyse» og «Slik regnes scoren» fra 700 px containerbredde og «Meny».
+ * Ingen fanelinje i Epic 1.
  */
 export function TopBar() {
   const sti = usePathname();
@@ -31,12 +38,15 @@ export function TopBar() {
         )}
       </div>
       <nav aria-label="Hovednavigasjon" className="flex items-center gap-2">
-        <Link
-          href="/"
-          aria-current={paAnalyse ? "page" : undefined}
-          className="hidden min-h-tap items-center rounded-full border-2 border-transparent px-4 font-extrabold text-accent no-underline @bred:inline-flex aria-[current=page]:border-line-strong aria-[current=page]:bg-surface aria-[current=page]:text-ink"
-        >
+        <Link href="/" aria-current={paAnalyse ? "page" : undefined} className={NAVLENKE}>
           Analyse
+        </Link>
+        <Link
+          href={SCOREREGEL_STI}
+          aria-current={sti === SCOREREGEL_STI ? "page" : undefined}
+          className={NAVLENKE}
+        >
+          Slik regnes scoren
         </Link>
         <Meny />
       </nav>

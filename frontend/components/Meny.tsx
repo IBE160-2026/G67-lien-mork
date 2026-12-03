@@ -1,20 +1,24 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { SCOREREGEL_STI } from "@/lib/stier";
 import { TemaVelger } from "./TemaVelger";
 
 /**
  * «Meny» i toppfeltet (EXPERIENCE.md, Meny-panel): panel under toppfeltet med
- * gruppen «Utseende». Enter/Mellomrom åpner og lukker (vanlig knapp), Esc lukker og
- * gir fokus tilbake til knappen, klikk utenfor og fokus ut av menyen lukker.
- * Fanger ikke fokus.
- * Flere punkter («Slik regnes scoren», «Logg inn») kommer i senere stories.
+ * lenken «Slik regnes scoren» øverst og gruppen «Utseende». Enter/Mellomrom åpner
+ * og lukker (vanlig knapp), Esc lukker og gir fokus tilbake til knappen, klikk
+ * utenfor og fokus ut av menyen lukker. Fanger ikke fokus. Lenken lukker panelet.
+ * «Logg inn» kommer i en senere story.
  */
 export function Meny() {
   const [apen, setApen] = useState(false);
   const panelId = useId();
   const knapp = useRef<HTMLButtonElement>(null);
   const omrade = useRef<HTMLDivElement>(null);
+  const sti = usePathname();
 
   useEffect(() => {
     if (!apen) return;
@@ -65,6 +69,18 @@ export function Meny() {
         tabIndex={-1}
         className="absolute top-[calc(100%-4px)] right-4 z-10 outline-none @bred:right-side-pad w-[min(300px,calc(100%-24px))] rounded-lg border-2 border-line-strong bg-surface px-5 py-4 text-ink"
       >
+        <Link
+          href={SCOREREGEL_STI}
+          aria-current={sti === SCOREREGEL_STI ? "page" : undefined}
+          onClick={() => {
+            setApen(false);
+            // Allerede på siden: ingen sidebytte flytter fokus, så det går tilbake til «Meny».
+            if (sti === SCOREREGEL_STI) knapp.current?.focus();
+          }}
+          className="-mx-2 mb-2 flex min-h-tap items-center rounded-sm px-2 font-extrabold text-accent no-underline hover:underline focus-visible:underline aria-[current=page]:bg-canvas aria-[current=page]:text-ink aria-[current=page]:no-underline"
+        >
+          Slik regnes scoren
+        </Link>
         <TemaVelger />
       </div>
     </div>

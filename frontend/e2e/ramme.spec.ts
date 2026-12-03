@@ -33,7 +33,9 @@ test("Meny åpnes med tastatur, Esc lukker og gir fokus tilbake", async ({ page 
   }
   await expect(utseende.getByRole("radio", { name: "Følg enheten" })).toBeChecked();
 
-  // Fokus inn i panelet (ingen fokusfelle), så Esc.
+  // Fokus inn i panelet (ingen fokusfelle): først lenken, så Utseende. Så Esc.
+  await page.keyboard.press("Tab");
+  await expect(panel.getByRole("link", { name: "Slik regnes scoren" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(utseende.getByRole("radio", { name: "Følg enheten" })).toBeFocused();
   await page.keyboard.press("Escape");
@@ -51,6 +53,7 @@ test("Meny åpnes med tastatur, Esc lukker og gir fokus tilbake", async ({ page 
   await meny.focus();
   await page.keyboard.press("Enter");
   await expect(panel).toBeVisible();
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await expect(utseende.getByRole("radio", { name: "Følg enheten" })).toBeFocused();
   await page.keyboard.press("Tab");
