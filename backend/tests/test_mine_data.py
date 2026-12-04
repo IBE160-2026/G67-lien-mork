@@ -10,19 +10,15 @@ from __future__ import annotations
 import logging
 import sqlite3
 from contextlib import closing
-from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
 
-from app.adapters.lagring import apne_lagring
 from app.adapters.testsett import Testpar, Testsett
 from app.api.avhengigheter import OKT_COOKIE
-from app.config import Innstillinger, les_innstillinger
-from app.main import lag_app
-
-PASSORD = "hemmelig-passord-42"
-TABELLER = ("analyse", "lagret_cv")
+from tests.kontoapp import PASSORD, bygg_kontoapp
+from tests.kontoapp import feilsvar as _feilsvar
+from tests.kontoapp import konto_id as _konto_id
+from tests.kontoapp import lagre as _lagre
 
 
 @pytest.fixture(scope="module")
@@ -30,63 +26,11 @@ def par() -> dict[str, Testpar]:
     return {p.id: p for p in Testsett().alle_testpar()}
 
 
-class Ruter:
-    def __init__(self, fil: Path, innstillinger: Innstillinger) -> None:
-        self.fil = fil
-        self.app = lag_app(innstillinger, lagring=apne_lagring(fil, innstillinger.encryption_key, ny_fil=True))
-        self._teller = 0
-
-    def ny_klient(self, innlogget: bool = True) -> TestClient:
-        klient = TestClient(self.app, raise_server_exceptions=False)
-        if innlogget:
-            self._teller += 1
-            epost = f"minedata{self._teller}@eksempel.no"
-            assert klient.post("/api/konto", json={"epost": epost, "passord": PASSORD, "samtykke": True}).status_code == 201
-            assert klient.post("/api/konto/logg-inn", json={"epost": epost, "passord": PASSORD}).status_code == 200
-        return klient
-
-    def antall(self, tabell: str, konto_id: str) -> int:
-        kolonne = "id" if tabell == "konto" else "konto_id"
-        with closing(sqlite3.connect(self.fil)) as db:
-            (antall,) = db.execute(f"SELECT COUNT(*) FROM {tabell} WHERE {kolonne} = ?", (konto_id,)).fetchone()
-        return antall
-
-    def rader(self, konto_id: str) -> dict[str, int]:
-        return {t: self.antall(t, konto_id) for t in (*TABELLER, "konto")}
-
-
 @pytest.fixture(scope="module")
 def ruter(tmp_path_factory: pytest.TempPathFactory):
-    mappe = tmp_path_factory.mktemp("mine-data")
-    innstillinger = les_innstillinger(miljo={"DEMO_MODE": "true"}, env_fil=mappe / "finnes-ikke.env")
-    ruter = Ruter(mappe / "demo.db", innstillinger)
+    ruter = bygg_kontoapp(tmp_path_factory.mktemp("mine-data"), "minedata")
     yield ruter
     ruter.app.state.lagring.lukk()
-
-
-def _konto_id(klient: TestClient) -> str:
-    return klient.get("/api/konto/meg").json()["konto"]["id"]
-
-
-def _lagre(klient: TestClient, p: Testpar, navn: str, lagret_cv_id: str | None = None) -> dict:
-    analyse = klient.post("/api/analyse", json={"cv": p.cv, "annonse": p.annonse}).json()
-    kropp = {
-        "navn": navn,
-        "cv": p.cv,
-        "annonse": p.annonse,
-        "nokkelord": [n["tekst"] for n in analyse["nokkelord"]],
-        "nokkelord_token": analyse["nokkelord_token"],
-    }
-    if lagret_cv_id:
-        kropp["lagret_cv_id"] = lagret_cv_id
-    svar = klient.post("/api/analyser", json=kropp)
-    assert svar.status_code == 201
-    return svar.json()
-
-
-def _feilsvar(svar, status: int, kode: str) -> None:
-    assert svar.status_code == status
-    assert svar.json() == {"feil": [{"kode": kode, "felt": None, "detaljer": None}]}
 
 
 def _set_cookie(svar) -> dict[str, str]:

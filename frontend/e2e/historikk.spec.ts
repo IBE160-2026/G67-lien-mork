@@ -265,6 +265,42 @@ test.describe("feil", () => {
     await expect(page).toHaveURL(/\/resultat$/);
   });
 
+  test("404 på «Åpne» viser «Fant ikke dette.» på raden, og økten er urørt", async ({ page }) => {
+    // Hvordan siden viser en 404 på «Åpne». At en annens id og en ukjent id gir samme 404
+    // (FR-24), bevises i backend/tests/test_tilgang.py.
+    await innlogget(page);
+    await analyserOgLagre(page, "Økonomi", "Trainee økonomi");
+
+    // En annen analyse i økten, som ikke skal erstattes.
+    await page.goto("/");
+    await page.getByRole("list", { name: "Testpar" }).getByRole("button", { name: /Sykepleie/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: RESULTAT })).toBeVisible();
+    const forOkt = { score: await ring(page).getAttribute("aria-label"), nokkelord: await nokkelord(page).textContent() };
+    expect(forOkt.score).toBeTruthy();
+    expect(forOkt.nokkelord).toBeTruthy();
+
+    await hovednavigasjon(page).getByRole("link", { name: "Historikk" }).click();
+    await expect(page).toHaveURL(/\/historikk$/);
+    await page.route("**/api/analyser/*", (rute) =>
+      rute.request().method() === "GET"
+        ? rute.fulfill({ status: 404, json: { feil: [{ kode: "IKKE_FUNNET", felt: null, detaljer: null }] } })
+        : rute.continue(),
+    );
+    const rad = rader(page).first();
+    const apne = rad.getByRole("button", { name: "Åpne" });
+    await apne.click();
+    await expect(rad.getByRole("alert")).toHaveText(/Fant ikke dette\./);
+    await expect(page).toHaveURL(/\/historikk$/);
+    await expect(apne).not.toHaveAttribute("aria-disabled");
+
+    // Tilbake til Resultat (klientnavigasjon): økten har fortsatt den forrige analysen.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/resultat$/);
+    await expect(page.getByRole("heading", { level: 1, name: RESULTAT })).toBeVisible();
+    expect(await ring(page).getAttribute("aria-label")).toBe(forOkt.score);
+    expect(await nokkelord(page).textContent()).toBe(forOkt.nokkelord);
+  });
+
   test("500 på listen viser feilkortet, og «Prøv igjen» henter den", async ({ page }) => {
     await innlogget(page);
     await analyserOgLagre(page, "Økonomi", "Trainee økonomi");
