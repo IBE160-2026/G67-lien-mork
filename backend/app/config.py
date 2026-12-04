@@ -4,6 +4,9 @@ Verdier leses fra prosessens miljø og fra `.env` i repo-roten. Prosessens milj�
 foran `.env`, og en tom verdi regnes som manglende. Mangler `DEMO_MODE`, kjører appen
 i demomodus. I normal modus nekter appen å starte med manglende eller ugyldige nøkler;
 feilmeldingen navngir variablene, aldri verdiene.
+
+`DATA_DIR` er valgfri: er den satt, ligger databasefila der i stedet for i `backend/`
+(brukes av Docker-oppsettet, så databasen kan ligge i et volum).
 """
 
 from __future__ import annotations
@@ -139,10 +142,12 @@ def les_innstillinger(
             )
 
     assert krypteringsnokkel is not None and jwt_hemmelighet is not None
+    datamappe = hent("DATA_DIR")
+    katalog = Path(datamappe) if datamappe is not None else BACKEND_DIR
     return Innstillinger(
         demomodus=demomodus,
         anthropic_api_key=api_nokkel,
         encryption_key=krypteringsnokkel,
         jwt_secret=jwt_hemmelighet,
-        database_fil=BACKEND_DIR / (DEMO_DATABASE if demomodus else NORMAL_DATABASE),
+        database_fil=katalog / (DEMO_DATABASE if demomodus else NORMAL_DATABASE),
     )

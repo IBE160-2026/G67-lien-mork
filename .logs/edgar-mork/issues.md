@@ -24,3 +24,5 @@
 - [x] 2026-12-04 [story-4-5-tilbakevendende-gap](991-2026-12-04-02-45-43-story-4-5-tilbakevendende-gap.md) — testparene deler ingen gap; seedingen i story 4.8 må sørge for at minst ett gap går igjen (f.eks. samme testpar to ganger) (løst 2026-12-04 i story 4.8: runde 2 av 03-sykepleie)
 - [x] 2026-12-04 [story-4-5-tilbakevendende-gap](991-2026-12-04-02-45-43-story-4-5-tilbakevendende-gap.md) — `lagre.spec.ts` (PUT-testen) er ustabil på `toBeFocused` i full e2e-kjøring (løst 2026-12-04: race i `LagreKnapp`, fokus flyttes nå i en effekt etter at dialogen er fjernet)
 - [ ] 2026-12-04 [story-4-6-se-og-slette-lagrede-data](990-2026-12-04-15-58-02-story-4-6-se-og-slette-lagrede-data.md) — analyser som ikke kan dekrypteres vises ikke på Mine data; kan bare slettes via CV eller konto
+- [ ] 2026-12-04 [docker-oppsett](986-2026-12-04-17-30-00-docker-oppsett.md) — Docker-oppsettet er ikke kjørt: slå på virtualisering i Windows og test `docker compose up --build`
+- [ ] 2026-12-04 [docker-oppsett](986-2026-12-04-17-30-00-docker-oppsett.md) — valgfritt Docker-oppsett avviker fra ARCHITECTURE-SPINE («ingen Docker»); avklar med gruppen og oppdater spinen

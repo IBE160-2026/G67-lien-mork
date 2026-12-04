@@ -2,7 +2,8 @@ import path from "node:path";
 import type { NextConfig } from "next";
 
 // AD-2: nettleseren snakker bare med Next.js; /api/* videresendes til FastAPI.
-const BACKEND = "http://127.0.0.1:8000";
+// BACKEND_URL settes bare av Docker-oppsettet (backend-containeren); den leses når appen bygges.
+const BACKEND = process.env.BACKEND_URL || "http://127.0.0.1:8000";
 
 const nextConfig: NextConfig = {
   // Spine: cacheComponents er slått av (og partialPrefetching krever det, så den er fjernet).

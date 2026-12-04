@@ -129,3 +129,16 @@ def test_repr_viser_ikke_hemmeligheter(gyldig_miljo, tom_env_fil):
     assert gyldig_miljo["ENCRYPTION_KEY"] not in tekst
     assert gyldig_miljo["JWT_SECRET"] not in tekst
     assert gyldig_miljo["ANTHROPIC_API_KEY"] not in tekst
+
+
+def test_data_dir_flytter_databasefila(tmp_path: Path, gyldig_miljo, tom_env_fil):
+    # Docker-oppsettet setter DATA_DIR, så databasen kan ligge i et volum.
+    demo = les_innstillinger(miljo={"DATA_DIR": str(tmp_path)}, env_fil=tom_env_fil)
+    assert demo.database_fil == tmp_path / "demo.db"
+    normal = les_innstillinger(miljo={**gyldig_miljo, "DATA_DIR": str(tmp_path)}, env_fil=tom_env_fil)
+    assert normal.database_fil == tmp_path / "app.db"
+
+
+def test_tom_data_dir_gir_backend_mappen(tom_env_fil):
+    innstillinger = les_innstillinger(miljo={"DATA_DIR": "  "}, env_fil=tom_env_fil)
+    assert innstillinger.database_fil == BACKEND_DIR / "demo.db"

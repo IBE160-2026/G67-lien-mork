@@ -1,0 +1,30 @@
+# Valgfritt Docker-oppsett. Vanlig oppstart er `npm run dev` (se README, «Kjøre med Docker»).
+# Nøklene leses fra .env ved oppstart og bygges aldri inn i bildene.
+services:
+  backend:
+    build: ./backend
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATA_DIR: /data
+    volumes:
+      - data:/data
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_URL: http://backend:8000
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports:
+      # Bare på denne maskinen, som med `npm run dev`.
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  data:

@@ -130,6 +130,23 @@ Demokontoen er felles: alle som logger inn med den, kan endre eller slette datae
 
 Du kan også opprette egne kontoer i demomodus, men de forsvinner når appen startes på nytt, fordi `demo.db` slettes og lages på nytt ved hver oppstart. Demokontoen finnes ikke i normal modus.
 
+## Kjøre med Docker (valgfritt)
+
+Du trenger ikke Docker; `npm run dev` er den vanlige måten å starte appen på. Har du Docker Desktop (med WSL 2 og virtualisering slått på i Windows), kan du også starte appen i containere:
+
+```
+docker compose up --build
+```
+
+Åpne så <http://localhost:3000>. Stopp med `Ctrl+C`, eller `docker compose down` hvis du startet med `-d`.
+
+- Innstillingene leses fra `.env` når containerne starter, på samme måte som over: `DEMO_MODE=true` gir demomodus, `DEMO_MODE=false` krever nøklene. Nøklene bygges aldri inn i bildene.
+- Databasen ligger i Docker-volumet `data`, så kontoer og analyser i normal modus blir liggende mellom omstarter. `docker compose down -v` sletter dem.
+- Bare port 3000 åpnes, og bare på denne maskinen. Backend nås bare fra frontend-containeren.
+- Har du endret koden, bygger `--build` bildene på nytt.
+
+Stopp en `npm run dev` som kjører, før du starter Docker-oppsettet, siden begge bruker port 3000.
+
 ## Tester
 
 Kjør kommandoene én linje om gangen fra roten av repoet (virker i Git Bash, PowerShell og macOS/Linux).
