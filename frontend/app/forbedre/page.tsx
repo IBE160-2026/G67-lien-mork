@@ -308,10 +308,24 @@ function Trinn2({
 
   const statusKjent = status !== undefined;
 
+  // Fokus etter en generering flyttes i en effekt, altså etter at React har satt inn det nye
+  // svaret. Med `requestAnimationFrame` kunne fokus havne på overskriften i det forrige
+  // svaret (f.eks. «Forslag til CV-en»), som så ble fjernet.
+  const ventendeFokus = useRef<"resultat" | "feil" | null>(null);
+  const [fokusTeller, setFokusTeller] = useState(0);
+
+  useEffect(() => {
+    const mal = ventendeFokus.current;
+    if (!mal) return;
+    ventendeFokus.current = null;
+    (mal === "resultat" ? forsteResultat : feilKort).current?.focus();
+  }, [fokusTeller]);
+
   const ferdig = (ok: boolean) => {
     // Svaret er i økten: fokus til første resultatoverskrift; ved feil til feilkortet
     // (EXPERIENCE.md, Fokus). Grensen fokuseres i sin egen effekt.
-    requestAnimationFrame(() => (ok ? forsteResultat : feilKort).current?.focus());
+    ventendeFokus.current = ok ? "resultat" : "feil";
+    setFokusTeller((n) => n + 1);
   };
 
   const generer = () => {

@@ -31,6 +31,9 @@ finnes for kontoen, og da slettes ingenting. Sletting er endelig (ingen myk slet
 
 Tilbakevendende gap (FR-21, story 4.5): `tilbakevendende_gap` regnes ut ved lesing fra de
 lagrede øyeblikksbildene og lagres aldri. Se funksjonen for reglene.
+
+Demokontoen (FR-27, AD-14, story 4.8): `seed_demokonto` lager kontoen og lagrer analysene
+gjennom `HistorikkService.lagre`, samme vei som `POST /api/analyser`.
 """
 
 from __future__ import annotations
@@ -46,7 +49,12 @@ from typing import Any, Protocol
 from app.core.feilkoder import AppFeil, Feilkode
 from app.core.klassifisering import ENDELSER, Klassifisering, har_ord, samme_nokkelord
 from app.core.sitatkontroll import sitat_i_cv
+from app.core.tekst import kanoniser
 from app.services.analyse import AnalyseService
+from app.services.demo import TestsettKilde
+from app.services.forbedre import ForbedreService
+from app.services.konto import KontoService
+from app.services.trinn2_kontroll import Trinn2Resultat
 
 MAKS_NAVN = 120
 
@@ -626,3 +634,86 @@ class HistorikkService:
         if not self._lager.slett_lagret_cv(konto_id=konto_id, lagret_cv_id=lagret_cv_id):
             raise AppFeil(Feilkode.IKKE_FUNNET)
         _logg.info("lagret_cv=%s slettet med analysene som brukte den", lagret_cv_id)
+
+
+# --- Demokontoen (FR-27, AD-14) -----------------------------------------------------------
+
+# Testparet som analyseres en gang til med litt endret CV, slik at gapene går igjen. De fem
+# testparene har ingen nøkkelord som er Ikke funnet felles (se `.logs/edgar-mork/issues.md`,
+# story 4.5); sykepleie har flest (9), og alle går igjen i to analyser.
+DEMO_RUNDE2_TESTPAR = "03-sykepleie"
+# Den nøytrale setningen som legges til CV-en i andre runde. Den nevner ingen nøkkelord.
+DEMO_RUNDE2_TILLEGG = "Jeg kan begynne på kort varsel."
+_SEED_KLIENT = "demokonto-seed"
+
+
+def seed_demokonto(
+    *,
+    konto: KontoService,
+    historikk: HistorikkService,
+    analyse: AnalyseService,
+    forbedre: ForbedreService,
+    testsett: TestsettKilde,
+    epost: str,
+    passord: str,
+    trinn2_som_json: Callable[[Trinn2Resultat], dict[str, Any]],
+) -> str:
+    """Lager demokontoen med historikk og gir kontoens id (FR-27, AD-14). Bare i demomodus.
+
+    Kontoen registreres med samtykke. For hvert testpar (sortert på id) kjøres analysen med de
+    ferdiginnspilte nøkkelordene, og resultatet lagres med `HistorikkService.lagre`, samme vei
+    som `POST /api/analyser`: analysens egen `cv`/`annonse` (kanonisk), nøkkelordtekstene og
+    `nokkelord_token` fra analysen, og `navn` lik testparets stillingstittel, slik frontend
+    gjør ved «Lagre». Finnes et ferdiginnspilt Foreslå-svar for paret, lagres det som trinn 2
+    i formen `ForbedreSvar.model_dump(mode="json")` (`trinn2_som_json`, gitt av oppsettet).
+
+    Til slutt lagres en andre runde av `DEMO_RUNDE2_TESTPAR` med én nøytral setning lagt til
+    CV-en og navnet «<stillingstittel> (runde 2)», samme vei. Testparene har ingen gap felles,
+    så det er denne runden som gjør at gap går igjen i Historikk. Andre runde har ikke trinn 2
+    (det finnes bare for uendret CV). Feil kastes videre; bare id-er logges (AD-17)."""
+    konto_id = konto.registrer(epost, passord, True).id
+
+    def lagre(testpar_id: str, navn: str, cv: str, annonse: str, med_trinn2: bool) -> None:
+        resultat = analyse.analyser(cv=cv, annonse=annonse, klient_id=_SEED_KLIENT)
+        # Kanonisert som `api/analyser.py` gjør med det klienten sender.
+        nokkelord = [kanoniser(n.tekst) for n in resultat.nokkelord]
+        trinn2 = None
+        if med_trinn2 and not resultat.trinn2_tilgjengelig:
+            _logg.warning("demokonto: testpar=%s har ikke Foreslå-svar; lagres uten trinn 2", testpar_id)
+        if med_trinn2 and resultat.trinn2_tilgjengelig:
+            trinn2 = trinn2_som_json(
+                forbedre.forbedre(
+                    cv=resultat.cv,
+                    annonse=resultat.annonse,
+                    nokkelord=nokkelord,
+                    nokkelord_token=resultat.nokkelord_token,
+                    skrivemodus="foresla",
+                    klient_id=_SEED_KLIENT,
+                )
+            )
+        lagret = historikk.lagre(
+            konto_id=konto_id,
+            navn=kanoniser(navn),
+            cv=resultat.cv,
+            annonse=resultat.annonse,
+            nokkelord=nokkelord,
+            nokkelord_token=resultat.nokkelord_token,
+            trinn2=trinn2,
+        )
+        _logg.info("demokonto: analyse=%s lagret", lagret.id)
+
+    testpar = sorted(testsett.alle_testpar(), key=lambda par: par.id)
+    runde2 = next((par for par in testpar if par.id == DEMO_RUNDE2_TESTPAR), None)
+    if runde2 is None:
+        raise ValueError(f"testparet {DEMO_RUNDE2_TESTPAR} mangler")
+    for par in testpar:
+        lagre(par.id, par.stillingstittel, kanoniser(par.cv), kanoniser(par.annonse), med_trinn2=True)
+    lagre(
+        runde2.id,
+        f"{runde2.stillingstittel} (runde 2)",
+        kanoniser(f"{kanoniser(runde2.cv)}\n\n{DEMO_RUNDE2_TILLEGG}"),
+        kanoniser(runde2.annonse),
+        med_trinn2=False,
+    )
+    _logg.info("demokonto=%s laget med %d analyser", konto_id, len(testpar) + 1)
+    return konto_id

@@ -7,6 +7,7 @@ melding til stderr og prosessen avslutter med kode 1.
 
 from __future__ import annotations
 
+import logging
 import sys
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
@@ -26,13 +27,15 @@ from app.adapters.sprakmodell.port import Sprakmodell
 from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
 from app.adapters.testsett import Testsett
 from app.api import analyse, analyser, cv, cver, demo, forbedre, gap, konto, mine_data, status
-from app.config import Innstillinger, OppstartFeil, les_innstillinger
+from app.api.skjema import ForbedreSvar
+from app.config import DEMO_EPOST, DEMO_PASSORD, Innstillinger, OppstartFeil, les_innstillinger
 from app.core.feilkoder import FELT, AppFeil, Feilkode, feilsvar
 from app.core.sprak import varm_opp_detektor
 from app.logg import LoggMiddleware, merk_feilkode, sett_opp_logging
 from app.services.analyse import AnalyseService
 from app.services.forbedre import ForbedreService
-from app.services.historikk import HistorikkService
+from app.services.historikk import HistorikkService, seed_demokonto
+from app.services.trinn2_kontroll import Trinn2Resultat
 from app.services.grenser import Grenser, IngenGrenser, MinneGrenser
 from app.services.konto import KontoService
 from app.services.pdf import PdfService
@@ -167,8 +170,49 @@ def _bygg_lagring(innstillinger: Innstillinger) -> Lagring:
         ) from None
 
 
+_oppstart_logg = logging.getLogger("seksti_sju.oppstart")
+
+
+def _trinn2_som_json(resultat: Trinn2Resultat) -> dict[str, Any]:
+    """Trinn 2-svaret i formen `POST /api/analyser` tar imot (`ForbedreSvar` som JSON)."""
+    return ForbedreSvar.model_validate(resultat).model_dump(mode="json")
+
+
+def _seed_demokonto(app: FastAPI) -> None:
+    """Demokontoen med historikk (FR-27, AD-14). En feil stopper oppstarten med en tydelig
+    melding; unntaksteksten brukes ikke, siden den kan ha innhold (AD-17)."""
+    try:
+        seed_demokonto(
+            konto=app.state.konto,
+            historikk=app.state.historikk,
+            analyse=app.state.analyse,
+            forbedre=app.state.forbedre,
+            testsett=app.state.testsett,
+            epost=DEMO_EPOST,
+            passord=DEMO_PASSORD,
+            trinn2_som_json=_trinn2_som_json,
+        )
+    except Exception as exc:
+        # Bare typen logges; teksten kan ha innhold fra testsettet (AD-17).
+        _oppstart_logg.error("demokontoen kunne ikke lages: %s", type(exc).__name__)
+        try:
+            app.state.lagring.lukk()
+        except Exception:
+            pass  # OppstartFeil under er feilen som skal ut.
+        raise OppstartFeil(
+            "Seksti-sju kan ikke starte i demomodus: demokontoen kunne ikke lages fra "
+            "testsettet. Sjekk at testsettet og de ferdiginnspilte svarene er komplette, "
+            "og start appen på nytt."
+        ) from None
+
+
 def lag_app(innstillinger: Innstillinger | None = None, lagring: Lagring | None = None) -> FastAPI:
-    """Bygger appen. Uten `lagring` åpnes databasefila fra innstillingene."""
+    """Bygger appen. Uten `lagring` åpnes databasefila fra innstillingene.
+
+    I demomodus lages demokontoen (`seed_demokonto`) bare når appen åpnet databasen selv
+    (`lagring is None`), som ved vanlig oppstart der `demo.db` nettopp er laget på nytt. Gis
+    `lagring`, seedes ingenting. I testene slår `tests/conftest.py` av seedingen for alle
+    tester som ikke er merket `demokonto`."""
     if innstillinger is None:
         innstillinger = les_innstillinger()
 
@@ -203,6 +247,10 @@ def lag_app(innstillinger: Innstillinger | None = None, lagring: Lagring | None 
 
     # Språkdetektoren bygges og varmes opp én gang før appen tar imot forespørsler (AD-5).
     varm_opp_detektor()
+
+    # Demokontoen (AD-14): bare i demomodus, og bare i databasen appen nettopp laget.
+    if innstillinger.demomodus and lagring is None:
+        _seed_demokonto(app)
 
     app.add_exception_handler(AppFeil, _handter_app_feil)
     app.add_exception_handler(RequestValidationError, _handter_validering)

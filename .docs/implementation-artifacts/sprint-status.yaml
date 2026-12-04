@@ -64,7 +64,7 @@ development_status:
   3-4-kopiere-grenser-og-demolås-i-trinn-2: done
   epic-3-retrospective: optional
 
-  epic-4: in-progress
+  epic-4: done
   4-1-opprette-konto-med-samtykke: done
   4-2-logge-inn-og-ut: done
   4-3-lagre-en-analyse: done
@@ -72,5 +72,5 @@ development_status:
   4-5-tilbakevendende-gap: done
   4-6-se-og-slette-lagrede-data: done
   4-7-tilgangskontroll-og-sikkerhetstester: done
-  4-8-demokonto-med-historikk: backlog
+  4-8-demokonto-med-historikk: done
   epic-4-retrospective: optional

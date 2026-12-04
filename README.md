@@ -119,7 +119,16 @@ Mangler en av verdiene, eller er en av dem ugyldig, nekter appen å starte og si
 
 ## Demokonto
 
-Kommer med trinn 3.
+I demomodus finnes en ferdig demokonto med historikk. Logg inn med:
+
+- E-post: `demo@seksti-sju.local`
+- Passord: `demo1234`
+
+Kontoen lages på nytt hver gang appen starter i demomodus. Den har én lagret analyse per testpar, med stillingstittelen som navn og forslagene fra Foreslå (trinn 2) lagret sammen med analysen. I tillegg har den en andre runde av sykepleie-testparet («… (runde 2)»), der én setning er lagt til CV-en. Testparene har ingen gap felles, så det er den andre runden som gjør at Historikk viser gap som går igjen. Analysene er lagret gjennom samme vei som «Lagre» i appen.
+
+Demokontoen er felles: alle som logger inn med den, kan endre eller slette dataene. Alt tilbakestilles neste gang appen starter.
+
+Du kan også opprette egne kontoer i demomodus, men de forsvinner når appen startes på nytt, fordi `demo.db` slettes og lages på nytt ved hver oppstart. Demokontoen finnes ikke i normal modus.
 
 ## Tester
 

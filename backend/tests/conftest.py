@@ -23,6 +23,20 @@ def lagring_i_minnet(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(main, "_bygg_lagring", i_minnet)
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    config.addinivalue_line(
+        "markers", "demokonto: appen i demomodus lager demokontoen (ellers hoppes seedingen over)"
+    )
+
+
+@pytest.fixture(autouse=True)
+def uten_demokonto(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`lag_app` i demomodus lager ikke demokontoen i testene, så de fleste testene slipper
+    bcrypt og seks analyser per app. Tester som trenger kontoen, merkes `demokonto`."""
+    if request.node.get_closest_marker("demokonto") is None:
+        monkeypatch.setattr(main, "seed_demokonto", lambda **_: "")
+
+
 @pytest.fixture
 def tom_env_fil(tmp_path: Path) -> Path:
     """En .env-sti som ikke finnes, slik at testene aldri leser den ekte .env."""
