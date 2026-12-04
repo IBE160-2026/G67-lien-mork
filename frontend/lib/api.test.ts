@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MAKS_PDF,
   hentAnalyser,
+  hentGap,
   hentLagretAnalyse,
   hentLagretCv,
   hentTestpar,
@@ -333,5 +334,31 @@ describe("historikk", () => {
   it("gir IKKE_FUNNET videre", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ feil: [{ kode: "IKKE_FUNNET", felt: null, detaljer: null }] }, 404)));
     expect(await hentLagretCv("x")).toEqual({ ok: false, feil: [{ kode: "IKKE_FUNNET", felt: null, detaljer: null }] });
+  });
+});
+
+describe("hentGap (FR-21)", () => {
+  const GAP = { gap: [{ tekst: "SQL", sprak: "nb", antall: 3, av: 5 }] };
+
+  it("henter tilbakevendende gap med GET fra relativ sti", async () => {
+    const fetch = vi.fn(async () => json(GAP));
+    vi.stubGlobal("fetch", fetch);
+    expect(await hentGap()).toEqual({ ok: true, data: GAP });
+    const [sti, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(sti).toBe("/api/gap");
+    expect(init.method).toBeUndefined();
+  });
+
+  it("gjør svar utenfor kontrakten til INTERN_FEIL", async () => {
+    for (const kropp of [[], { gap: [{ tekst: "SQL", sprak: "de", antall: 3, av: 5 }] }, { gap: [{ tekst: "SQL", sprak: "nb", antall: "3", av: 5 }] }]) {
+      vi.stubGlobal("fetch", vi.fn(async () => json(kropp)));
+      expect(await hentGap()).toEqual({ ok: false, feil: INTERN });
+    }
+  });
+
+  it("gir IKKE_INNLOGGET videre", async () => {
+    const feil = [{ kode: "IKKE_INNLOGGET", felt: null, detaljer: null }];
+    vi.stubGlobal("fetch", vi.fn(async () => json({ feil }, 401)));
+    expect(await hentGap()).toEqual({ ok: false, feil });
   });
 });

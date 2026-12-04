@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FeilKort } from "@/components/FeilKort";
+import { GapSomGarIgjen, type GapTilstand } from "@/components/GapSomGarIgjen";
 import { HistorikkRad, type RadHandling } from "@/components/HistorikkRad";
 import { TilstandsKort } from "@/components/TilstandsKort";
 import { useAnalyse } from "@/lib/AnalyseKontekst";
-import { hentAnalyser, hentLagretAnalyse, hentLagretCv, type AnalyseOversiktUt } from "@/lib/api";
+import { hentAnalyser, hentGap, hentLagretAnalyse, hentLagretCv, type AnalyseOversiktUt } from "@/lib/api";
 import { useKonto } from "@/lib/KontoKontekst";
 import { loggInnSti } from "@/lib/konto";
 import { meldingFor, type Feil } from "@/lib/meldinger";
@@ -35,7 +36,7 @@ const erIkkeInnlogget = (feil: Feil[]) => feil.some((f) => f.kode === "IKKE_INNL
 const forsteFeil = (feil: Feil[]): Feil => feil[0] ?? { kode: "INTERN_FEIL", felt: null, detaljer: null };
 
 /**
- * Historikk (FR-20; EXPERIENCE.md, Historikk og Historikkrad). Bare for innloggede: utlogget
+ * Historikk (FR-20, FR-21; EXPERIENCE.md, Historikk, Historikkrad og Tilbakevendende gap). Bare for innloggede: utlogget
  * sendes studenten til Logg inn med `?neste=/historikk`.
  *
  * «Åpne» henter øyeblikksbildet og legger det i en ny økt uendret (`nullstill`, så
@@ -48,6 +49,9 @@ const forsteFeil = (feil: Feil[]): Feil => feil[0] ?? { kode: "INTERN_FEIL", fel
  * huskes i økten bare for neste lagring. I demomodus kan bare testparene analyseres, så da
  * går handlingen rett til Analyse, som viser testparene og «I demomodus kan du bare analysere
  * testparene» (valgt løsning i story 4.4); økten røres ikke.
+ *
+ * Under listen står «Gap som går igjen» fra `GET /api/gap`, hentet etter at listen er lastet
+ * og bare med minst to analyser, med eget «Prøv igjen» ved feil.
  */
 export default function Historikk() {
   const router = useRouter();
@@ -56,6 +60,8 @@ export default function Historikk() {
   const [liste, setListe] = useState<Liste>({ tilstand: "laster" });
   const [forsok, setForsok] = useState(0);
   const [rad, setRad] = useState<RadTilstand | null>(null);
+  const [gap, setGap] = useState<GapTilstand>({ tilstand: "laster" });
+  const [gapForsok, setGapForsok] = useState(0);
   // Modusen fra `GET /api/status`; ukjent (feil) regnes som normal modus.
   const demomodus = useRef<Promise<boolean>>(Promise.resolve(false));
   const overskrift = useRef<HTMLHeadingElement>(null);
@@ -69,6 +75,7 @@ export default function Historikk() {
     setListeFor(epost);
     setListe({ tilstand: "laster" });
     setRad(null);
+    setGap({ tilstand: "laster" });
   }
 
   // Utlogget: til Logg inn og tilbake hit etterpå.
@@ -99,6 +106,22 @@ export default function Historikk() {
     });
     return () => kontroll.abort();
   }, [epost, forsok, utlogget]);
+
+  // Gapene hentes først når listen er lastet og har minst to analyser; med færre vises bare
+  // forklaringen. Slik går det heller aldri to kall samtidig som begge kan logge ut.
+  const kanHenteGap = liste.tilstand === "klar" && liste.analyser.length >= 2;
+
+  useEffect(() => {
+    if (!kanHenteGap) return;
+    const kontroll = new AbortController();
+    void hentGap(kontroll.signal).then((svar) => {
+      if (kontroll.signal.aborted) return;
+      if (svar.ok) setGap({ tilstand: "klar", gap: svar.data.gap });
+      else if (erIkkeInnlogget(svar.feil)) utlogget();
+      else setGap({ tilstand: "feil", feil: forsteFeil(svar.feil) });
+    });
+    return () => kontroll.abort();
+  }, [kanHenteGap, gapForsok, utlogget]);
 
   async function handling(analyse: AnalyseOversiktUt, type: RadHandling) {
     if (rad?.pagar || !epost) return;
@@ -160,6 +183,7 @@ export default function Historikk() {
           vedHandling={() => {
             overskrift.current?.focus();
             setListe({ tilstand: "laster" });
+            setGap({ tilstand: "laster" });
             setForsok((n) => n + 1);
           }}
         />
@@ -194,6 +218,16 @@ export default function Historikk() {
             ))}
           </ul>
         </section>
+      )}
+      {visListe && liste.tilstand === "klar" && (
+        <GapSomGarIgjen
+          antallAnalyser={liste.analyser.length}
+          gap={gap}
+          vedProvIgjen={() => {
+            setGap({ tilstand: "laster" });
+            setGapForsok((n) => n + 1);
+          }}
+        />
       )}
     </>
   );

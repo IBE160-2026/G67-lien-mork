@@ -225,6 +225,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/gap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tilbakevendende Gap */
+        get: operations["tilbakevendende_gap_api_gap_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -445,6 +462,14 @@ export interface components {
             sitat: components["schemas"]["Sitat"];
             /** Rad */
             rad: string;
+        };
+        /**
+         * GapSvar
+         * @description `GET /api/gap`: tilbakevendende gap, størst først. Regnes ut ved lesing, lagres aldri.
+         */
+        GapSvar: {
+            /** Gap */
+            gap: components["schemas"]["TilbakevendendeGapUt"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -678,6 +703,24 @@ export interface components {
             cv: string;
             /** Annonse */
             annonse: string;
+        };
+        /**
+         * TilbakevendendeGapUt
+         * @description Et nøkkelord som er Ikke funnet i `antall` av kontoens `av` lagrede analyser på
+         *     `sprak` («SQL: Ikke funnet i 3 av 5 analyser»). `tekst` er formen fra den nyeste av dem.
+         */
+        TilbakevendendeGapUt: {
+            /** Tekst */
+            tekst: string;
+            /**
+             * Sprak
+             * @enum {string}
+             */
+            sprak: "nb" | "en";
+            /** Antall */
+            antall: number;
+            /** Av */
+            av: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -1470,6 +1513,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+        };
+    };
+    tilbakevendende_gap_api_gap_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GapSvar"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
                 };
             };
             /** @description Internal Server Error */

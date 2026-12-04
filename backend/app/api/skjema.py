@@ -366,3 +366,24 @@ class LagretCvUt(BaseModel):
     sprak: Sprak
     opprettet: str
     cv: str
+
+
+# --- Tilbakevendende gap (FR-21) ---------------------------------------------------------------
+
+
+class TilbakevendendeGapUt(BaseModel):
+    """Et nøkkelord som er Ikke funnet i `antall` av kontoens `av` lagrede analyser på
+    `sprak` («SQL: Ikke funnet i 3 av 5 analyser»). `tekst` er formen fra den nyeste av dem."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    tekst: str
+    sprak: Sprak
+    antall: int
+    av: int
+
+
+class GapSvar(BaseModel):
+    """`GET /api/gap`: tilbakevendende gap, størst først. Regnes ut ved lesing, lagres aldri."""
+
+    gap: list[TilbakevendendeGapUt]

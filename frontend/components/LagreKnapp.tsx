@@ -80,12 +80,21 @@ export function LagreKnapp({
 
   const resultat = tilstand.resultat;
 
+  const fokusTilbake = useRef(false);
+
   const lukk = useCallback(() => {
     setApen(false);
     setFeil(null);
-    // Fokus tilbake til utløseren (EXPERIENCE.md, Fokus).
-    requestAnimationFrame(() => knapp.current?.focus());
+    fokusTilbake.current = true;
   }, []);
+
+  // Fokus tilbake til utløseren (EXPERIENCE.md, Fokus) først når dialogen er fjernet:
+  // mens den modale dialogen finnes, er knappen bak den inert og kan ikke få fokus.
+  useEffect(() => {
+    if (apen || !fokusTilbake.current) return;
+    fokusTilbake.current = false;
+    knapp.current?.focus();
+  }, [apen]);
 
   if (!resultat) return null;
 

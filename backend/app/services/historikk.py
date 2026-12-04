@@ -23,11 +23,15 @@ Lesing (FR-20, story 4.4): `analyser` gir historikken nyeste først, `analyse` g
 øyeblikksbildet slik det ble lagret (aldri regnet på nytt), og `cver`/`cv` gir kontoens
 lagrede CV-er. En id som ikke finnes for kontoen gir `IKKE_FUNNET`, også når den finnes
 for en annen konto.
+
+Tilbakevendende gap (FR-21, story 4.5): `tilbakevendende_gap` regnes ut ved lesing fra de
+lagrede øyeblikksbildene og lagres aldri. Se funksjonen for reglene.
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import unicodedata
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import asdict, dataclass
@@ -35,10 +39,14 @@ from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from app.core.feilkoder import AppFeil, Feilkode
+from app.core.klassifisering import ENDELSER, Klassifisering, har_ord, samme_nokkelord
 from app.core.sitatkontroll import sitat_i_cv
 from app.services.analyse import AnalyseService
 
 MAKS_NAVN = 120
+
+# Under appens logger (`seksti_sju`). Bare id-er logges (AD-17).
+_logg = logging.getLogger("seksti_sju.historikk")
 
 
 @dataclass(frozen=True)
@@ -104,6 +112,16 @@ class LagretCvMedTekst:
     cv: str
 
 
+@dataclass(frozen=True)
+class TilbakevendendeGap:
+    """Et nøkkelord som er Ikke funnet i `antall` av kontoens `av` analyser på `sprak`."""
+
+    tekst: str
+    sprak: str
+    antall: int
+    av: int
+
+
 class _AnalyseListeRad(Protocol):
     @property
     def id(self) -> str: ...
@@ -126,6 +144,15 @@ class _AnalyseRad(_AnalyseListeRad, Protocol):
     def trinn2(self) -> str | None: ...
 
 
+class _AnalyseResultatRad(Protocol):
+    @property
+    def id(self) -> str: ...
+    @property
+    def sprak(self) -> str: ...
+    @property
+    def resultat(self) -> str: ...
+
+
 class _CvListeRad(Protocol):
     @property
     def id(self) -> str: ...
@@ -146,6 +173,8 @@ class HistorikkLager(Protocol):
     def list_analyser(self, *, konto_id: str) -> Sequence[_AnalyseListeRad]: ...
 
     def hent_analyse(self, *, konto_id: str, analyse_id: str) -> _AnalyseRad | None: ...
+
+    def list_analyseresultater(self, *, konto_id: str) -> Sequence[_AnalyseResultatRad]: ...
 
     def list_lagrede_cver(self, *, konto_id: str) -> Sequence[_CvListeRad]: ...
 
@@ -222,6 +251,107 @@ def _sjekk_trinn2(trinn2: dict[str, Any], cv: str, sprak: str, antall_nokkelord:
     )
     if not gyldig:
         raise AppFeil(Feilkode.SITATKONTROLL_FEILET)
+
+
+def _ikke_funnet(resultat: str) -> list[str] | None:
+    """Teksten til hvert nøkkelord som er Ikke funnet i et lagret `AnalyseResultat`, i
+    rekkefølgen fra analysen, eller `None` når øyeblikksbildet ikke kan leses. Et enkelt
+    nøkkelord uten tekst hoppes over; resten av analysen brukes."""
+    try:
+        data = json.loads(resultat)
+    except ValueError:
+        return None
+    nokkelord = data.get("nokkelord") if isinstance(data, dict) else None
+    if not isinstance(nokkelord, list):
+        return None
+    return [
+        n["tekst"]
+        for n in nokkelord
+        if isinstance(n, dict)
+        and isinstance(n.get("tekst"), str)
+        and n.get("klassifisering") == Klassifisering.IKKE_FUNNET
+    ]
+
+
+@dataclass
+class _Gruppe:
+    """En gruppe av samme nøkkelord. `tekst` er formen fra den nyeste analysen."""
+
+    tekst: str
+    former: list[str]
+    analyser: set[str]
+
+
+def _samme_gap(a: str, b: str, sprak: str) -> bool:
+    """`samme_nokkelord` uten synonymer. Et nøkkelord uten ord (bare tegn, f.eks. «---») er
+    aldri samme nøkkelord etter den regelen, så to slike sammenlignes i stedet på teksten uten
+    hensyn til store og små bokstaver."""
+    if not har_ord(a) and not har_ord(b):
+        return a.strip().casefold() == b.strip().casefold()
+    return samme_nokkelord(a, b, sprak, med_synonymer=False)
+
+
+def _legg_til(grupper: list[_Gruppe], tekst: str, sprak: str, analyse_id: str) -> None:
+    """Legger nøkkelordet i gruppene for ett språk. `samme_nokkelord` er ikke transitiv
+    («budsjetter» og «budsjettet» er begge samme som «budsjett», men ikke som hverandre), så
+    et nøkkelord som er samme som former i flere grupper, slår dem sammen. Gruppene står i
+    rekkefølgen de ble laget (nyeste analyse først), så den første beholder teksten."""
+    treff = [
+        g
+        for g in grupper
+        if any(_samme_gap(tekst, f, sprak) for f in g.former)
+    ]
+    if not treff:
+        grupper.append(_Gruppe(tekst=tekst, former=[tekst], analyser={analyse_id}))
+        return
+    forste, *resten = treff
+    for g in resten:
+        forste.former.extend(f for f in g.former if f not in forste.former)
+        forste.analyser |= g.analyser
+        grupper.remove(g)
+    forste.analyser.add(analyse_id)
+    if tekst not in forste.former:
+        forste.former.append(tekst)
+
+
+def finn_tilbakevendende_gap(rader: Sequence[_AnalyseResultatRad]) -> list[TilbakevendendeGap]:
+    """Tilbakevendende gap fra lagrede øyeblikksbilder, **nyeste først** (FR-21, AD-5).
+
+    - Per analyse hentes nøkkelordene som er Ikke funnet. Et nøkkelord telles én gang per
+      analyse, også om analysen har flere former av det.
+    - Nøkkelord sammenlignes bare innenfor samme `sprak`, med
+      `samme_nokkelord(a, b, sprak, med_synonymer=False)`: «SQL» og «sql» er samme gap,
+      synonymer er det ikke. Et nøkkelord havner i gruppen der det er samme nøkkelord som en
+      av formene; treffer det flere grupper, slås de sammen (se `_legg_til`).
+    - Bare grupper som finnes i minst to analyser, tas med. `tekst` er formen fra den nyeste
+      analysen i gruppen, `av` er antall analyser på det språket.
+    - Sortert etter `antall` (størst først), så tekst (uten hensyn til store og små
+      bokstaver), så språk.
+
+    En rad med et språk som ikke støttes, eller et øyeblikksbilde som ikke kan leses, hoppes
+    over, telles ikke i `av` og logges bare med id-en (AD-17)."""
+    grupper: dict[str, list[_Gruppe]] = {}
+    av: dict[str, int] = {}
+    for rad in rader:
+        sprak = rad.sprak
+        if sprak not in ENDELSER:
+            _logg.warning("analyse=%s har et språk som ikke støttes og telles ikke", rad.id)
+            continue
+        tekster = _ikke_funnet(rad.resultat)
+        if tekster is None:
+            _logg.warning("analyse=%s har et øyeblikksbilde som ikke kan leses og telles ikke", rad.id)
+            continue
+        av[sprak] = av.get(sprak, 0) + 1
+        sprakgrupper = grupper.setdefault(sprak, [])
+        for tekst in tekster:
+            _legg_til(sprakgrupper, tekst, sprak, rad.id)
+    gap = [
+        TilbakevendendeGap(tekst=g.tekst, sprak=sprak, antall=len(g.analyser), av=av[sprak])
+        for sprak, sprakgrupper in grupper.items()
+        for g in sprakgrupper
+        if len(g.analyser) >= 2
+    ]
+    return sorted(gap, key=lambda g: (-g.antall, g.tekst.casefold(), g.tekst, g.sprak))
 
 
 def _kompakt_json(verdi: object) -> str:
@@ -369,6 +499,11 @@ class HistorikkService:
             trinn2=trinn2,
             lagret_cv_id=rad.lagret_cv_id,
         )
+
+    def tilbakevendende_gap(self, *, konto_id: str) -> list[TilbakevendendeGap]:
+        """Nøkkelord som er Ikke funnet i minst to av kontoens lagrede analyser
+        (`GET /api/gap`, FR-21). Regnes ut ved hver lesing og lagres aldri."""
+        return finn_tilbakevendende_gap(self._lager.list_analyseresultater(konto_id=konto_id))
 
     def cver(self, *, konto_id: str) -> list[LagretCvOversikt]:
         """Kontoens lagrede CV-er uten tekst, nyeste først (`GET /api/cver`)."""

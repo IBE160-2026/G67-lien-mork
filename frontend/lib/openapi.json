@@ -878,6 +878,44 @@
           }
         }
       }
+    },
+    "/api/gap": {
+      "get": {
+        "summary": "Tilbakevendende Gap",
+        "operationId": "tilbakevendende_gap_api_gap_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GapSvar"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1495,6 +1533,23 @@
         ],
         "title": "ForslagUt"
       },
+      "GapSvar": {
+        "properties": {
+          "gap": {
+            "items": {
+              "$ref": "#/components/schemas/TilbakevendendeGapUt"
+            },
+            "type": "array",
+            "title": "Gap"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gap"
+        ],
+        "title": "GapSvar",
+        "description": "`GET /api/gap`: tilbakevendende gap, størst først. Regnes ut ved lesing, lagres aldri."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2021,6 +2076,39 @@
         ],
         "title": "TestparSvar",
         "description": "Et testpar for demoskjermen. Fasiten er aldri med (AD-8)."
+      },
+      "TilbakevendendeGapUt": {
+        "properties": {
+          "tekst": {
+            "type": "string",
+            "title": "Tekst"
+          },
+          "sprak": {
+            "type": "string",
+            "enum": [
+              "nb",
+              "en"
+            ],
+            "title": "Sprak"
+          },
+          "antall": {
+            "type": "integer",
+            "title": "Antall"
+          },
+          "av": {
+            "type": "integer",
+            "title": "Av"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tekst",
+          "sprak",
+          "antall",
+          "av"
+        ],
+        "title": "TilbakevendendeGapUt",
+        "description": "Et nøkkelord som er Ikke funnet i `antall` av kontoens `av` lagrede analyser på\n`sprak` («SQL: Ikke funnet i 3 av 5 analyser»). `tekst` er formen fra den nyeste av dem."
       },
       "ValidationError": {
         "properties": {

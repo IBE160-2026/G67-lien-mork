@@ -20,6 +20,7 @@ from app.adapters.lagring.kryptering import Kryptering
 from app.adapters.lagring.repo import (
     AnalyseListeRad,
     AnalyseRad,
+    AnalyseResultatRad,
     KontoRad,
     LagretCvListeRad,
     LagretCvRad,
@@ -31,6 +32,7 @@ __all__ = [
     "DatabaseUtilgjengelig",
     "AnalyseListeRad",
     "AnalyseRad",
+    "AnalyseResultatRad",
     "KontoRad",
     "LagretCvListeRad",
     "LagretCvRad",

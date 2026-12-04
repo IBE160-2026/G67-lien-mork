@@ -99,6 +99,17 @@ class AnalyseListeRad:
 
 
 @dataclass(frozen=True)
+class AnalyseResultatRad:
+    """Øyeblikksbildet til en lagret analyse for tilbakevendende gap (FR-21): bare
+    analyseresultatet er dekryptert (JSON-tekst)."""
+
+    id: str
+    sprak: str
+    opprettet: str
+    resultat: str
+
+
+@dataclass(frozen=True)
 class LagretCvListeRad:
     """En lagret CV i listen, uten tekst."""
 
@@ -375,6 +386,30 @@ class Lagring:
                     )
                 )
             return liste
+
+    def list_analyseresultater(self, *, konto_id: str) -> list[AnalyseResultatRad]:
+        """Analyseresultatet til hver av kontoens lagrede analyser, nyeste først (`opprettet`).
+
+        Bare kolonnene som trengs hentes, og bare resultatet dekrypteres (ikke CV, annonse,
+        navn eller trinn 2-tekst). En rad som ikke kan dekrypteres, hoppes over og logges bare
+        med id-en (AD-17)."""
+        with self._okt() as okt:
+            rader = okt.execute(
+                select(Analyse.id, Analyse.sprak, Analyse.opprettet, Analyse.resultat_kryptert)
+                .where(Analyse.konto_id == konto_id)
+                .order_by(Analyse.opprettet.desc(), Analyse.id)
+            ).all()
+        liste: list[AnalyseResultatRad] = []
+        for analyse_id, sprak, opprettet, resultat_kryptert in rader:
+            try:
+                resultat = self.kryptering.dekrypter(resultat_kryptert)
+            except (InvalidToken, ValueError):
+                _logg.warning("analyse=%s kunne ikke dekrypteres og telles ikke", analyse_id)
+                continue
+            liste.append(
+                AnalyseResultatRad(id=analyse_id, sprak=sprak, opprettet=opprettet, resultat=resultat)
+            )
+        return liste
 
     def list_lagrede_cver(self, *, konto_id: str) -> list[LagretCvListeRad]:
         """Kontoens lagrede CV-er, nyeste først, uten tekst (ingenting dekrypteres)."""

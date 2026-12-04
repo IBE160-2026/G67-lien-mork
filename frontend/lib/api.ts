@@ -367,3 +367,28 @@ export function hentLagretAnalyse(id: string, signal?: AbortSignal): Promise<Api
 export function hentLagretCv(id: string, signal?: AbortSignal): Promise<ApiSvar<LagretCvUt>> {
   return kall(`/api/cver/${encodeURIComponent(id)}`, { signal }, erLagretCv);
 }
+
+export type GapSvar = components["schemas"]["GapSvar"];
+export type TilbakevendendeGapUt = components["schemas"]["TilbakevendendeGapUt"];
+
+function erTilbakevendendeGap(rad: unknown): rad is TilbakevendendeGapUt {
+  return (
+    erObjekt(rad) &&
+    typeof rad.tekst === "string" &&
+    erSprak(rad.sprak) &&
+    Number.isInteger(rad.antall) &&
+    Number.isInteger(rad.av)
+  );
+}
+
+function erGapSvar(kropp: unknown): kropp is GapSvar {
+  return erObjekt(kropp) && Array.isArray(kropp.gap) && kropp.gap.every(erTilbakevendendeGap);
+}
+
+/**
+ * `GET /api/gap` (FR-21): nøkkelord som er Ikke funnet i minst to av kontoens lagrede
+ * analyser, størst først. Tjeneren regner ut og sorterer; frontend viser bare.
+ */
+export function hentGap(signal?: AbortSignal): Promise<ApiSvar<GapSvar>> {
+  return kall("/api/gap", { signal }, erGapSvar);
+}
