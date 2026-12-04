@@ -1,4 +1,5 @@
-"""Lagrede CV-er (FR-20, AD-19): `GET /api/cver` og `GET /api/cver/{id}`.
+"""Lagrede CV-er (FR-20, FR-23, AD-19): `GET /api/cver`, `GET /api/cver/{id}` og
+`DELETE /api/cver/{id}` (sletter også analysene som bruker CV-en).
 
 Begge krever innlogging (`hent_konto_id`, ellers `IKKE_INNLOGGET`). Listen har ingen tekst;
 enkelt-CV-en har teksten, som klienten bruker når studenten analyserer en lagret CV mot en ny
@@ -8,7 +9,7 @@ annonse. Trinn 1 og 2 tar aldri imot `lagret_cv_id`. En CV som ikke tilhører ko
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response, status
 
 from app.api.avhengigheter import hent_historikk_service, hent_konto_id
 from app.api.skjema import FeilSvar, LagretCvOversiktUt, LagretCvUt
@@ -35,3 +36,19 @@ def hent_cv(
     service: Annotated[HistorikkService, Depends(hent_historikk_service)],
 ) -> LagretCvUt:
     return LagretCvUt.model_validate(service.cv(konto_id=konto_id, lagret_cv_id=lagret_cv_id))
+
+
+@router.delete(
+    "/cver/{lagret_cv_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    responses=_FEIL,
+)
+def slett_cv(
+    lagret_cv_id: str,
+    konto_id: Annotated[str, Depends(hent_konto_id)],
+    service: Annotated[HistorikkService, Depends(hent_historikk_service)],
+) -> Response:
+    """Sletter den lagrede CV-en og analysene som bruker den (FR-23)."""
+    service.slett_cv(konto_id=konto_id, lagret_cv_id=lagret_cv_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

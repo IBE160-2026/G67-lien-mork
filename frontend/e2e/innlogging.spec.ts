@@ -268,8 +268,8 @@ test.describe("390 px", () => {
     await expect(page.locator("#innhold h1 + p").first()).toHaveText(tittel!);
     await sammeSide(page);
 
-    // Innlogget: fanelinjen har «Analyse» og «Historikk» (Mine data kommer i story 4.6).
-    await expect(fanelinje.getByRole("listitem")).toHaveText(["Analyse", "Historikk"]);
+    // Innlogget: fanelinjen har «Analyse», «Historikk» og «Mine data».
+    await expect(fanelinje.getByRole("listitem")).toHaveText(["Analyse", "Historikk", "Mine data"]);
     await expect(fanelinje.getByRole("link", { name: "Analyse" })).toHaveAttribute("aria-current", "page");
 
     // Utlogging beholder også økten: tilbake til Resultat uten ny analyse.

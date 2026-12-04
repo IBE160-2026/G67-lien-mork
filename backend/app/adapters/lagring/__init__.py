@@ -24,7 +24,9 @@ from app.adapters.lagring.repo import (
     KontoRad,
     LagretCvListeRad,
     LagretCvRad,
+    LagretCvUtdragRad,
     Lagring,
+    MineDataRad,
 )
 
 __all__ = [
@@ -36,6 +38,8 @@ __all__ = [
     "KontoRad",
     "LagretCvListeRad",
     "LagretCvRad",
+    "LagretCvUtdragRad",
+    "MineDataRad",
     "Kryptering",
     "Lagring",
     "apne_lagring",

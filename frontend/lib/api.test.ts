@@ -5,6 +5,7 @@ import {
   hentGap,
   hentLagretAnalyse,
   hentLagretCv,
+  hentMineData,
   hentTestpar,
   lagreAnalyse,
   lagreForesporsel,
@@ -13,6 +14,9 @@ import {
   postForbedre,
   postPdf,
   sjekkPdf,
+  slettAnalyse,
+  slettCv,
+  slettKonto,
   type AnalyseResultat,
   type ForbedreSvar,
 } from "./api";
@@ -360,5 +364,63 @@ describe("hentGap (FR-21)", () => {
     const feil = [{ kode: "IKKE_INNLOGGET", felt: null, detaljer: null }];
     vi.stubGlobal("fetch", vi.fn(async () => json({ feil }, 401)));
     expect(await hentGap()).toEqual({ ok: false, feil });
+  });
+});
+
+describe("Mine data (FR-22, FR-23)", () => {
+  const MINE_DATA = {
+    konto: { epost: "a@eksempel.no", samtykke_tid: "2026-12-03T12:00:00+00:00", opprettet: "2026-12-03T12:00:00+00:00" },
+    cver: [{ id: "cv-1", sprak: "nb", opprettet: "2026-12-03T12:00:00+00:00", utdrag: "Ingrid Hansen" }],
+    analyser: [
+      { id: "a-1", navn: "Trainee", score: 58, sprak: "nb", opprettet: "2026-12-03T12:00:00+00:00", lagret_cv_id: "cv-1" },
+    ],
+  };
+
+  it("henter Mine data med GET fra relativ sti", async () => {
+    const fetch = vi.fn(async () => json(MINE_DATA));
+    vi.stubGlobal("fetch", fetch);
+    expect(await hentMineData()).toEqual({ ok: true, data: MINE_DATA });
+    const [sti, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(sti).toBe("/api/mine-data");
+    expect(init.method).toBeUndefined();
+  });
+
+  it("gjør svar utenfor kontrakten til INTERN_FEIL", async () => {
+    for (const kropp of [
+      {},
+      { ...MINE_DATA, konto: { epost: "a" } },
+      { ...MINE_DATA, cver: [{ id: "cv-1", sprak: "nb", opprettet: "x" }] },
+      { ...MINE_DATA, analyser: [{ ...MINE_DATA.analyser[0], score: "58" }] },
+    ]) {
+      vi.stubGlobal("fetch", vi.fn(async () => json(kropp)));
+      expect(await hentMineData()).toEqual({ ok: false, feil: INTERN });
+    }
+  });
+
+  it("behandler 204 uten kropp som ok ved sletting, med DELETE og riktig sti", async () => {
+    const fetch = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetch);
+    expect(await slettAnalyse("a/1")).toEqual({ ok: true, data: null });
+    expect(await slettCv("cv-1")).toEqual({ ok: true, data: null });
+    expect(await slettKonto()).toEqual({ ok: true, data: null });
+    const kall = fetch.mock.calls as unknown as [string, RequestInit][];
+    expect(kall.map(([sti]) => sti)).toEqual(["/api/analyser/a%2F1", "/api/cver/cv-1", "/api/konto"]);
+    expect(kall.every(([, init]) => init.method === "DELETE")).toBe(true);
+  });
+
+  it("gir IKKE_FUNNET og IKKE_INNLOGGET videre", async () => {
+    const ikkeFunnet = [{ kode: "IKKE_FUNNET", felt: null, detaljer: null }];
+    vi.stubGlobal("fetch", vi.fn(async () => json({ feil: ikkeFunnet }, 404)));
+    expect(await slettAnalyse("x")).toEqual({ ok: false, feil: ikkeFunnet });
+    expect(await slettCv("x")).toEqual({ ok: false, feil: ikkeFunnet });
+    const ikkeInnlogget = [{ kode: "IKKE_INNLOGGET", felt: null, detaljer: null }];
+    vi.stubGlobal("fetch", vi.fn(async () => json({ feil: ikkeInnlogget }, 401)));
+    expect(await slettKonto()).toEqual({ ok: false, feil: ikkeInnlogget });
+    expect(await hentMineData()).toEqual({ ok: false, feil: ikkeInnlogget });
+  });
+
+  it("gjør et 200-svar med kropp på sletting til INTERN_FEIL", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ ok: true })));
+    expect(await slettKonto()).toEqual({ ok: false, feil: INTERN });
   });
 });

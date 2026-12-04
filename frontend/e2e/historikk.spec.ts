@@ -177,11 +177,11 @@ test("i normal modus fylles CV-feltet med den lagrede CV-en, og trinn 1 får bar
 test.describe("390 px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("fanelinjen viser Analyse og Historikk innlogget", async ({ page }) => {
+  test("fanelinjen viser Analyse, Historikk og Mine data innlogget", async ({ page }) => {
     await innlogget(page);
     await page.goto("/");
     const fanelinje = page.getByRole("navigation", { name: "Fanelinje" });
-    await expect(fanelinje.getByRole("listitem")).toHaveText(["Analyse", "Historikk"]);
+    await expect(fanelinje.getByRole("listitem")).toHaveText(["Analyse", "Historikk", "Mine data"]);
     await fanelinje.getByRole("link", { name: "Historikk" }).click();
     await expect(page).toHaveURL(/\/historikk$/);
     await expect(fanelinje.getByRole("link", { name: "Historikk" })).toHaveAttribute("aria-current", "page");
@@ -223,6 +223,8 @@ test("lagret etter «Skriv om»: «Åpne» viser teksten på Forbedre, og «Lagr
 
   await page.getByRole("link", { name: "Forbedre CV og brev" }).click();
   await expect(page.getByRole("heading", { name: "Omskrevne tekster" })).toBeVisible();
+  // Knappen viser «Laster …» til kontoen er lastet; vent, så teksten sammenlignes i ro.
+  await expect(page.getByRole("button", { name: "Lag forslag" })).toBeVisible();
   // Samme tekst; bare merknaden om at svaret er fra Skriv om (velgeren står på Foreslå) er ny.
   const vist = (await page.locator("main").textContent())!.replace(
     "Dette er svaret for Skriv om. Trykk «Lag forslag» for å lage det andre.",

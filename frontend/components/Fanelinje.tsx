@@ -5,10 +5,17 @@ import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useKonto } from "@/lib/KontoKontekst";
 import { loggInnSti, naavaerendeSti, vanligKlikk } from "@/lib/konto";
-import { FORBEDRE_STI, HISTORIKK_STI, LOGG_INN_STI, REGISTRER_STI, SCOREREGEL_STI } from "@/lib/stier";
+import {
+  FORBEDRE_STI,
+  HISTORIKK_STI,
+  LOGG_INN_STI,
+  MINE_DATA_STI,
+  REGISTRER_STI,
+  SCOREREGEL_STI,
+} from "@/lib/stier";
 
 /** Ikonene fra mockupen key-mobil-navigasjon (24 × 24, strek i tekstfargen). */
-const IKON: Record<"analyse" | "logg-inn" | "historikk", ReactNode> = {
+const IKON: Record<"analyse" | "logg-inn" | "historikk" | "mine-data", ReactNode> = {
   analyse: (
     <>
       <circle cx="11" cy="11" r="7" />
@@ -20,6 +27,12 @@ const IKON: Record<"analyse" | "logg-inn" | "historikk", ReactNode> = {
     <>
       <circle cx="12" cy="12" r="9" />
       <path d="M12 7v5l3 2" />
+    </>
+  ),
+  "mine-data": (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0116 0" />
     </>
   ),
 };
@@ -49,10 +62,11 @@ const FANER_UTLOGGET: readonly Fane[] = [
   { href: LOGG_INN_STI, etikett: "Logg inn", ikon: "logg-inn", aktivPa: [LOGG_INN_STI, REGISTRER_STI] },
 ];
 
-/** Innlogget: «Analyse» og «Historikk». «Mine data» kommer i story 4.6. */
+/** Innlogget: «Analyse», «Historikk» og «Mine data». */
 const FANER_INNLOGGET: readonly Fane[] = [
   ANALYSE,
   { href: HISTORIKK_STI, etikett: "Historikk", ikon: "historikk", aktivPa: [HISTORIKK_STI] },
+  { href: MINE_DATA_STI, etikett: "Mine data", ikon: "mine-data", aktivPa: [MINE_DATA_STI] },
 ];
 
 /** Før vi vet hvem som er innlogget: bare «Analyse», så ingen fane blinker. */

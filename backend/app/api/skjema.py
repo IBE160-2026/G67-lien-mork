@@ -387,3 +387,38 @@ class GapSvar(BaseModel):
     """`GET /api/gap`: tilbakevendende gap, størst først. Regnes ut ved lesing, lagres aldri."""
 
     gap: list[TilbakevendendeGapUt]
+
+
+# --- Mine data (FR-22) ---------------------------------------------------------------------------
+
+
+class MineDataKontoUt(BaseModel):
+    """Det som er lagret om selve kontoen. Tidspunktene er ISO 8601 i UTC."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    epost: str
+    samtykke_tid: str
+    opprettet: str
+
+
+class MineDataCvUt(BaseModel):
+    """En lagret CV i Mine data: `utdrag` er de første 80 tegnene av teksten."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    sprak: Sprak
+    opprettet: str
+    utdrag: str
+
+
+class MineDataUt(BaseModel):
+    """`GET /api/mine-data`: alt som er lagret om kontoen, nyeste først. Antallet CV-er og
+    analyser er det samme som antallet rader i databasen."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    konto: MineDataKontoUt
+    cver: list[MineDataCvUt]
+    analyser: list[AnalyseOversiktUt]

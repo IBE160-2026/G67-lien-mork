@@ -4,6 +4,8 @@
 - `POST /api/konto/logg-inn`: setter økt-cookien (JWT, httpOnly, `SameSite=Strict`).
 - `POST /api/konto/logg-ut`: sletter cookien.
 - `GET /api/konto/meg`: hvem som er innlogget, eller `IKKE_INNLOGGET`.
+- `DELETE /api/konto`: sletter kontoen og alt innhold (FR-23) og sletter cookien som
+  utlogging gjør. Et gammelt token gir deretter `IKKE_INNLOGGET`.
 
 Rutene leser aldri cookien selv; det gjør bare `hent_konto_id` i `api/avhengigheter.py`.
 Cookien har ikke `Secure`-flagget, siden appen bare kjører lokalt på http://localhost
@@ -74,6 +76,22 @@ def logg_inn(
 )
 def logg_ut() -> Response:
     # Virker også uten gyldig økt, så en utløpt cookie alltid kan fjernes.
+    svar = Response(status_code=status.HTTP_204_NO_CONTENT)
+    svar.delete_cookie(OKT_COOKIE, **_cookie_valg())
+    return svar
+
+
+@router.delete(
+    "/konto",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    responses=_feil(401, 500),
+)
+def slett_konto(
+    konto_id: Annotated[str, Depends(hent_konto_id)],
+    service: Annotated[KontoService, Depends(hent_konto_service)],
+) -> Response:
+    service.slett_konto(konto_id)
     svar = Response(status_code=status.HTTP_204_NO_CONTENT)
     svar.delete_cookie(OKT_COOKIE, **_cookie_valg())
     return svar

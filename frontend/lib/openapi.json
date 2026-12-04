@@ -345,6 +345,35 @@
             }
           }
         }
+      },
+      "delete": {
+        "summary": "Slett Konto",
+        "operationId": "slett_konto_api_konto_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/konto/logg-inn": {
@@ -766,6 +795,67 @@
             }
           }
         }
+      },
+      "delete": {
+        "summary": "Slett Analyse",
+        "description": "Sletter analysen for godt (FR-23); `IKKE_FUNNET` når den ikke tilhører kontoen.",
+        "operationId": "slett_analyse_api_analyser__analyse_id__delete",
+        "parameters": [
+          {
+            "name": "analyse_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Analyse Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/cver": {
@@ -877,6 +967,67 @@
             }
           }
         }
+      },
+      "delete": {
+        "summary": "Slett Cv",
+        "description": "Sletter den lagrede CV-en og analysene som bruker den (FR-23).",
+        "operationId": "slett_cv_api_cver__lagret_cv_id__delete",
+        "parameters": [
+          {
+            "name": "lagret_cv_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Lagret Cv Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/gap": {
@@ -890,6 +1041,44 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GapSvar"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mine-data": {
+      "get": {
+        "summary": "Mine Data",
+        "operationId": "mine_data_api_mine_data_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MineDataUt"
                 }
               }
             }
@@ -1845,6 +2034,92 @@
         ],
         "title": "LagretCvUt",
         "description": "`GET /api/cver/{id}`: den lagrede CV-en med tekst. Teksten brukes aldri som\n`lagret_cv_id` i trinn 1 eller 2; klienten poster den som vanlig tekst (AD-19)."
+      },
+      "MineDataCvUt": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "sprak": {
+            "type": "string",
+            "enum": [
+              "nb",
+              "en"
+            ],
+            "title": "Sprak"
+          },
+          "opprettet": {
+            "type": "string",
+            "title": "Opprettet"
+          },
+          "utdrag": {
+            "type": "string",
+            "title": "Utdrag"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "sprak",
+          "opprettet",
+          "utdrag"
+        ],
+        "title": "MineDataCvUt",
+        "description": "En lagret CV i Mine data: `utdrag` er de første 80 tegnene av teksten."
+      },
+      "MineDataKontoUt": {
+        "properties": {
+          "epost": {
+            "type": "string",
+            "title": "Epost"
+          },
+          "samtykke_tid": {
+            "type": "string",
+            "title": "Samtykke Tid"
+          },
+          "opprettet": {
+            "type": "string",
+            "title": "Opprettet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "epost",
+          "samtykke_tid",
+          "opprettet"
+        ],
+        "title": "MineDataKontoUt",
+        "description": "Det som er lagret om selve kontoen. Tidspunktene er ISO 8601 i UTC."
+      },
+      "MineDataUt": {
+        "properties": {
+          "konto": {
+            "$ref": "#/components/schemas/MineDataKontoUt"
+          },
+          "cver": {
+            "items": {
+              "$ref": "#/components/schemas/MineDataCvUt"
+            },
+            "type": "array",
+            "title": "Cver"
+          },
+          "analyser": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyseOversiktUt"
+            },
+            "type": "array",
+            "title": "Analyser"
+          }
+        },
+        "type": "object",
+        "required": [
+          "konto",
+          "cver",
+          "analyser"
+        ],
+        "title": "MineDataUt",
+        "description": "`GET /api/mine-data`: alt som er lagret om kontoen, nyeste først. Antallet CV-er og\nanalyser er det samme som antallet rader i databasen."
       },
       "NokkelordResultat": {
         "properties": {

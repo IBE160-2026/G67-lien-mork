@@ -118,6 +118,29 @@ class LagretCvListeRad:
     opprettet: str
 
 
+@dataclass(frozen=True)
+class LagretCvUtdragRad:
+    """En lagret CV i Mine data: de første `UTDRAG_TEGN` tegnene av teksten, dekryptert."""
+
+    id: str
+    sprak: str
+    opprettet: str
+    utdrag: str
+
+
+@dataclass(frozen=True)
+class MineDataRad:
+    """Alt som er lagret om en konto (FR-22). `konto` er `None` når kontoen ikke finnes."""
+
+    konto: KontoRad | None
+    cver: list[LagretCvUtdragRad]
+    analyser: list[AnalyseListeRad]
+
+
+# Lengden på CV-utdraget i Mine data.
+UTDRAG_TEGN = 80
+
+
 class AnalyseInnhold(Protocol):
     """Det som lagres for én analyse (`services.historikk.AnalyseInnhold`). Alt unntatt
     `sprak` krypteres; `cv` lagres i `LAGRET_CV`."""
@@ -454,3 +477,75 @@ class Lagring:
                 )
                 or 0
             )
+
+    # --- Mine data og sletting (FR-22, FR-23, AD-12) ------------------------------------
+
+    def list_lagrede_cver_med_utdrag(self, *, konto_id: str) -> list[LagretCvUtdragRad]:
+        """Kontoens lagrede CV-er, nyeste først, med de første `UTDRAG_TEGN` tegnene av
+        teksten. En CV som ikke kan dekrypteres, vises med tomt utdrag (så den fortsatt kan
+        slettes) og logges bare med id-en (AD-17)."""
+        with self._okt() as okt:
+            rader = okt.scalars(
+                select(LagretCv)
+                .where(LagretCv.konto_id == konto_id)
+                .order_by(LagretCv.opprettet.desc(), LagretCv.id)
+            ).all()
+        liste: list[LagretCvUtdragRad] = []
+        for r in rader:
+            try:
+                utdrag = self.kryptering.dekrypter(r.cv_kryptert)[:UTDRAG_TEGN]
+            except (InvalidToken, ValueError):
+                _logg.warning("lagret_cv=%s kunne ikke dekrypteres og vises uten utdrag", r.id)
+                utdrag = ""
+            liste.append(
+                LagretCvUtdragRad(id=r.id, sprak=r.sprak, opprettet=r.opprettet, utdrag=utdrag)
+            )
+        return liste
+
+    def mine_data(self, *, konto_id: str) -> MineDataRad:
+        """Kontoraden, kontoens lagrede CV-er (med utdrag) og lagrede analyser (FR-22)."""
+        return MineDataRad(
+            konto=self.finn_konto_med_id(konto_id),
+            cver=self.list_lagrede_cver_med_utdrag(konto_id=konto_id),
+            analyser=self.list_analyser(konto_id=konto_id),
+        )
+
+    def slett_analyse(self, *, konto_id: str, analyse_id: str) -> bool:
+        """Sletter analysen i én transaksjon. `False` når den ikke finnes for kontoen."""
+        with self._okt.begin() as okt:
+            svar = okt.execute(
+                delete(Analyse).where(Analyse.id == analyse_id, Analyse.konto_id == konto_id)
+            )
+            return svar.rowcount > 0
+
+    def slett_lagret_cv(self, *, konto_id: str, lagret_cv_id: str) -> bool:
+        """Sletter den lagrede CV-en og analysene som bruker den, i én transaksjon (analysene
+        først, siden de peker på CV-en). `False` når CV-en ikke finnes for kontoen; da slettes
+        ingenting."""
+        with self._okt.begin() as okt:
+            finnes = okt.scalar(
+                select(func.count())
+                .select_from(LagretCv)
+                .where(LagretCv.id == lagret_cv_id, LagretCv.konto_id == konto_id)
+            )
+            if not finnes:
+                return False
+            okt.execute(
+                delete(Analyse).where(
+                    Analyse.lagret_cv_id == lagret_cv_id, Analyse.konto_id == konto_id
+                )
+            )
+            okt.execute(
+                delete(LagretCv).where(LagretCv.id == lagret_cv_id, LagretCv.konto_id == konto_id)
+            )
+            return True
+
+    def slett_konto(self, *, konto_id: str) -> bool:
+        """Sletter alle kontoens analyser, lagrede CV-er og selve kontoen i én transaksjon,
+        eksplisitt per tabell i rekkefølgen fremmednøklene krever (ingen kaskader). `False`
+        når kontoen ikke finnes."""
+        with self._okt.begin() as okt:
+            okt.execute(delete(Analyse).where(Analyse.konto_id == konto_id))
+            okt.execute(delete(LagretCv).where(LagretCv.konto_id == konto_id))
+            svar = okt.execute(delete(Konto).where(Konto.id == konto_id))
+            return svar.rowcount > 0

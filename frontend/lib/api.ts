@@ -392,3 +392,63 @@ function erGapSvar(kropp: unknown): kropp is GapSvar {
 export function hentGap(signal?: AbortSignal): Promise<ApiSvar<GapSvar>> {
   return kall("/api/gap", { signal }, erGapSvar);
 }
+
+export type MineDataUt = components["schemas"]["MineDataUt"];
+export type MineDataCvUt = components["schemas"]["MineDataCvUt"];
+export type MineDataKontoUt = components["schemas"]["MineDataKontoUt"];
+
+function erMineDataCv(rad: unknown): rad is MineDataCvUt {
+  return (
+    erObjekt(rad) &&
+    typeof rad.id === "string" &&
+    erSprak(rad.sprak) &&
+    typeof rad.opprettet === "string" &&
+    typeof rad.utdrag === "string"
+  );
+}
+
+function erMineData(kropp: unknown): kropp is MineDataUt {
+  return (
+    erObjekt(kropp) &&
+    erObjekt(kropp.konto) &&
+    typeof kropp.konto.epost === "string" &&
+    typeof kropp.konto.samtykke_tid === "string" &&
+    typeof kropp.konto.opprettet === "string" &&
+    Array.isArray(kropp.cver) &&
+    kropp.cver.every(erMineDataCv) &&
+    erAnalyseOversiktListe(kropp.analyser)
+  );
+}
+
+/**
+ * `GET /api/mine-data` (FR-22): kontoen, alle lagrede CV-er (med de første 80 tegnene) og
+ * alle lagrede analyser, nyeste først. `IKKE_INNLOGGET` betyr at økten er utløpt.
+ */
+export function hentMineData(signal?: AbortSignal): Promise<ApiSvar<MineDataUt>> {
+  return kall("/api/mine-data", { signal }, erMineData);
+}
+
+/** Et svar på 204 har ingen kropp; `lesJson` gir da `null`. */
+const ingenKropp = (kropp: unknown): kropp is null => kropp === null;
+
+function slett(sti: string, signal?: AbortSignal): Promise<ApiSvar<null>> {
+  return kall(sti, { method: "DELETE", signal }, ingenKropp);
+}
+
+/** `DELETE /api/analyser/{id}` (FR-23): sletter analysen for godt (204 uten kropp). */
+export function slettAnalyse(id: string, signal?: AbortSignal): Promise<ApiSvar<null>> {
+  return slett(`/api/analyser/${encodeURIComponent(id)}`, signal);
+}
+
+/** `DELETE /api/cver/{id}` (FR-23): sletter den lagrede CV-en og analysene som bruker den. */
+export function slettCv(id: string, signal?: AbortSignal): Promise<ApiSvar<null>> {
+  return slett(`/api/cver/${encodeURIComponent(id)}`, signal);
+}
+
+/**
+ * `DELETE /api/konto` (FR-23): sletter kontoen og alt som er lagret. Tjeneren sletter
+ * cookien som ved utlogging; et gammelt token gir deretter `IKKE_INNLOGGET`.
+ */
+export function slettKonto(signal?: AbortSignal): Promise<ApiSvar<null>> {
+  return slett("/api/konto", signal);
+}

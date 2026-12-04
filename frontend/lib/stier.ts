@@ -12,3 +12,6 @@ export const REGISTRER_STI = "/registrer";
 
 /** Historikk (FR-20). Bare for innloggede; nås fra fanen og toppfeltet «Historikk». */
 export const HISTORIKK_STI = "/historikk";
+
+/** Mine data (FR-22, FR-23). Bare for innloggede; nås fra fanen og toppfeltet «Mine data». */
+export const MINE_DATA_STI = "/mine-data";

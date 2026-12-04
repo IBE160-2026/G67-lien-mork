@@ -70,7 +70,7 @@ development_status:
   4-3-lagre-en-analyse: done
   4-4-historikk-og-gjenbruk-av-lagret-cv: done
   4-5-tilbakevendende-gap: done
-  4-6-se-og-slette-lagrede-data: backlog
+  4-6-se-og-slette-lagrede-data: done
   4-7-tilgangskontroll-og-sikkerhetstester: backlog
   4-8-demokonto-med-historikk: backlog
   epic-4-retrospective: optional

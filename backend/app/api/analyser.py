@@ -1,5 +1,5 @@
-"""Lagrede analyser (FR-19, FR-20, AD-19): `GET`/`POST /api/analyser` og
-`GET`/`PUT /api/analyser/{id}`.
+"""Lagrede analyser (FR-19, FR-20, FR-23, AD-19): `GET`/`POST /api/analyser` og
+`GET`/`PUT`/`DELETE /api/analyser/{id}`.
 
 Alle krever innlogging (`hent_konto_id`, ellers `IKKE_INNLOGGET`). Rutene kanoniserer
 tekstene og kaller historikkservicen, som regner analysen på nytt og lagrer tjenerens
@@ -8,7 +8,7 @@ eget resultat kryptert.
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Response, status
 from pydantic import ValidationError
 
 from app.api.avhengigheter import hent_historikk_service, hent_konto_id
@@ -29,6 +29,7 @@ _FEIL: dict[int | str, dict[str, Any]] = {
     kode: {"model": FeilSvar} for kode in (400, 401, 404, 422, 500, 502)
 }
 _LISTEFEIL: dict[int | str, dict[str, Any]] = {kode: {"model": FeilSvar} for kode in (401, 500)}
+_SLETTEFEIL: dict[int | str, dict[str, Any]] = {kode: {"model": FeilSvar} for kode in (401, 404, 500)}
 _LESEFEIL: dict[int | str, dict[str, Any]] = {kode: {"model": FeilSvar} for kode in (401, 404, 500)}
 
 
@@ -90,3 +91,19 @@ def hent_analyse(
     except ValidationError:
         # Øyeblikksbildet passer ikke kontrakten; feilteksten kan ha innhold og logges aldri.
         raise AppFeil(Feilkode.INTERN_FEIL) from None
+
+
+@router.delete(
+    "/analyser/{analyse_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    responses=_SLETTEFEIL,
+)
+def slett_analyse(
+    analyse_id: str,
+    konto_id: Annotated[str, Depends(hent_konto_id)],
+    service: Annotated[HistorikkService, Depends(hent_historikk_service)],
+) -> Response:
+    """Sletter analysen for godt (FR-23); `IKKE_FUNNET` når den ikke tilhører kontoen."""
+    service.slett_analyse(konto_id=konto_id, analyse_id=analyse_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -17,6 +17,8 @@ svartiden ikke røper om adressen finnes. Økten er en JWT (HS256, `JWT_SECRET`)
 `konto_fra_token` gir kontoen bare når tokenet er gyldig **og** kontoen fortsatt finnes;
 ellers `IKKE_INNLOGGET`.
 
+Sletting (FR-23): `slett_konto` sletter kontoen og alt innhold i én transaksjon.
+
 Utlogging sletter bare cookien i nettleseren; tokenet trekkes ikke tilbake på tjeneren.
 Et kopiert token gjelder derfor til det utløper (7 dager), eller til kontoen slettes (da
 gir `konto_fra_token` `IKKE_INNLOGGET`). Innloggingsforsøk har bevisst ingen grense i v1
@@ -25,6 +27,7 @@ gir `konto_fra_token` `IKKE_INNLOGGET`). Innloggingsforsøk har bevisst ingen gr
 
 from __future__ import annotations
 
+import logging
 import re
 import unicodedata
 import uuid
@@ -49,6 +52,9 @@ BCRYPT_RUNDER = 12
 # Økten (AD-13): JWT med HS256, gyldig i 7 dager.
 JWT_ALGORITME = "HS256"
 OKT_VARIGHET = timedelta(days=7)
+
+# Under appens logger (`seksti_sju`). Bare id-er logges (AD-17).
+_logg = logging.getLogger("seksti_sju.konto")
 
 # Én @, noe før den, og et domene med punktum; ingen mellomrom. Mer sjekkes ikke
 # (det finnes ingen e-postbekreftelse, FR-17).
@@ -84,6 +90,8 @@ class KontoLager(Protocol):
         samtykke_tid: str,
         opprettet: str,
     ) -> object: ...
+
+    def slett_konto(self, *, konto_id: str) -> bool: ...
 
 
 @dataclass(frozen=True)
@@ -239,3 +247,11 @@ class KontoService:
         if rad is None:
             raise AppFeil(Feilkode.IKKE_INNLOGGET)
         return Konto(id=rad.id, epost=rad.epost)
+
+    def slett_konto(self, konto_id: str) -> None:
+        """Sletter kontoen og alt som er lagret på den (FR-23, `DELETE /api/konto`). Etterpå
+        gir et gammelt token `IKKE_INNLOGGET`, siden `konto_fra_token` krever at kontoen
+        finnes. Finnes ikke kontoen lenger, gir det `IKKE_INNLOGGET`."""
+        if not self._lager.slett_konto(konto_id=konto_id):
+            raise AppFeil(Feilkode.IKKE_INNLOGGET)
+        _logg.info("konto=%s slettet med alt innhold", konto_id)

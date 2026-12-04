@@ -25,7 +25,7 @@ from app.adapters.sprakmodell.demo_klient import DemoKlient
 from app.adapters.sprakmodell.port import Sprakmodell
 from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
 from app.adapters.testsett import Testsett
-from app.api import analyse, analyser, cv, cver, demo, forbedre, gap, konto, status
+from app.api import analyse, analyser, cv, cver, demo, forbedre, gap, konto, mine_data, status
 from app.config import Innstillinger, OppstartFeil, les_innstillinger
 from app.core.feilkoder import FELT, AppFeil, Feilkode, feilsvar
 from app.core.sprak import varm_opp_detektor
@@ -221,6 +221,7 @@ def lag_app(innstillinger: Innstillinger | None = None, lagring: Lagring | None 
     app.include_router(analyser.router)
     app.include_router(cver.router)
     app.include_router(gap.router)
+    app.include_router(mine_data.router)
     return app
 
 

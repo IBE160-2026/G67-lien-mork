@@ -98,7 +98,8 @@ export interface paths {
         put?: never;
         /** Registrer */
         post: operations["registrer_api_konto_post"];
-        delete?: never;
+        /** Slett Konto */
+        delete: operations["slett_konto_api_konto_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -185,7 +186,11 @@ export interface paths {
         /** Oppdater Analyse */
         put: operations["oppdater_analyse_api_analyser__analyse_id__put"];
         post?: never;
-        delete?: never;
+        /**
+         * Slett Analyse
+         * @description Sletter analysen for godt (FR-23); `IKKE_FUNNET` når den ikke tilhører kontoen.
+         */
+        delete: operations["slett_analyse_api_analyser__analyse_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -219,7 +224,11 @@ export interface paths {
         get: operations["hent_cv_api_cver__lagret_cv_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Slett Cv
+         * @description Sletter den lagrede CV-en og analysene som bruker den (FR-23).
+         */
+        delete: operations["slett_cv_api_cver__lagret_cv_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -234,6 +243,23 @@ export interface paths {
         };
         /** Tilbakevendende Gap */
         get: operations["tilbakevendende_gap_api_gap_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mine-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mine Data */
+        get: operations["mine_data_api_mine_data_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -608,6 +634,47 @@ export interface components {
             opprettet: string;
             /** Cv */
             cv: string;
+        };
+        /**
+         * MineDataCvUt
+         * @description En lagret CV i Mine data: `utdrag` er de første 80 tegnene av teksten.
+         */
+        MineDataCvUt: {
+            /** Id */
+            id: string;
+            /**
+             * Sprak
+             * @enum {string}
+             */
+            sprak: "nb" | "en";
+            /** Opprettet */
+            opprettet: string;
+            /** Utdrag */
+            utdrag: string;
+        };
+        /**
+         * MineDataKontoUt
+         * @description Det som er lagret om selve kontoen. Tidspunktene er ISO 8601 i UTC.
+         */
+        MineDataKontoUt: {
+            /** Epost */
+            epost: string;
+            /** Samtykke Tid */
+            samtykke_tid: string;
+            /** Opprettet */
+            opprettet: string;
+        };
+        /**
+         * MineDataUt
+         * @description `GET /api/mine-data`: alt som er lagret om kontoen, nyeste først. Antallet CV-er og
+         *     analyser er det samme som antallet rader i databasen.
+         */
+        MineDataUt: {
+            konto: components["schemas"]["MineDataKontoUt"];
+            /** Cver */
+            cver: components["schemas"]["MineDataCvUt"][];
+            /** Analyser */
+            analyser: components["schemas"]["AnalyseOversiktUt"][];
         };
         /** NokkelordResultat */
         NokkelordResultat: {
@@ -1051,6 +1118,42 @@ export interface operations {
             };
         };
     };
+    slett_konto_api_konto_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+        };
+    };
     logg_inn_api_konto_logg_inn_post: {
         parameters: {
             query?: never;
@@ -1430,6 +1533,62 @@ export interface operations {
             };
         };
     };
+    slett_analyse_api_analyser__analyse_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analyse_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+        };
+    };
     list_cver_api_cver_get: {
         parameters: {
             query?: never;
@@ -1526,6 +1685,62 @@ export interface operations {
             };
         };
     };
+    slett_cv_api_cver__lagret_cv_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lagret_cv_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+        };
+    };
     tilbakevendende_gap_api_gap_get: {
         parameters: {
             query?: never;
@@ -1542,6 +1757,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GapSvar"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+        };
+    };
+    mine_data_api_mine_data_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MineDataUt"];
                 };
             };
             /** @description Unauthorized */

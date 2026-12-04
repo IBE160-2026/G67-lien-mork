@@ -24,6 +24,11 @@ Lesing (FR-20, story 4.4): `analyser` gir historikken nyeste først, `analyse` g
 lagrede CV-er. En id som ikke finnes for kontoen gir `IKKE_FUNNET`, også når den finnes
 for en annen konto.
 
+Mine data og sletting (FR-22, FR-23, story 4.6): `mine_data` gir kontoen, alle lagrede CV-er
+(med de første 80 tegnene) og alle lagrede analyser. `slett_analyse` sletter én analyse,
+`slett_cv` en lagret CV og analysene som bruker den; begge gir `IKKE_FUNNET` når id-en ikke
+finnes for kontoen, og da slettes ingenting. Sletting er endelig (ingen myk sletting).
+
 Tilbakevendende gap (FR-21, story 4.5): `tilbakevendende_gap` regnes ut ved lesing fra de
 lagrede øyeblikksbildene og lagres aldri. Se funksjonen for reglene.
 """
@@ -113,6 +118,34 @@ class LagretCvMedTekst:
 
 
 @dataclass(frozen=True)
+class LagretCvMedUtdrag:
+    """En lagret CV i Mine data med de første 80 tegnene av teksten."""
+
+    id: str
+    sprak: str
+    opprettet: str
+    utdrag: str
+
+
+@dataclass(frozen=True)
+class KontoOversikt:
+    """Det som er lagret om selve kontoen (passordhashen vises aldri)."""
+
+    epost: str
+    samtykke_tid: str
+    opprettet: str
+
+
+@dataclass(frozen=True)
+class MineData:
+    """Alt som er lagret om kontoen (FR-22)."""
+
+    konto: KontoOversikt
+    cver: list[LagretCvMedUtdrag]
+    analyser: list[AnalyseOversikt]
+
+
+@dataclass(frozen=True)
 class TilbakevendendeGap:
     """Et nøkkelord som er Ikke funnet i `antall` av kontoens `av` analyser på `sprak`."""
 
@@ -167,6 +200,29 @@ class _CvRad(_CvListeRad, Protocol):
     def cv(self) -> str: ...
 
 
+class _CvUtdragRad(_CvListeRad, Protocol):
+    @property
+    def utdrag(self) -> str: ...
+
+
+class _KontoRad(Protocol):
+    @property
+    def epost(self) -> str: ...
+    @property
+    def samtykke_tid(self) -> str: ...
+    @property
+    def opprettet(self) -> str: ...
+
+
+class _MineDataRad(Protocol):
+    @property
+    def konto(self) -> _KontoRad | None: ...
+    @property
+    def cver(self) -> Sequence[_CvUtdragRad]: ...
+    @property
+    def analyser(self) -> Sequence[_AnalyseListeRad]: ...
+
+
 class HistorikkLager(Protocol):
     """Porten mot lagringsadapteren for lagrede analyser."""
 
@@ -179,6 +235,12 @@ class HistorikkLager(Protocol):
     def list_lagrede_cver(self, *, konto_id: str) -> Sequence[_CvListeRad]: ...
 
     def hent_lagret_cv(self, *, konto_id: str, lagret_cv_id: str) -> _CvRad | None: ...
+
+    def mine_data(self, *, konto_id: str) -> _MineDataRad: ...
+
+    def slett_analyse(self, *, konto_id: str, analyse_id: str) -> bool: ...
+
+    def slett_lagret_cv(self, *, konto_id: str, lagret_cv_id: str) -> bool: ...
 
     def opprett_analyse(
         self,
@@ -519,3 +581,48 @@ class HistorikkService:
         if rad is None:
             raise AppFeil(Feilkode.IKKE_FUNNET)
         return LagretCvMedTekst(id=rad.id, sprak=rad.sprak, opprettet=rad.opprettet, cv=rad.cv)
+
+    # --- Mine data og sletting (FR-22, FR-23) -------------------------------------------------
+
+    def mine_data(self, *, konto_id: str) -> MineData:
+        """Alt som er lagret om kontoen (`GET /api/mine-data`). Finnes ikke kontoen lenger,
+        gir det `IKKE_INNLOGGET`."""
+        rad = self._lager.mine_data(konto_id=konto_id)
+        if rad.konto is None:
+            raise AppFeil(Feilkode.IKKE_INNLOGGET)
+        return MineData(
+            konto=KontoOversikt(
+                epost=rad.konto.epost,
+                samtykke_tid=rad.konto.samtykke_tid,
+                opprettet=rad.konto.opprettet,
+            ),
+            cver=[
+                LagretCvMedUtdrag(id=c.id, sprak=c.sprak, opprettet=c.opprettet, utdrag=c.utdrag)
+                for c in rad.cver
+            ],
+            analyser=[
+                AnalyseOversikt(
+                    id=a.id,
+                    navn=a.navn,
+                    score=a.score,
+                    sprak=a.sprak,
+                    opprettet=a.opprettet,
+                    lagret_cv_id=a.lagret_cv_id,
+                )
+                for a in rad.analyser
+            ],
+        )
+
+    def slett_analyse(self, *, konto_id: str, analyse_id: str) -> None:
+        """Sletter analysen (`DELETE /api/analyser/{id}`); `IKKE_FUNNET` når den ikke
+        tilhører kontoen."""
+        if not self._lager.slett_analyse(konto_id=konto_id, analyse_id=analyse_id):
+            raise AppFeil(Feilkode.IKKE_FUNNET)
+        _logg.info("analyse=%s slettet", analyse_id)
+
+    def slett_cv(self, *, konto_id: str, lagret_cv_id: str) -> None:
+        """Sletter den lagrede CV-en og analysene som bruker den (`DELETE /api/cver/{id}`);
+        `IKKE_FUNNET` når den ikke tilhører kontoen."""
+        if not self._lager.slett_lagret_cv(konto_id=konto_id, lagret_cv_id=lagret_cv_id):
+            raise AppFeil(Feilkode.IKKE_FUNNET)
+        _logg.info("lagret_cv=%s slettet med analysene som brukte den", lagret_cv_id)
