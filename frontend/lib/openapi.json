@@ -475,6 +475,46 @@
       }
     },
     "/api/analyser": {
+      "get": {
+        "summary": "List Analyser",
+        "operationId": "list_analyser_api_analyser_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AnalyseOversiktUt"
+                  },
+                  "type": "array",
+                  "title": "Response List Analyser Api Analyser Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "summary": "Lagre Analyse",
         "operationId": "lagre_analyse_api_analyser_post",
@@ -659,6 +699,184 @@
             "description": "Bad Gateway"
           }
         }
+      },
+      "get": {
+        "summary": "Hent Analyse",
+        "operationId": "hent_analyse_api_analyser__analyse_id__get",
+        "parameters": [
+          {
+            "name": "analyse_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Analyse Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LagretAnalyseUt"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cver": {
+      "get": {
+        "summary": "List Cver",
+        "operationId": "list_cver_api_cver_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LagretCvOversiktUt"
+                  },
+                  "type": "array",
+                  "title": "Response List Cver Api Cver Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cver/{lagret_cv_id}": {
+      "get": {
+        "summary": "Hent Cv",
+        "operationId": "hent_cv_api_cver__lagret_cv_id__get",
+        "parameters": [
+          {
+            "name": "lagret_cv_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Lagret Cv Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LagretCvUt"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeilSvar"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -719,6 +937,49 @@
         ],
         "title": "AnalyseForesporsel",
         "description": "`POST /api/analyse` (AD-21). Innholdsgrenser sjekkes i services, ikke her (AD-15).\n\nUkjente felter (f.eks. `testpar_id`) avvises med `UGYLDIG_FORESPORSEL`."
+      },
+      "AnalyseOversiktUt": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "navn": {
+            "type": "string",
+            "title": "Navn"
+          },
+          "score": {
+            "type": "integer",
+            "title": "Score"
+          },
+          "sprak": {
+            "type": "string",
+            "enum": [
+              "nb",
+              "en"
+            ],
+            "title": "Sprak"
+          },
+          "opprettet": {
+            "type": "string",
+            "title": "Opprettet"
+          },
+          "lagret_cv_id": {
+            "type": "string",
+            "title": "Lagret Cv Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "navn",
+          "score",
+          "sprak",
+          "opprettet",
+          "lagret_cv_id"
+        ],
+        "title": "AnalyseOversiktUt",
+        "description": "En rad i `GET /api/analyser`, nyeste først. `opprettet` er ISO 8601 i UTC."
       },
       "AnalyseResultat": {
         "properties": {
@@ -1415,6 +1676,120 @@
         ],
         "title": "LagretAnalyseSvar",
         "description": "Den lagrede analysen og CV-en den peker på. Klienten sender `lagret_cv_id` med neste\nlagring i samme økt, så samme CV ikke lagres to ganger (AD-19)."
+      },
+      "LagretAnalyseUt": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "navn": {
+            "type": "string",
+            "title": "Navn"
+          },
+          "sprak": {
+            "type": "string",
+            "enum": [
+              "nb",
+              "en"
+            ],
+            "title": "Sprak"
+          },
+          "opprettet": {
+            "type": "string",
+            "title": "Opprettet"
+          },
+          "resultat": {
+            "$ref": "#/components/schemas/AnalyseResultat"
+          },
+          "trinn2": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ForbedreSvar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lagret_cv_id": {
+            "type": "string",
+            "title": "Lagret Cv Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "navn",
+          "sprak",
+          "opprettet",
+          "resultat",
+          "trinn2",
+          "lagret_cv_id"
+        ],
+        "title": "LagretAnalyseUt",
+        "description": "`GET /api/analyser/{id}`: øyeblikksbildet slik det ble lagret, aldri regnet på nytt."
+      },
+      "LagretCvOversiktUt": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "sprak": {
+            "type": "string",
+            "enum": [
+              "nb",
+              "en"
+            ],
+            "title": "Sprak"
+          },
+          "opprettet": {
+            "type": "string",
+            "title": "Opprettet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "sprak",
+          "opprettet"
+        ],
+        "title": "LagretCvOversiktUt",
+        "description": "En rad i `GET /api/cver`, uten tekst."
+      },
+      "LagretCvUt": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "sprak": {
+            "type": "string",
+            "enum": [
+              "nb",
+              "en"
+            ],
+            "title": "Sprak"
+          },
+          "opprettet": {
+            "type": "string",
+            "title": "Opprettet"
+          },
+          "cv": {
+            "type": "string",
+            "title": "Cv"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "sprak",
+          "opprettet",
+          "cv"
+        ],
+        "title": "LagretCvUt",
+        "description": "`GET /api/cver/{id}`: den lagrede CV-en med tekst. Teksten brukes aldri som\n`lagret_cv_id` i trinn 1 eller 2; klienten poster den som vanlig tekst (AD-19)."
       },
       "NokkelordResultat": {
         "properties": {

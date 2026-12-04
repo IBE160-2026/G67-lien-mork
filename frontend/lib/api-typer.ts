@@ -162,7 +162,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List Analyser */
+        get: operations["list_analyser_api_analyser_get"];
         put?: never;
         /** Lagre Analyse */
         post: operations["lagre_analyse_api_analyser_post"];
@@ -179,9 +180,44 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Hent Analyse */
+        get: operations["hent_analyse_api_analyser__analyse_id__get"];
         /** Oppdater Analyse */
         put: operations["oppdater_analyse_api_analyser__analyse_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Cver */
+        get: operations["list_cver_api_cver_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cver/{lagret_cv_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hent Cv */
+        get: operations["hent_cv_api_cver__lagret_cv_id__get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -210,6 +246,27 @@ export interface components {
             nokkelord_token?: string | null;
             /** Forrige Cv */
             forrige_cv?: string | null;
+        };
+        /**
+         * AnalyseOversiktUt
+         * @description En rad i `GET /api/analyser`, nyeste først. `opprettet` er ISO 8601 i UTC.
+         */
+        AnalyseOversiktUt: {
+            /** Id */
+            id: string;
+            /** Navn */
+            navn: string;
+            /** Score */
+            score: number;
+            /**
+             * Sprak
+             * @enum {string}
+             */
+            sprak: "nb" | "en";
+            /** Opprettet */
+            opprettet: string;
+            /** Lagret Cv Id */
+            lagret_cv_id: string;
         };
         /**
          * AnalyseResultat
@@ -472,6 +529,60 @@ export interface components {
             navn: string;
             /** Lagret Cv Id */
             lagret_cv_id: string;
+        };
+        /**
+         * LagretAnalyseUt
+         * @description `GET /api/analyser/{id}`: øyeblikksbildet slik det ble lagret, aldri regnet på nytt.
+         */
+        LagretAnalyseUt: {
+            /** Id */
+            id: string;
+            /** Navn */
+            navn: string;
+            /**
+             * Sprak
+             * @enum {string}
+             */
+            sprak: "nb" | "en";
+            /** Opprettet */
+            opprettet: string;
+            resultat: components["schemas"]["AnalyseResultat"];
+            trinn2: components["schemas"]["ForbedreSvar"] | null;
+            /** Lagret Cv Id */
+            lagret_cv_id: string;
+        };
+        /**
+         * LagretCvOversiktUt
+         * @description En rad i `GET /api/cver`, uten tekst.
+         */
+        LagretCvOversiktUt: {
+            /** Id */
+            id: string;
+            /**
+             * Sprak
+             * @enum {string}
+             */
+            sprak: "nb" | "en";
+            /** Opprettet */
+            opprettet: string;
+        };
+        /**
+         * LagretCvUt
+         * @description `GET /api/cver/{id}`: den lagrede CV-en med tekst. Teksten brukes aldri som
+         *     `lagret_cv_id` i trinn 1 eller 2; klienten poster den som vanlig tekst (AD-19).
+         */
+        LagretCvUt: {
+            /** Id */
+            id: string;
+            /**
+             * Sprak
+             * @enum {string}
+             */
+            sprak: "nb" | "en";
+            /** Opprettet */
+            opprettet: string;
+            /** Cv */
+            cv: string;
         };
         /** NokkelordResultat */
         NokkelordResultat: {
@@ -1022,6 +1133,44 @@ export interface operations {
             };
         };
     };
+    list_analyser_api_analyser_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyseOversiktUt"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+        };
+    };
     lagre_analyse_api_analyser_post: {
         parameters: {
             query?: never;
@@ -1091,6 +1240,64 @@ export interface operations {
             };
             /** @description Bad Gateway */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+        };
+    };
+    hent_analyse_api_analyser__analyse_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analyse_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LagretAnalyseUt"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1171,6 +1378,102 @@ export interface operations {
             };
             /** @description Bad Gateway */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+        };
+    };
+    list_cver_api_cver_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LagretCvOversiktUt"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+        };
+    };
+    hent_cv_api_cver__lagret_cv_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lagret_cv_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LagretCvUt"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeilSvar"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FORBEDRE_STI, LOGG_INN_STI, REGISTRER_STI, SCOREREGEL_STI } from "@/lib/stier";
+import { useKonto } from "@/lib/KontoKontekst";
+import { FORBEDRE_STI, HISTORIKK_STI, LOGG_INN_STI, REGISTRER_STI, SCOREREGEL_STI } from "@/lib/stier";
 import { Meny } from "./Meny";
 
 /** Konteksttekst i pillen for hver skjerm. Nye skjermer legges til her. */
@@ -13,6 +14,7 @@ const KONTEKST: Record<string, string> = {
   [FORBEDRE_STI]: "Trinn 2 · Forbedre",
   [LOGG_INN_STI]: "Konto",
   [REGISTRER_STI]: "Konto",
+  [HISTORIKK_STI]: "Historikk",
 };
 
 /** Navigasjonslenke i toppfeltet; vises fra 700 px containerbredde. */
@@ -21,11 +23,13 @@ const NAVLENKE =
 
 /**
  * Toppfeltet (DESIGN.md, top-bar): ordmerket «Seksti-sju», konteksttekst som pille,
- * lenkene «Analyse» og «Slik regnes scoren» fra 700 px containerbredde og «Meny».
+ * lenkene «Analyse», «Historikk» (bare innlogget) og «Slik regnes scoren» fra 700 px
+ * containerbredde og «Meny».
  * Under 700 px navigerer fanelinjen nederst (`Fanelinje`); «Logg inn» ligger i menyen.
  */
 export function TopBar() {
   const sti = usePathname();
+  const { konto } = useKonto();
   const kontekst = KONTEKST[sti];
   // Resultat og Forbedre er undersider av Analyse og holder «Analyse» aktiv (EXPERIENCE.md).
   const paAnalyse = sti === "/" || sti === "/resultat" || sti === FORBEDRE_STI;
@@ -44,6 +48,15 @@ export function TopBar() {
         <Link href="/" aria-current={paAnalyse ? "page" : undefined} className={NAVLENKE}>
           Analyse
         </Link>
+        {konto && (
+          <Link
+            href={HISTORIKK_STI}
+            aria-current={sti === HISTORIKK_STI ? "page" : undefined}
+            className={NAVLENKE}
+          >
+            Historikk
+          </Link>
+        )}
         <Link
           href={SCOREREGEL_STI}
           aria-current={sti === SCOREREGEL_STI ? "page" : undefined}

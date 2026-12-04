@@ -5,10 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useKonto } from "@/lib/KontoKontekst";
 import { loggInnSti, naavaerendeSti, vanligKlikk } from "@/lib/konto";
-import { FORBEDRE_STI, LOGG_INN_STI, REGISTRER_STI, SCOREREGEL_STI } from "@/lib/stier";
+import { FORBEDRE_STI, HISTORIKK_STI, LOGG_INN_STI, REGISTRER_STI, SCOREREGEL_STI } from "@/lib/stier";
 
 /** Ikonene fra mockupen key-mobil-navigasjon (24 × 24, strek i tekstfargen). */
-const IKON: Record<"analyse" | "logg-inn", ReactNode> = {
+const IKON: Record<"analyse" | "logg-inn" | "historikk", ReactNode> = {
   analyse: (
     <>
       <circle cx="11" cy="11" r="7" />
@@ -16,6 +16,12 @@ const IKON: Record<"analyse" | "logg-inn", ReactNode> = {
     </>
   ),
   "logg-inn": <path d="M10 17l5-5-5-5M15 12H3M15 4h4a2 2 0 012 2v12a2 2 0 01-2 2h-4" />,
+  historikk: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
 };
 
 interface Fane {
@@ -43,8 +49,14 @@ const FANER_UTLOGGET: readonly Fane[] = [
   { href: LOGG_INN_STI, etikett: "Logg inn", ikon: "logg-inn", aktivPa: [LOGG_INN_STI, REGISTRER_STI] },
 ];
 
-/** Innlogget: «Analyse». «Historikk» og «Mine data» kommer i story 4.4 og 4.6. */
-const FANER_INNLOGGET: readonly Fane[] = [ANALYSE];
+/** Innlogget: «Analyse» og «Historikk». «Mine data» kommer i story 4.6. */
+const FANER_INNLOGGET: readonly Fane[] = [
+  ANALYSE,
+  { href: HISTORIKK_STI, etikett: "Historikk", ikon: "historikk", aktivPa: [HISTORIKK_STI] },
+];
+
+/** Før vi vet hvem som er innlogget: bare «Analyse», så ingen fane blinker. */
+const FANER_UKJENT: readonly Fane[] = [ANALYSE];
 
 /**
  * Fanelinjen (DESIGN.md, bottom-tab-bar): bare under 700 px containerbredde, fast nederst,
@@ -58,7 +70,7 @@ export function Fanelinje() {
   const router = useRouter();
   // Før vi vet hvem som er innlogget, vises bare «Analyse» (ingen «Logg inn» som blinker).
   const { konto, lastet } = useKonto();
-  const faner = !lastet || konto ? FANER_INNLOGGET : FANER_UTLOGGET;
+  const faner = !lastet ? FANER_UKJENT : konto ? FANER_INNLOGGET : FANER_UTLOGGET;
 
   return (
     <nav

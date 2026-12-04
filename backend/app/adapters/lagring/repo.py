@@ -11,12 +11,14 @@ appen ser bare klartekst.
 
 from __future__ import annotations
 
+import logging
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Protocol
 
+from cryptography.fernet import InvalidToken
 from sqlalchemy import Engine, delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
@@ -25,6 +27,9 @@ from app.adapters.lagring.kryptering import Kryptering
 from app.adapters.lagring.modeller import Analyse, Base, Konto, LagretCv
 from app.core.feilkoder import AppFeil, Feilkode
 
+
+# Under appens logger (`seksti_sju`), så meldingene går til samme håndterer. Bare id-er logges.
+_logg = logging.getLogger("seksti_sju.lagring")
 
 # SQLite-meldingen for brudd på at `konto.epost` er unik.
 _EPOST_UNIK = "UNIQUE constraint failed: konto.epost"
@@ -79,6 +84,27 @@ class AnalyseRad:
     sprak: str
     opprettet: str
     endret: str
+
+
+@dataclass(frozen=True)
+class AnalyseListeRad:
+    """En lagret analyse i historikken: bare navn og score er dekryptert."""
+
+    id: str
+    lagret_cv_id: str
+    navn: str
+    score: int
+    sprak: str
+    opprettet: str
+
+
+@dataclass(frozen=True)
+class LagretCvListeRad:
+    """En lagret CV i listen, uten tekst."""
+
+    id: str
+    sprak: str
+    opprettet: str
 
 
 class AnalyseInnhold(Protocol):
@@ -316,6 +342,49 @@ class Lagring:
                 opprettet=a.opprettet,
                 endret=a.endret,
             )
+
+    def list_analyser(self, *, konto_id: str) -> list[AnalyseListeRad]:
+        """Kontoens lagrede analyser, nyeste først (`opprettet`), med navn og score dekryptert.
+
+        Analyseresultatet og trinn 2-teksten dekrypteres ikke her; de hentes med
+        `hent_analyse`. En rad der navn eller score ikke kan dekrypteres, hoppes over og logges
+        bare med id-en (AD-17)."""
+        with self._okt() as okt:
+            rader = okt.scalars(
+                select(Analyse)
+                .where(Analyse.konto_id == konto_id)
+                .order_by(Analyse.opprettet.desc(), Analyse.id)
+            ).all()
+            k = self.kryptering
+            liste: list[AnalyseListeRad] = []
+            for a in rader:
+                try:
+                    navn = k.dekrypter(a.navn_kryptert)
+                    score = int(k.dekrypter(a.score_kryptert))
+                except (InvalidToken, ValueError):
+                    _logg.warning("analyse=%s kunne ikke dekrypteres og vises ikke", a.id)
+                    continue
+                liste.append(
+                    AnalyseListeRad(
+                        id=a.id,
+                        lagret_cv_id=a.lagret_cv_id,
+                        navn=navn,
+                        score=score,
+                        sprak=a.sprak,
+                        opprettet=a.opprettet,
+                    )
+                )
+            return liste
+
+    def list_lagrede_cver(self, *, konto_id: str) -> list[LagretCvListeRad]:
+        """Kontoens lagrede CV-er, nyeste først, uten tekst (ingenting dekrypteres)."""
+        with self._okt() as okt:
+            rader = okt.scalars(
+                select(LagretCv)
+                .where(LagretCv.konto_id == konto_id)
+                .order_by(LagretCv.opprettet.desc(), LagretCv.id)
+            ).all()
+            return [LagretCvListeRad(id=r.id, sprak=r.sprak, opprettet=r.opprettet) for r in rader]
 
     def hent_lagret_cv(self, *, konto_id: str, lagret_cv_id: str) -> LagretCvRad | None:
         """Den lagrede CV-en, dekryptert, eller `None` (også når den er en annen kontos)."""

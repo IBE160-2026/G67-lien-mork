@@ -29,6 +29,8 @@ function erObjekt(verdi: unknown): verdi is Record<string, unknown> {
   return typeof verdi === "object" && verdi !== null && !Array.isArray(verdi);
 }
 
+const erSprak = (verdi: unknown): verdi is "nb" | "en" => verdi === "nb" || verdi === "en";
+
 const intern = (): ApiSvar<never> => ({ ok: false, feil: tolkFeilsvar(null) });
 
 async function lesJson(svar: Response): Promise<unknown> {
@@ -72,7 +74,7 @@ function erAnalyseResultat(kropp: unknown): kropp is AnalyseResultat {
     typeof kropp.cv === "string" &&
     typeof kropp.annonse === "string" &&
     typeof kropp.stillingstittel === "string" &&
-    (kropp.sprak === "nb" || kropp.sprak === "en") &&
+    erSprak(kropp.sprak) &&
     typeof kropp.nokkelord_token === "string" &&
     Array.isArray(kropp.nokkelord) &&
     erObjekt(kropp.fordeling) &&
@@ -87,7 +89,7 @@ function erForbedreSvar(kropp: unknown): kropp is ForbedreSvar {
   return (
     erObjekt(kropp) &&
     (kropp.skrivemodus === "foresla" || kropp.skrivemodus === "skriv_om") &&
-    (kropp.sprak === "nb" || kropp.sprak === "en") &&
+    erSprak(kropp.sprak) &&
     Array.isArray(kropp.forslag) &&
     Array.isArray(kropp.sporsmal) &&
     Array.isArray(kropp.omskrivinger) &&
@@ -107,7 +109,7 @@ function erTestparListe(kropp: unknown): kropp is TestparSvar[] {
         typeof par.id === "string" &&
         typeof par.fagfelt === "string" &&
         typeof par.stillingstittel === "string" &&
-        (par.sprak === "nb" || par.sprak === "en") &&
+        erSprak(par.sprak) &&
         typeof par.cv === "string" &&
         typeof par.annonse === "string",
     )
@@ -299,4 +301,69 @@ export function oppdaterAnalyse(
   signal?: AbortSignal,
 ): Promise<ApiSvar<LagretAnalyseSvar>> {
   return sendLagring(`/api/analyser/${encodeURIComponent(id)}`, "PUT", body, signal);
+}
+
+export type AnalyseOversiktUt = components["schemas"]["AnalyseOversiktUt"];
+export type LagretAnalyseUt = components["schemas"]["LagretAnalyseUt"];
+export type LagretCvUt = components["schemas"]["LagretCvUt"];
+export type LagretCvOversiktUt = components["schemas"]["LagretCvOversiktUt"];
+
+function erAnalyseOversikt(rad: unknown): rad is AnalyseOversiktUt {
+  return (
+    erObjekt(rad) &&
+    typeof rad.id === "string" &&
+    typeof rad.navn === "string" &&
+    typeof rad.score === "number" &&
+    erSprak(rad.sprak) &&
+    typeof rad.opprettet === "string" &&
+    typeof rad.lagret_cv_id === "string"
+  );
+}
+
+function erAnalyseOversiktListe(kropp: unknown): kropp is AnalyseOversiktUt[] {
+  return Array.isArray(kropp) && kropp.every(erAnalyseOversikt);
+}
+
+function erLagretAnalyse(kropp: unknown): kropp is LagretAnalyseUt {
+  return (
+    erObjekt(kropp) &&
+    typeof kropp.id === "string" &&
+    typeof kropp.navn === "string" &&
+    erSprak(kropp.sprak) &&
+    typeof kropp.opprettet === "string" &&
+    typeof kropp.lagret_cv_id === "string" &&
+    erAnalyseResultat(kropp.resultat) &&
+    (kropp.trinn2 === null || erForbedreSvar(kropp.trinn2))
+  );
+}
+
+function erLagretCv(kropp: unknown): kropp is LagretCvUt {
+  return (
+    erObjekt(kropp) &&
+    typeof kropp.id === "string" &&
+    erSprak(kropp.sprak) &&
+    typeof kropp.opprettet === "string" &&
+    typeof kropp.cv === "string"
+  );
+}
+
+/**
+ * `GET /api/analyser` (FR-20): kontoens lagrede analyser, nyeste først. `IKKE_INNLOGGET`
+ * betyr at økten er utløpt.
+ */
+export function hentAnalyser(signal?: AbortSignal): Promise<ApiSvar<AnalyseOversiktUt[]>> {
+  return kall("/api/analyser", { signal }, erAnalyseOversiktListe);
+}
+
+/** `GET /api/analyser/{id}`: øyeblikksbildet slik det ble lagret (AD-19). */
+export function hentLagretAnalyse(id: string, signal?: AbortSignal): Promise<ApiSvar<LagretAnalyseUt>> {
+  return kall(`/api/analyser/${encodeURIComponent(id)}`, { signal }, erLagretAnalyse);
+}
+
+/**
+ * `GET /api/cver/{id}`: den lagrede CV-en med tekst. Teksten postes som vanlig tekst i
+ * trinn 1 og 2; `lagret_cv_id` sendes aldri dit (AD-19).
+ */
+export function hentLagretCv(id: string, signal?: AbortSignal): Promise<ApiSvar<LagretCvUt>> {
+  return kall(`/api/cver/${encodeURIComponent(id)}`, { signal }, erLagretCv);
 }

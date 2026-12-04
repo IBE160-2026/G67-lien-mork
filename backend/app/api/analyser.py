@@ -1,6 +1,7 @@
-"""Lagrede analyser (FR-19, AD-19): `POST /api/analyser` og `PUT /api/analyser/{id}`.
+"""Lagrede analyser (FR-19, FR-20, AD-19): `GET`/`POST /api/analyser` og
+`GET`/`PUT /api/analyser/{id}`.
 
-Begge krever innlogging (`hent_konto_id`, ellers `IKKE_INNLOGGET`). Rutene kanoniserer
+Alle krever innlogging (`hent_konto_id`, ellers `IKKE_INNLOGGET`). Rutene kanoniserer
 tekstene og kaller historikkservicen, som regner analysen på nytt og lagrer tjenerens
 eget resultat kryptert.
 """
@@ -8,9 +9,17 @@ eget resultat kryptert.
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, status
+from pydantic import ValidationError
 
 from app.api.avhengigheter import hent_historikk_service, hent_konto_id
-from app.api.skjema import FeilSvar, LagreAnalyseForesporsel, LagretAnalyseSvar
+from app.api.skjema import (
+    AnalyseOversiktUt,
+    FeilSvar,
+    LagreAnalyseForesporsel,
+    LagretAnalyseSvar,
+    LagretAnalyseUt,
+)
+from app.core.feilkoder import AppFeil, Feilkode
 from app.core.tekst import kanoniser
 from app.services.historikk import HistorikkService
 
@@ -19,6 +28,8 @@ router = APIRouter(prefix="/api")
 _FEIL: dict[int | str, dict[str, Any]] = {
     kode: {"model": FeilSvar} for kode in (400, 401, 404, 422, 500, 502)
 }
+_LISTEFEIL: dict[int | str, dict[str, Any]] = {kode: {"model": FeilSvar} for kode in (401, 500)}
+_LESEFEIL: dict[int | str, dict[str, Any]] = {kode: {"model": FeilSvar} for kode in (401, 404, 500)}
 
 
 def _felter(foresporsel: LagreAnalyseForesporsel) -> dict[str, Any]:
@@ -57,3 +68,25 @@ def oppdater_analyse(
 ) -> LagretAnalyseSvar:
     lagret = service.oppdater(konto_id=konto_id, analyse_id=analyse_id, **_felter(foresporsel))
     return LagretAnalyseSvar.model_validate(lagret)
+
+
+@router.get("/analyser", response_model=list[AnalyseOversiktUt], responses=_LISTEFEIL)
+def list_analyser(
+    konto_id: Annotated[str, Depends(hent_konto_id)],
+    service: Annotated[HistorikkService, Depends(hent_historikk_service)],
+) -> list[AnalyseOversiktUt]:
+    return [AnalyseOversiktUt.model_validate(a) for a in service.analyser(konto_id=konto_id)]
+
+
+@router.get("/analyser/{analyse_id}", response_model=LagretAnalyseUt, responses=_LESEFEIL)
+def hent_analyse(
+    analyse_id: str,
+    konto_id: Annotated[str, Depends(hent_konto_id)],
+    service: Annotated[HistorikkService, Depends(hent_historikk_service)],
+) -> LagretAnalyseUt:
+    bilde = service.analyse(konto_id=konto_id, analyse_id=analyse_id)
+    try:
+        return LagretAnalyseUt.model_validate(bilde)
+    except ValidationError:
+        # Øyeblikksbildet passer ikke kontrakten; feilteksten kan ha innhold og logges aldri.
+        raise AppFeil(Feilkode.INTERN_FEIL) from None

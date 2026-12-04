@@ -9,3 +9,6 @@ export const LOGG_INN_STI = "/logg-inn";
 
 /** Registrering med samtykke (FR-17). Nås fra «Logg inn» → «Opprett konto». */
 export const REGISTRER_STI = "/registrer";
+
+/** Historikk (FR-20). Bare for innloggede; nås fra fanen og toppfeltet «Historikk». */
+export const HISTORIKK_STI = "/historikk";

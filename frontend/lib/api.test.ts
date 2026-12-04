@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MAKS_PDF,
+  hentAnalyser,
+  hentLagretAnalyse,
+  hentLagretCv,
   hentTestpar,
   lagreAnalyse,
   lagreForesporsel,
@@ -290,5 +293,45 @@ describe("lagreAnalyse og oppdaterAnalyse (FR-19, AD-19)", () => {
     });
     vi.stubGlobal("fetch", vi.fn(async () => json({ id: 1 })));
     expect(await lagreAnalyse(lagreForesporsel("x", RES, null))).toEqual({ ok: false, feil: INTERN });
+  });
+});
+
+describe("historikk", () => {
+  const RAD = {
+    id: "a-1",
+    navn: "Trainee",
+    score: 58,
+    sprak: "nb",
+    opprettet: "2026-12-03T12:00:00+00:00",
+    lagret_cv_id: "cv-1",
+  };
+
+  it("henter listen, øyeblikksbildet og CV-en med GET", async () => {
+    const bilde = { id: "a-1", navn: "Trainee", sprak: "nb", opprettet: RAD.opprettet, resultat: RESULTAT, trinn2: null, lagret_cv_id: "cv-1" };
+    const cv = { id: "cv/1", sprak: "nb", opprettet: RAD.opprettet, cv: "CV" };
+    const fetch = vi.fn(async (sti: string) =>
+      json(sti === "/api/analyser" ? [RAD] : sti.startsWith("/api/analyser/") ? bilde : cv),
+    );
+    vi.stubGlobal("fetch", fetch);
+    expect(await hentAnalyser()).toEqual({ ok: true, data: [RAD] });
+    expect(await hentLagretAnalyse("a-1")).toEqual({ ok: true, data: bilde });
+    expect(await hentLagretCv("cv/1")).toEqual({ ok: true, data: cv });
+    const kall = fetch.mock.calls as unknown as [string, RequestInit][];
+    expect(kall.map(([sti]) => sti)).toEqual(["/api/analyser", "/api/analyser/a-1", "/api/cver/cv%2F1"]);
+    expect(kall.every(([, init]) => init.method === undefined)).toBe(true);
+  });
+
+  it("gjør svar utenfor kontrakten til INTERN_FEIL", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json([{ ...RAD, score: "58" }])));
+    expect(await hentAnalyser()).toEqual({ ok: false, feil: INTERN });
+    vi.stubGlobal("fetch", vi.fn(async () => json({ id: "a-1", resultat: {} })));
+    expect(await hentLagretAnalyse("a-1")).toEqual({ ok: false, feil: INTERN });
+    vi.stubGlobal("fetch", vi.fn(async () => json({ id: "cv-1", sprak: "de", opprettet: "x", cv: "CV" })));
+    expect(await hentLagretCv("cv-1")).toEqual({ ok: false, feil: INTERN });
+  });
+
+  it("gir IKKE_FUNNET videre", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ feil: [{ kode: "IKKE_FUNNET", felt: null, detaljer: null }] }, 404)));
+    expect(await hentLagretCv("x")).toEqual({ ok: false, feil: [{ kode: "IKKE_FUNNET", felt: null, detaljer: null }] });
   });
 });

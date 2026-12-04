@@ -314,3 +314,55 @@ class LagretAnalyseSvar(BaseModel):
     id: str
     navn: str
     lagret_cv_id: str
+
+
+# --- Historikk (FR-20, AD-19) -----------------------------------------------------------------
+
+
+class AnalyseOversiktUt(BaseModel):
+    """En rad i `GET /api/analyser`, nyeste først. `opprettet` er ISO 8601 i UTC."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    navn: str
+    score: int
+    sprak: Sprak
+    opprettet: str
+    lagret_cv_id: str
+
+
+class LagretAnalyseUt(BaseModel):
+    """`GET /api/analyser/{id}`: øyeblikksbildet slik det ble lagret, aldri regnet på nytt."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    navn: str
+    sprak: Sprak
+    opprettet: str
+    resultat: AnalyseResultat
+    trinn2: ForbedreSvar | None
+    lagret_cv_id: str
+
+
+class LagretCvOversiktUt(BaseModel):
+    """En rad i `GET /api/cver`, uten tekst."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    sprak: Sprak
+    opprettet: str
+
+
+class LagretCvUt(BaseModel):
+    """`GET /api/cver/{id}`: den lagrede CV-en med tekst. Teksten brukes aldri som
+    `lagret_cv_id` i trinn 1 eller 2; klienten poster den som vanlig tekst (AD-19)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    sprak: Sprak
+    opprettet: str
+    cv: str

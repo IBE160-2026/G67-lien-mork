@@ -16,6 +16,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.adapters.lagring import DatabaseLaast, DatabaseUtilgjengelig, Lagring, apne_lagring
 from app.adapters.pdf import PypdfLeser
@@ -24,7 +25,7 @@ from app.adapters.sprakmodell.demo_klient import DemoKlient
 from app.adapters.sprakmodell.port import Sprakmodell
 from app.adapters.sprakmodell.prompter import PROMPT_VERSJON
 from app.adapters.testsett import Testsett
-from app.api import analyse, analyser, cv, demo, forbedre, konto, status
+from app.api import analyse, analyser, cv, cver, demo, forbedre, konto, status
 from app.config import Innstillinger, OppstartFeil, les_innstillinger
 from app.core.feilkoder import FELT, AppFeil, Feilkode, feilsvar
 from app.core.sprak import varm_opp_detektor
@@ -89,6 +90,31 @@ async def _handter_http(request: Request, exc: Exception) -> JSONResponse:
 async def _handter_ukjent(request: Request, exc: Exception) -> JSONResponse:
     # Unntaksteksten kan inneholde CV-tekst; den skrives aldri ut (AD-17).
     return _feilrespons(request, Feilkode.INTERN_FEIL)
+
+
+# Svar med kontoens data (og hvem som er innlogget) skal aldri lagres i mellomlagre.
+INGEN_LAGRING_PREFIKS = ("/api/analyser", "/api/cver", "/api/konto", "/api/mine-data", "/api/gap")
+
+
+class IngenLagringMiddleware:
+    """Setter `Cache-Control: no-store` på alle svar under `INGEN_LAGRING_PREFIKS`."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        sti = scope.get("path", "") if scope["type"] == "http" else ""
+        if not any(sti == p or sti.startswith(p + "/") for p in INGEN_LAGRING_PREFIKS):
+            await self.app(scope, receive, send)
+            return
+
+        async def send_med_hode(melding: Message) -> None:
+            if melding["type"] == "http.response.start":
+                hoder = [(k, v) for k, v in melding.get("headers", []) if k.lower() != b"cache-control"]
+                melding["headers"] = [*hoder, (b"cache-control", b"no-store")]
+            await send(melding)
+
+        await self.app(scope, receive, send_med_hode)
 
 
 def _bygg_adaptere(innstillinger: Innstillinger) -> tuple[Testsett | None, Sprakmodell]:
@@ -183,6 +209,8 @@ def lag_app(innstillinger: Innstillinger | None = None, lagring: Lagring | None 
     app.add_exception_handler(StarletteHTTPException, _handter_http)
     app.add_exception_handler(Exception, _handter_ukjent)
     app.add_middleware(LoggMiddleware)
+    # Ytterst, så også svarene loggmiddlewaren lager selv (`INTERN_FEIL`) får hodet.
+    app.add_middleware(IngenLagringMiddleware)
 
     app.include_router(status.router)
     app.include_router(demo.router)
@@ -191,6 +219,7 @@ def lag_app(innstillinger: Innstillinger | None = None, lagring: Lagring | None 
     app.include_router(cv.router)
     app.include_router(konto.router)
     app.include_router(analyser.router)
+    app.include_router(cver.router)
     return app
 
 

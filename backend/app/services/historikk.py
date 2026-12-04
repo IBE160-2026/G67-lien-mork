@@ -18,13 +18,18 @@
 
 Tekstene er allerede kanonisert av API-laget. `oppdater` gir `IKKE_FUNNET` når analysen
 ikke finnes for kontoen, uten å si om den finnes for en annen.
+
+Lesing (FR-20, story 4.4): `analyser` gir historikken nyeste først, `analyse` gir
+øyeblikksbildet slik det ble lagret (aldri regnet på nytt), og `cver`/`cv` gir kontoens
+lagrede CV-er. En id som ikke finnes for kontoen gir `IKKE_FUNNET`, også når den finnes
+for en annen konto.
 """
 
 from __future__ import annotations
 
 import json
 import unicodedata
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
@@ -56,8 +61,95 @@ class LagretAnalyse:
     lagret_cv_id: str
 
 
+@dataclass(frozen=True)
+class AnalyseOversikt:
+    """En rad i historikken."""
+
+    id: str
+    navn: str
+    score: int
+    sprak: str
+    opprettet: str
+    lagret_cv_id: str
+
+
+@dataclass(frozen=True)
+class LagretOyeblikksbilde:
+    """En lagret analyse slik den ble lagret: `resultat` er tjenerens `AnalyseResultat` og
+    `trinn2` formen til `ForbedreSvar` (eller `None`), begge som JSON-objekter."""
+
+    id: str
+    navn: str
+    sprak: str
+    opprettet: str
+    resultat: dict[str, Any]
+    trinn2: dict[str, Any] | None
+    lagret_cv_id: str
+
+
+@dataclass(frozen=True)
+class LagretCvOversikt:
+    """En lagret CV uten tekst."""
+
+    id: str
+    sprak: str
+    opprettet: str
+
+
+@dataclass(frozen=True)
+class LagretCvMedTekst:
+    id: str
+    sprak: str
+    opprettet: str
+    cv: str
+
+
+class _AnalyseListeRad(Protocol):
+    @property
+    def id(self) -> str: ...
+    @property
+    def navn(self) -> str: ...
+    @property
+    def score(self) -> int: ...
+    @property
+    def sprak(self) -> str: ...
+    @property
+    def opprettet(self) -> str: ...
+    @property
+    def lagret_cv_id(self) -> str: ...
+
+
+class _AnalyseRad(_AnalyseListeRad, Protocol):
+    @property
+    def resultat(self) -> str: ...
+    @property
+    def trinn2(self) -> str | None: ...
+
+
+class _CvListeRad(Protocol):
+    @property
+    def id(self) -> str: ...
+    @property
+    def sprak(self) -> str: ...
+    @property
+    def opprettet(self) -> str: ...
+
+
+class _CvRad(_CvListeRad, Protocol):
+    @property
+    def cv(self) -> str: ...
+
+
 class HistorikkLager(Protocol):
     """Porten mot lagringsadapteren for lagrede analyser."""
+
+    def list_analyser(self, *, konto_id: str) -> Sequence[_AnalyseListeRad]: ...
+
+    def hent_analyse(self, *, konto_id: str, analyse_id: str) -> _AnalyseRad | None: ...
+
+    def list_lagrede_cver(self, *, konto_id: str) -> Sequence[_CvListeRad]: ...
+
+    def hent_lagret_cv(self, *, konto_id: str, lagret_cv_id: str) -> _CvRad | None: ...
 
     def opprett_analyse(
         self,
@@ -237,3 +329,58 @@ class HistorikkService:
         if cv_id is None:
             raise AppFeil(Feilkode.IKKE_FUNNET)
         return LagretAnalyse(id=analyse_id, navn=innhold.navn, lagret_cv_id=cv_id)
+
+    # --- Lesing (FR-20) -------------------------------------------------------------------
+
+    def analyser(self, *, konto_id: str) -> list[AnalyseOversikt]:
+        """Kontoens lagrede analyser, nyeste først (`GET /api/analyser`)."""
+        return [
+            AnalyseOversikt(
+                id=r.id,
+                navn=r.navn,
+                score=r.score,
+                sprak=r.sprak,
+                opprettet=r.opprettet,
+                lagret_cv_id=r.lagret_cv_id,
+            )
+            for r in self._lager.list_analyser(konto_id=konto_id)
+        ]
+
+    def analyse(self, *, konto_id: str, analyse_id: str) -> LagretOyeblikksbilde:
+        """Øyeblikksbildet slik det ble lagret (`GET /api/analyser/{id}`); ingenting regnes
+        på nytt. `IKKE_FUNNET` når analysen ikke tilhører kontoen."""
+        rad = self._lager.hent_analyse(konto_id=konto_id, analyse_id=analyse_id)
+        if rad is None:
+            raise AppFeil(Feilkode.IKKE_FUNNET)
+        try:
+            resultat = json.loads(rad.resultat)
+            trinn2 = None if rad.trinn2 is None else json.loads(rad.trinn2)
+        except ValueError:
+            # Et ødelagt øyeblikksbilde; teksten i unntaket kan ha innhold og brukes ikke.
+            raise AppFeil(Feilkode.INTERN_FEIL) from None
+        if not isinstance(resultat, dict) or not (trinn2 is None or isinstance(trinn2, dict)):
+            raise AppFeil(Feilkode.INTERN_FEIL)
+        return LagretOyeblikksbilde(
+            id=rad.id,
+            navn=rad.navn,
+            sprak=rad.sprak,
+            opprettet=rad.opprettet,
+            resultat=resultat,
+            trinn2=trinn2,
+            lagret_cv_id=rad.lagret_cv_id,
+        )
+
+    def cver(self, *, konto_id: str) -> list[LagretCvOversikt]:
+        """Kontoens lagrede CV-er uten tekst, nyeste først (`GET /api/cver`)."""
+        return [
+            LagretCvOversikt(id=r.id, sprak=r.sprak, opprettet=r.opprettet)
+            for r in self._lager.list_lagrede_cver(konto_id=konto_id)
+        ]
+
+    def cv(self, *, konto_id: str, lagret_cv_id: str) -> LagretCvMedTekst:
+        """Den lagrede CV-en med tekst (`GET /api/cver/{id}`); `IKKE_FUNNET` når den ikke
+        tilhører kontoen."""
+        rad = self._lager.hent_lagret_cv(konto_id=konto_id, lagret_cv_id=lagret_cv_id)
+        if rad is None:
+            raise AppFeil(Feilkode.IKKE_FUNNET)
+        return LagretCvMedTekst(id=rad.id, sprak=rad.sprak, opprettet=rad.opprettet, cv=rad.cv)

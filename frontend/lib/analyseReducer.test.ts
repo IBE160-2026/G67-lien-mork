@@ -119,6 +119,23 @@ describe("analyseReducer", () => {
     expect(tilstand.nokkelord_token).toBe("token-1");
   });
 
+  it("cv_endret med en lagret CV husker CV-ens id for kontoen, men aldri analyse_id", () => {
+    const tilstand = analyseReducer(etterAnalyse(), {
+      type: "cv_endret",
+      cv: "Lagret CV",
+      lagret_cv: { id: "cv-9", konto: "b@eksempel.no" },
+    });
+    expect(tilstand.cv).toBe("Lagret CV");
+    expect(tilstand.analyse_id).toBeNull();
+    expect(lagringForKonto(tilstand, "b@eksempel.no")).toEqual({ analyse_id: null, lagret_cv_id: "cv-9" });
+    expect(lagringForKonto(tilstand, "a@eksempel.no")).toEqual({ analyse_id: null, lagret_cv_id: null });
+    // Tom annonse etterpå (Historikk → Analyse) beholder den lagrede CV-en.
+    const medTomAnnonse = analyseReducer(tilstand, { type: "annonse_endret", annonse: "" });
+    expect([medTomAnnonse.lagret_cv_id, medTomAnnonse.lagret_for]).toEqual(["cv-9", "b@eksempel.no"]);
+    // En ny endring av teksten glemmer den lagrede CV-en.
+    expect(analyseReducer(tilstand, { type: "cv_endret", cv: "Lagret CV." }).lagret_cv_id).toBeNull();
+  });
+
   it("lagring_glemt tømmer bare analyse_id; CV-en kan fortsatt gjenbrukes", () => {
     const tilstand = analyseReducer(etterAnalyse(), { type: "lagring_glemt" });
     expect(tilstand).toStrictEqual({ ...etterAnalyse(), analyse_id: null });

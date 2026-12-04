@@ -40,7 +40,16 @@ export interface AnalyseTilstand {
 
 export type AnalyseHandling =
   | { type: "analyse_fullfort"; resultat: AnalyseResultat; ny_analyse?: boolean }
-  | { type: "cv_endret"; cv: string }
+  | {
+      type: "cv_endret";
+      cv: string;
+      /**
+       * Når teksten er en lagret CV (Historikk, «Analyser lagret CV mot ny annonse»): id-en
+       * og kontoen den tilhører, så neste lagring gjenbruker CV-en i stedet for å lage en ny.
+       * Sendes bare med lagringen, aldri i trinn 1 eller 2 (AD-19).
+       */
+      lagret_cv?: { id: string; konto: string };
+    }
   | { type: "annonse_endret"; annonse: string }
   | { type: "trinn2_fullfort"; trinn2: ForbedreSvar }
   | { type: "trinn2_grense_nadd" }
@@ -90,8 +99,8 @@ export function analyseReducer(tilstand: AnalyseTilstand, handling: AnalyseHandl
         trinn2: null,
         trinn2_grense: false,
         analyse_id: null,
-        lagret_cv_id: null,
-        lagret_for: null,
+        lagret_cv_id: handling.lagret_cv?.id ?? null,
+        lagret_for: handling.lagret_cv?.konto ?? null,
       };
     case "annonse_endret":
       return {
